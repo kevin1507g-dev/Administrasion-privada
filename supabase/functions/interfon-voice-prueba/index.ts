@@ -17,8 +17,15 @@ const xml=(s:string,status=200)=>new Response(s,{
 const accountSid=()=>Deno.env.get("TWILIO_ACCOUNT_SID")||"";
 const authToken=()=>Deno.env.get("TWILIO_AUTH_TOKEN")||"";
 const fromNumber=()=>Deno.env.get("TWILIO_VOICE_FROM")||"";
-const ready=()=> /^AC[0-9a-f]{32}$/i.test(accountSid())
-  && authToken().length>=20 && /^\+[1-9]\d{7,14}$/.test(fromNumber());
+// Diagnóstico booleano, exclusivo de Sistema Admin: nunca devolver credenciales.
+const voiceSetup=()=>{
+ const accountSidOk=/^AC[0-9a-f]{32}$/i.test(accountSid());
+ const authTokenOk=authToken().length>=20;
+ const fromNumberOk=/^\+[1-9]\d{7,14}$/.test(fromNumber());
+ return {accountSidOk,authTokenOk,fromNumberOk,
+  configured:accountSidOk&&authTokenOk&&fromNumberOk};
+};
+const ready=()=>voiceSetup().configured;
 const publicVoiceUrl=()=>new URL(
  "/functions/v1/interfon-voice-prueba?modo=menu",
  Deno.env.get("SUPABASE_URL")||"https://invalid.example"
@@ -102,10 +109,18 @@ Deno.serve(async(req:Request)=>{
    owner.estado_registro!=="aprobado")return json({error:"Solo Sistema Admin puede iniciar llamadas de prueba."},403);
   const body=await req.json().catch(()=>({}));
   const accion=String(body?.accion||"");
-  if(accion==="estado")return json({
-   ok:true,configurado:ready(),falta_origen:!/^\+[1-9]\d{7,14}$/.test(fromNumber()),
-   solo_demo:true,puede_abrir_porton:false
-  });
+  if(accion==="estado"){
+   const setup=voiceSetup();
+   return json({
+    ok:true,configurado:setup.configured,falta_origen:!setup.fromNumberOk,
+    requisitos:{
+     TWILIO_ACCOUNT_SID:setup.accountSidOk,
+     TWILIO_AUTH_TOKEN:setup.authTokenOk,
+     TWILIO_VOICE_FROM:setup.fromNumberOk
+    },
+    solo_demo:true,puede_abrir_porton:false,solo_llamada_manual:true
+   });
+  }
   if(accion!=="llamar")return json({error:"Acción no permitida."},400);
   if(body?.confirmacion!==true)return json({error:"Confirma que quieres recibir una llamada de prueba sin aperturas."},400);
   if(!ready())return json({
