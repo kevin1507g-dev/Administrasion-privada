@@ -259,6 +259,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
 <link rel="stylesheet" href="./telefonos-admin-secciones.css?v=1" />
 <link rel="stylesheet" href="./interfon-voice-preparacion.css?v=1" />
+<link rel="stylesheet" href="./interfon-whatsapp-demo.css?v=1" />
 <link rel="stylesheet" href="./actualizar-cuadros.css?v=2" />
 <link rel="stylesheet" href="./centro-conocimientos-ia.css?v=2" />
 <link rel="stylesheet" href="./asistente-ia-moderno.css?v=3" />
@@ -1921,6 +1922,32 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <button id="interfonVoiceActualizar" type="button">↻ Revisar configuración de Voice</button>
     </div>
     <p class="muted" style="font-size:.85rem;margin-top:12px">Solo se inicia la llamada al pulsar el botón y confirmar. La cuenta de prueba de Twilio puede limitar los destinos y el número de origen. No hay grabaciones ni aperturas automáticas.</p>
+  </div>
+  <div id="interfonWhatsappDemo" class="card ownerOnly hidden" style="margin-bottom:14px">
+    <h3>💬 WhatsApp con Twilio · Prueba de Sistema Admin</h3>
+    <p class="muted">Puedes probar WhatsApp con el <strong>Sandbox de Twilio</strong> sin esperar la compra del número de Guadalajara. Esta prueba envía, solo si lo confirmas, un mensaje a tu celular verificado. No envía avisos a residentes ni abre accesos.</p>
+    <div class="interfonWhatsappBox">
+      <strong>Preparación del Sandbox</strong>
+      <ol>
+        <li>Entra a <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer">Twilio Console</a> → Messaging → Try out WhatsApp Sandbox.</li>
+        <li>En tu WhatsApp personal, envía desde <strong>tu teléfono verificado</strong> el código <strong>join</strong> y la palabra indicada por Twilio al número de Sandbox que aparezca en la consola.</li>
+        <li>Configura en Supabase el remitente del Sandbox como <code>TWILIO_WHATSAPP_FROM</code> y <code>TWILIO_WHATSAPP_MODE=sandbox</code>. El valor del remitente debe tener formato <code>whatsapp:+número</code>.</li>
+      </ol>
+      <p class="muted">El Sandbox usa el número y código que muestra tu propia consola Twilio; no inventes uno. Las pruebas pueden generar cargos de mensajería.</p>
+      <strong>Estado de Twilio WhatsApp</strong>
+      <ul id="interfonWhatsappChecklist"><li>Pulsa «Revisar configuración» para consultar los requisitos.</li></ul>
+    </div>
+    <p id="interfonWhatsappEstado" class="muted" role="status" aria-live="polite">Aún no se ha comprobado WhatsApp.</p>
+    <label class="interfonWhatsappConsent">
+      <input type="checkbox" id="interfonWhatsappUnido">
+      <span>Confirmo que soy el titular autorizado, que uní mi propio WhatsApp al Sandbox y que acepto el costo de una única prueba.</span>
+    </label>
+    <div class="interfonWhatsappActions">
+      <button id="interfonWhatsappActualizar" type="button">↻ Revisar configuración</button>
+      <button id="interfonWhatsappEnviar" type="button" class="primary" disabled>💬 Enviar prueba a mi WhatsApp</button>
+    </div>
+    <p id="interfonWhatsappListo" class="muted" style="margin-top:10px">La prueba no confirma entrega hasta comprobar la conversación en WhatsApp.</p>
+    <p class="muted" style="font-size:.85rem;margin-top:12px">Para enviar avisos reales a residentes necesitaremos un remitente de WhatsApp aprobado por Meta, el consentimiento de cada destinatario y plantillas aprobadas cuando corresponda. <a href="https://www.twilio.com/docs/whatsapp/sandbox" target="_blank" rel="noopener noreferrer">Documentación oficial del Sandbox</a>.</p>
   </div>
   <div id="interfonTelConfigCard" class="card">
     <h3 id="interfonTelTitulo">Configuración de llamadas</h3>
@@ -8700,8 +8727,9 @@ async function actualizarVistaActiva(){
 <script src="./qr-servicio-admin.js?v=1"></script>
 <script src="./interfon-telefonos.js?v=3"></script>
 <script src="./interfon-residentes-owner.js?v=1"></script>
-<script src="./telefonos-admin-secciones.js?v=1"></script>
+<script src="./telefonos-admin-secciones.js?v=2"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
+<script src="./interfon-whatsapp-demo.js?v=1"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 <script src="./paqueteria-evento.js?v=6" defer></script>
 <script src="./control-digital-pulsacion.js?v=1" defer></script>
