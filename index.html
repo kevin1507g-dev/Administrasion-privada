@@ -1910,6 +1910,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <h3>📞 Prueba de llamada del interfón · Sistema Admin</h3>
     <p class="muted">La prueba llamará únicamente a tu celular de Sistema Admin que ya fue verificado. Escucharás un mensaje en español y podrás pulsar <strong>1 para probar comunicación, 2 para simular autorización o 3 para simular rechazo</strong>. Ninguna opción abre el portón ni las puertas.</p>
     <p id="interfonVoiceEstado" class="muted" role="status" aria-live="polite">Comprobando la configuración de Twilio Voice…</p>
+    <div class="interfonVoiceChecklistBox" aria-label="Preparación de Twilio Voice">
+      <strong>Preparación de Twilio</strong>
+      <ul id="interfonVoiceChecklist"><li>Consultando credenciales y número de origen…</li></ul>
+      <p class="muted">Los secretos no se muestran. Solo Sistema Admin puede comprobar este estado. El número de origen debe estar activo antes de registrar TWILIO_VOICE_FROM.</p>
+    </div>
     <div class="actions">
       <button id="interfonVoiceLlamar" type="button" class="primary" disabled>📲 Probar llamada a mi celular</button>
       <button id="interfonVoiceActualizar" type="button">↻ Revisar configuración de Voice</button>
@@ -8695,7 +8700,7 @@ async function actualizarVistaActiva(){
 <script src="./interfon-telefonos.js?v=3"></script>
 <script src="./interfon-residentes-owner.js?v=1"></script>
 <script src="./telefonos-admin-secciones.js?v=1"></script>
-<script src="./interfon-voice-demo.js?v=1"></script>
+<script src="./interfon-voice-demo.js?v=2"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 <script src="./paqueteria-evento.js?v=6" defer></script>
 <script src="./control-digital-pulsacion.js?v=1" defer></script>
