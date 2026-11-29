@@ -21,7 +21,7 @@ DECLARE
  v_ultima timestamptz;
  v_total integer;
 BEGIN
- IF pg_catalog.coalesce(pg_catalog.current_setting('request.jwt.claim.role',true),'')<>'service_role' THEN
+ IF coalesce(pg_catalog.current_setting('request.jwt.claim.role',true),'')<>'service_role' THEN
   RAISE EXCEPTION 'Solo servicio interno puede preparar la prueba de WhatsApp.';
  END IF;
  IF p_usuario IS NULL OR NOT EXISTS (
