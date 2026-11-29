@@ -1,0 +1,27 @@
+
+/* WhatsApp Twilio Sandbox: prueba manual y accesible para Sistema Admin. */
+#interfonWhatsappDemo .interfonWhatsappBox{
+ border:1px solid var(--ui-line);border-radius:14px;
+ background:var(--p2);padding:13px 15px;margin:12px 0;
+ min-width:0;
+}
+#interfonWhatsappDemo .interfonWhatsappBox strong{display:block;margin-bottom:6px}
+#interfonWhatsappChecklist{margin:8px 0;padding-left:22px}
+#interfonWhatsappChecklist li{padding:4px 0;overflow-wrap:anywhere}
+#interfonWhatsappChecklist .interfonWhatsappReady{color:#46c9a5}
+#interfonWhatsappChecklist .interfonWhatsappPending{color:var(--m)}
+#interfonWhatsappDemo .interfonWhatsappConsent{
+ display:flex;align-items:flex-start;gap:11px;padding:12px;
+ border:1px solid var(--ui-line);border-radius:12px;margin:13px 0;
+}
+#interfonWhatsappDemo .interfonWhatsappConsent input{
+ width:19px;min-width:19px;min-height:19px;margin-top:2px;accent-color:#1eaf8e
+}
+#interfonWhatsappDemo .interfonWhatsappConsent span{line-height:1.45}
+#interfonWhatsappDemo .interfonWhatsappActions{display:flex;gap:9px;flex-wrap:wrap}
+#interfonWhatsappDemo .interfonWhatsappActions button{min-height:43px;white-space:normal}
+#interfonWhatsappDemo #interfonWhatsappEstado{overflow-wrap:anywhere}
+@media(max-width:520px){
+ #interfonWhatsappDemo .interfonWhatsappActions{display:grid;grid-template-columns:minmax(0,1fr)}
+ #interfonWhatsappDemo .interfonWhatsappActions button{width:100%}
+}
