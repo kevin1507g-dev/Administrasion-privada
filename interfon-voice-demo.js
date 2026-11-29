@@ -4,10 +4,27 @@
  const section=document.getElementById("interfonVoiceDemo");
  if(!section)return;
  const status=document.getElementById("interfonVoiceEstado");
+ const checklist=document.getElementById("interfonVoiceChecklist");
  const llamar=document.getElementById("interfonVoiceLlamar");
  const actualizar=document.getElementById("interfonVoiceActualizar");
  let configured=false, busy=false;
  const isOwner=()=>typeof profile!=="undefined"&&profile?.rol==="owner";
+ function renderChecklist(requisitos){
+  if(!checklist)return;
+  const names={
+   TWILIO_ACCOUNT_SID:"Cuenta Twilio",
+   TWILIO_AUTH_TOKEN:"Autenticación privada",
+   TWILIO_VOICE_FROM:"Número de origen Voice"
+  };
+  checklist.replaceChildren();
+  for(const [key,label] of Object.entries(names)){
+   const item=document.createElement("li");
+   const ok=requisitos?.[key]===true;
+   item.textContent=(ok?"✓ ":"○ ")+label+" · "+(ok?"Configurado":"Pendiente de configurar");
+   item.className=ok?"interfonVoiceReady":"interfonVoicePending";
+   checklist.appendChild(item);
+  }
+ }
  function refreshButton(){
   llamar.disabled=!isOwner()||!configured||busy;
   actualizar.disabled=!isOwner()||busy;
@@ -23,13 +40,15 @@
    const {data,error}=await sb.functions.invoke("interfon-voice-prueba",{body:{accion:"estado"}});
    if(error||!data?.ok)throw Error(data?.error||"No fue posible consultar Twilio Voice.");
    configured=data.configurado===true;
+   renderChecklist(data.requisitos);
    status.textContent=configured
-    ?"Twilio Voice está configurado para pruebas. Puedes llamar a tu número verificado. Solo se simularán respuestas; no se abrirá el portón."
+    ?"Twilio Voice está listo para una prueba manual con tu celular verificado. Ninguna opción abre el portón."
     :data.falta_origen
-      ?"Falta configurar el número de origen TWILIO_VOICE_FROM en Edge Functions → Secrets de Supabase. El SMS verificado no configura Voice automáticamente."
-      :"No se detectó una configuración válida de Twilio Voice en los secretos de Supabase.";
+      ?"Pendiente TWILIO_VOICE_FROM: registra el número en Supabase únicamente después de que Twilio apruebe su registro y esté comprado y activo."
+      :"Faltan configuraciones privadas de Twilio. Consulta la lista y revisa Edge Functions → Secrets de Supabase.";
   }catch(err){
    configured=false;
+   renderChecklist(null);
    status.textContent="No se pudo consultar Voice: "+(err?.message||"revisa tu conexión");
   }finally{busy=false;refreshButton();}
  }
