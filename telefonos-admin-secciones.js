@@ -6,6 +6,7 @@
   {id:"casas",label:"🏠 Teléfonos de residentes",roles:["owner"],anchor:"interfonResidentesOwner"},
   {id:"mio",label:"📞 Mi teléfono",roles:["residente","owner","admin"],anchor:"interfonTelConfigCard"},
   {id:"llamadas",label:"🧪 Prueba de llamada",roles:["owner"],anchor:"interfonVoiceDemo"},
+  {id:"whatsapp",label:"💬 WhatsApp (Twilio)",roles:["owner"],anchor:"interfonWhatsappDemo"},
   {id:"datos",label:"🪪 Datos de administración",roles:["owner"],anchor:"interfonAdminDatosCard"},
   {id:"informacion",label:"ℹ️ Cómo funciona",roles:["residente","owner","admin"],anchor:"interfonTelInfoCard"}
  ];
@@ -40,6 +41,7 @@
   if(!item||!permitted(item))return;
   selected=id;
   render();
+  if(id==="whatsapp")window.cargarInterfonWhatsappDemo?.();
   if(focus)tabs.get(id)?.focus();
  }
  function init(){
@@ -105,6 +107,7 @@
   if(!init())return;
   if(tab&&sections.some(item=>item.id===tab&&permitted(item)))selected=tab;
   render();
+  if(selected==="whatsapp")window.cargarInterfonWhatsappDemo?.();
  };
  window.telefonosAdminSeccionesActualizar=function(){if(init())render();};
  if(document.readyState==="loading")
