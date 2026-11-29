@@ -1,0 +1,12 @@
+/* Estado de configuración de Twilio Voice: solo información, sin iniciar llamadas. */
+#interfonVoiceDemo .interfonVoiceChecklistBox{
+ padding:12px 14px;margin:12px 0 14px;
+ border:1px solid var(--ui-line);border-radius:13px;
+ background:var(--p2);line-height:1.5
+}
+#interfonVoiceDemo .interfonVoiceChecklistBox strong{display:block;margin-bottom:6px}
+#interfonVoiceChecklist{padding-left:21px;margin:8px 0 9px}
+#interfonVoiceChecklist li{padding:3px 0;overflow-wrap:anywhere}
+#interfonVoiceChecklist .interfonVoiceReady{color:#43ca9a}
+#interfonVoiceChecklist .interfonVoicePending{color:var(--m)}
+#interfonVoiceDemo .interfonVoiceChecklistBox p{font-size:.84rem;margin:7px 0 0}
