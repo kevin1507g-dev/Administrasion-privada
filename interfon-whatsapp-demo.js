@@ -27,7 +27,7 @@
   })){
    const li=document.createElement("li");
    const ok=items?.[key]===true;
-   li.textContent=(ok?"✓ ":"○ ")+label+" · "+(ok?"Configurado":"Pendiente");
+   li.textContent=(ok?"✓ ":"○ ")+label+" · "+(ok?"Detectado":"Pendiente");
    li.className=ok?"interfonWhatsappReady":"interfonWhatsappPending";
    checklist.appendChild(li);
   }
@@ -59,7 +59,7 @@
    configured=data.configurado===true;
    list(data.requisitos);
    status.textContent=configured
-    ?"Twilio WhatsApp Sandbox está preparado. Comprueba que tu celular se haya unido al Sandbox antes de enviar una prueba."
+    ?"Las variables de Twilio tienen formato válido. Confirma que tu celular está unido al Sandbox antes de probar; esto no verifica todavía la entrega."
     :"Faltan configuraciones privadas. La prueba permanecerá bloqueada hasta completar la lista.";
   }catch(err){
    configured=false;list(null);status.textContent="No se pudo consultar WhatsApp: "+(err?.message||"sin conexión");
