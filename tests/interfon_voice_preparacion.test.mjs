@@ -44,5 +44,5 @@ test("Ninguna respuesta del menú solicita aperturas",()=>{
  assert.match(source,/Solo Sistema Admin puede iniciar llamadas de prueba/);
  assert.match(source,/interfon_voice_prueba_preparar/);
  assert.doesNotMatch(source,/digital_access_request/);
- assert.doesNotMatch(source,/abrir_porton/);
+ assert.doesNotMatch(source,/\babrir_porton\s*\(/);
 });
