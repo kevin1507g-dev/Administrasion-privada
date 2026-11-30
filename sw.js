@@ -1,4 +1,4 @@
-const APP_CACHE = "privada-beteles-v54-twilio-whatsapp-sandbox";
+const APP_CACHE = "privada-beteles-v55-chat-casa";
 const APP_SHELL = [
   "./",
   "./index.html",
