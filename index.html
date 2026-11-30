@@ -317,6 +317,12 @@ body[data-session-role="admin"] button[onclick^='configureDigitalAccess('],
 body[data-session-role="admin"] #editarNombreCasaGuardar,
 body[data-session-role="admin"] button[data-answer] {display:none!important}
 </style>
+
+<style>
+/* Acceso independiente a Mensajes, sin abrir primero la IA. */
+#chatFloatingBtn.ia-chat-fallback:not(.hidden){left:16px!important;right:auto!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;touch-action:manipulation}
+body.ia-open #chatFloatingBtn.ia-chat-fallback{display:none!important}
+</style>
 </head>
 <body>
 <div id="login" class="login"><div class="card">
@@ -5911,7 +5917,20 @@ async function abrirChatFlotante(conversacionId=null,destinoPreferido=null){
  const panel=document.getElementById('chatPanel');
  if(!panel)return;
  panel.classList.remove('hidden');
- await cargarChatDatos();
+ // El panel y sus selectores deben aparecer sin esperar la consulta remota.
+ if(isAdminProfileRole(profile.rol))configurarOpcionesChatStaff();
+ else selectorDestinoChatResidente();
+ const chatBody=document.getElementById('chatBody');
+ const chatInput=document.getElementById('chatInput');
+ const chatSend=document.getElementById('chatSendBtn');
+ if(chatBody)chatBody.textContent='Cargando mensajes…';
+ if(chatInput)chatInput.disabled=true;
+ if(chatSend)chatSend.disabled=true;
+ try{await cargarChatDatos();}catch(err){
+  if(chatBody)chatBody.textContent='No se pudieron cargar los mensajes. Cierra el chat y vuelve a abrirlo.';
+  throw err;
+ }
+ if(panel.classList.contains('hidden')||!user||!profile)return;
  if(isAdminProfileRole(profile.rol)){
   configurarOpcionesChatStaff();
   if(String(conversacionId||'').startsWith('staff:')){
@@ -8776,7 +8795,7 @@ async function actualizarVistaActiva(){
 <script src="./historial-paqueteria.js?v=1"></script>
 <script src="./actualizar-cuadros.js?v=4"></script>
 <script src="./asistente-ia-voces.js?v=1"></script>
-<script src="./asistente-ia.js?v=17.1"></script>
+<script src="./asistente-ia.js?v=17.2"></script>
 <script src="./centro-conocimientos-ia.js?v=2"></script>
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./aviso-cuotas-residente.js?v=1"></script>
