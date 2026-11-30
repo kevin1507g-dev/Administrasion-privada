@@ -7,7 +7,7 @@ const css=readFileSync(new URL("../chat-destinos.css",import.meta.url),"utf8");
 for(const [,code] of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new Function(code);
 assert.match(html,/id="chatModoStaff"/);
 assert.match(html,/id="chatStaffAdminSelect"/);
-assert.match(html,/chat-destinos\.css\?v=1/);
+assert.match(html,/chat-destinos[.]css[?]v=2/);
 assert.match(html,/\['residente','Un residente'\]/);
 assert.match(html,/\['residentes','Todos los residentes'\]/);
 assert.match(html,/\['sistema','Sistema Admin'\]/);
