@@ -17,7 +17,7 @@ test('Se añade la opción Una casa a admin y Sistema Admin conservando las otra
  assert.match(html,/id="chatCasaSelect"/);
  assert.match(html,/onchange="seleccionarChatCasa\(\)"/);
  assert.match(css,/#chatCasaSelect/);
- assert.match(html,/chat-destinos\.css\?v=2/);
+ assert.match(html,/chat-destinos[.]css[?]v=3/);
 });
 test('El envío por casa muestra cantidad, pide confirmación y nunca envía a todos',()=>{
  assert.match(html,/function llenarCasasChat\(\)/);
