@@ -693,7 +693,9 @@ function startListening(){
  setAudioIcon(refs.mic,"mic",true);try{rec.start();status("Escuchando con permiso del navegador…");}catch(err){recognizer=null;setAudioIcon(refs.mic,"mic",false);status("No se pudo iniciar el micrófono.");}
 }
 function init(){
- if(mount||document.getElementById("app")?.classList.contains("hidden"))return;
+ if(mount)return true;
+ if(!["owner","admin","residente"].includes(typeof profile==="undefined"?null:profile?.rol)||document.getElementById("app")?.classList.contains("hidden"))return false;
+ try{
  mount=node("div",{className:"ia-root"},document.body);
  refs.launch=node("button",{className:"ia-launch",type:"button",text:"✦ IA",aria:"Abrir Asistente Residencial IA"},mount);
  refs.launch.setAttribute("aria-expanded","false");
@@ -702,11 +704,6 @@ function init(){
  refs.panel=node("section",{className:"ia-panel"},mount);
  refs.panel.hidden=true;refs.panel.setAttribute("aria-label","Asistente Residencial IA");
  refs.panel.setAttribute("role","dialog");refs.panel.setAttribute("aria-modal","true");
- const originalChatButton=document.getElementById("chatFloatingBtn");
- if(originalChatButton){
-  originalChatButton.classList.remove("ia-chat-migrated");
-  originalChatButton.classList.add("ia-chat-fallback");
- }
  const head=node("header",{className:"ia-head"},refs.panel);
  const brand=node("div",{className:"ia-brand"},head);
  refs.brandAvatar=node("span",{className:"ia-avatar",text:"✦"},brand);
@@ -789,10 +786,10 @@ function init(){
   }catch(e){status("No se guardó la configuración: "+e.message);}
  };
  speak.onclick=()=>{voiceEnabled=!voiceEnabled;setAudioIcon(speak,"speaker",voiceEnabled);window.IAVoces?.setEnabled(voiceEnabled);if(!voiceEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();};
- window.IAVoces?.init({panel:refs.panel,toolbar:refs.aiToolbar,onVoiceChange:enabled=>{
+ try{window.IAVoces?.init({panel:refs.panel,toolbar:refs.aiToolbar,onVoiceChange:enabled=>{
   voiceEnabled=!!enabled;setAudioIcon(speak,"speaker",voiceEnabled);
   if(!voiceEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
- }});
+ }});}catch(err){console.warn("IA: configuración de voz no disponible",err);}
  refs.text.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}};
  newBtn.onclick=async()=>{conversationId=null;await loadHistory();if(window.matchMedia("(min-width:701px)").matches)refs.text.focus();};
  refs.history.onchange=async()=>{conversationId=refs.history.value||null;await loadHistory();};
@@ -804,8 +801,23 @@ function init(){
  window.setInterval(()=>{if(opened)refreshChatTab();},4500);
  window.addEventListener("portero-owner-chat-unread",e=>setSpecialCount(e?.detail?.count));
  setSpecialCount(0);
+ const originalChatButton=document.getElementById("chatFloatingBtn");
+ if(originalChatButton)originalChatButton.classList.add("ia-chat-migrated");
+ return true;
+ }catch(err){
+  console.error("IA: no se pudo iniciar el panel",err);
+  mount?.remove();mount=null;opened=false;
+  document.getElementById("chatFloatingBtn")?.classList.remove("ia-chat-migrated");
+  return false;
+ }
 }
 window.aiInitialize=init;
+window.iaAbrirAsistente=function(){
+ if(!init())return false;
+ if(!opened)void open();
+ else void switchTab("ia");
+ return true;
+};
 window.iaAbrirChatEspecial=async function(chatId=null){
  if(!ownerSession())return false;
  if(!mount)init();
