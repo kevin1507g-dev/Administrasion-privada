@@ -21,7 +21,7 @@ test('Se añade la opción Una casa a admin y Sistema Admin conservando las otra
 });
 test('El envío por casa muestra cantidad, pide confirmación y nunca envía a todos',()=>{
  assert.match(html,/function llenarCasasChat\(\)/);
- assert.match(html,/function residentesActivosDeCasaChat\(casaId\)/);
+ assert.match(html,/function residentesActivosDeCasaChat\\(id\\)/);
  assert.match(html,/p\.casa_id/);
  assert.match(html,/p\.estado_registro==='aprobado'/);
  assert.match(html,/p\.activo===true/);
@@ -48,7 +48,7 @@ test('La función SQL exige rol, casa activa y evita duplicados',()=>{
  assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.chat_enviar_casa\(uuid,text,uuid\) TO authenticated/);
 });
 test('Los destinatarios se obtienen por casa y se excluyen residentes suspendidos',()=>{
- const i=html.indexOf('function residentesActivosDeCasaChat(casaId){');
+ const i=html.indexOf('function residentesActivosDeCasaChat(id){');
  const j=html.indexOf('\nfunction llenarCasasChat(){',i);
  assert(i>=0&&j>i);
  const profileList=[
