@@ -21,7 +21,7 @@ test('Se añade la opción Una casa a admin y Sistema Admin conservando las otra
 });
 test('El envío por casa muestra cantidad, pide confirmación y nunca envía a todos',()=>{
  assert.match(html,/function llenarCasasChat\(\)/);
- assert.match(html,/function residentesActivosDeCasaChat\\(id\\)/);
+ assert.match(html,/function residentesActivosDeCasaChat[(]id[)]/);
  assert.match(html,/p\.casa_id/);
  assert.match(html,/p\.estado_registro==='aprobado'/);
  assert.match(html,/p\.activo===true/);
