@@ -2218,6 +2218,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <label style="margin:0 0 6px">Residente</label>
     <select id="chatResidentSelect" onchange="seleccionarChatResidente()"></select>
   </div>
+  <div id="chatCasaPicker" class="chatResidentPicker adminOnly hidden">
+    <label for="chatCasaSelect">Casa destinataria</label>
+    <select id="chatCasaSelect" onchange="seleccionarChatCasa()"><option value="">Selecciona una casa</option></select>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">El mensaje llegará por separado a cada residente activo de esta casa.</p>
+  </div>
 
   <div id="chatRespuestaPendiente" class="chatRespuestaPendiente hidden" role="status" aria-live="polite">
     <strong id="chatRespuestaPendienteRemitente"></strong>
@@ -5512,6 +5517,27 @@ function residentesDisponiblesChat(){
 }
 
 
+function residentesActivosDeCasaChat(id){
+ return profiles.filter(p=>p.rol==='residente'&&p.activo===true&&p.estado_registro==='aprobado'&&String(p.casa_id)===String(id));
+}
+function llenarCasasChat(){
+ if(!isAdminProfileRole(profile?.rol))return;
+ const select=document.getElementById('chatCasaSelect');
+ if(!select)return;
+ const previo=select.value;
+ select.replaceChildren(new Option('Selecciona una casa',''));
+ const coll=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+ for(const casa of casas.filter(c=>c.activo===true).sort((a,b)=>coll.compare(String(a.numero||''),String(b.numero||'')))){
+  const n=residentesActivosDeCasaChat(casa.id).length;
+  const item=new Option('Casa '+String(casa.numero||'')+' · '+(n?n+' residente(s)':'Sin residentes activos'),String(casa.id));
+  item.disabled=n===0;select.add(item);
+ }
+ select.value=[...select.options].some(o=>o.value===previo&&!o.disabled)?previo:'';
+}
+function seleccionarChatCasa(){
+ if(!isAdminProfileRole(profile?.rol)||modoChatStaff()!=='casa')return;
+ renderChatPanel();
+}
 function modoChatStaff(){
  return document.getElementById('chatModoStaff')?.value||'residente';
 }
@@ -5530,9 +5556,9 @@ function configurarOpcionesChatStaff(){
  box.classList.remove('hidden');
  const role=profile.rol;
  const opciones=role==='admin'?[
-  ['residente','Un residente'],['residentes','Todos los residentes'],['sistema','Sistema Admin']
+  ['residente','Un residente'],['casa','Una casa'],['residentes','Todos los residentes'],['sistema','Sistema Admin']
  ]:[
-  ['residente','Un residente'],['residentes','Todos los residentes'],['admins','Todos los administradores']
+  ['residente','Un residente'],['casa','Una casa'],['residentes','Todos los residentes'],['admins','Todos los administradores']
  ];
  const anterior=select.value;
  if(select.dataset.rol!==role){
@@ -5567,13 +5593,17 @@ function actualizarControlesChatStaff(){
  if(!['admin','owner'].includes(role))return;
  const mode=modoChatStaff();
  const picker=document.getElementById('chatAdminPicker');
+ const casaPicker=document.getElementById('chatCasaPicker');
  const staffPicker=document.getElementById('chatStaffPicker');
  const help=document.getElementById('chatModoAyuda');
  if(picker)picker.classList.toggle('hidden',mode!=='residente');
+ if(casaPicker)casaPicker.classList.toggle('hidden',mode!=='casa');
  if(staffPicker)staffPicker.classList.toggle('hidden',!(role==='owner'&&mode==='admins'));
+ if(mode==='casa')llenarCasasChat();
  if(role==='owner'&&mode==='admins')llenarStaffAdminSelect();
  const notes={
   residente:'El mensaje será privado para el residente seleccionado.',
+  casa:'Selecciona una casa: cada residente activo recibirá una copia privada y responderá individualmente.',
   residentes:'Se enviará una copia privada a cada residente activo. Las respuestas serán individuales.',
   sistema:'Conversación privada entre tu cuenta de administrador y Sistema Admin.',
   admins:'Se enviará una copia privada a cada administrador, que podrá responderte individualmente.'
@@ -5581,6 +5611,7 @@ function actualizarControlesChatStaff(){
  if(help)help.textContent=notes[mode]||'';
  const input=document.getElementById('chatInput');
  if(input)input.placeholder=mode==='residentes'?'Escribe el mensaje para todos los residentes...':
+   mode==='casa'?'Escribe el mensaje para la casa seleccionada...':
    mode==='admins'?'Escribe para todos los administradores o elige uno...':
    'Escribe un mensaje privado...';
 }
@@ -5640,6 +5671,22 @@ function renderChatStaffPanel(){
  const send=document.getElementById('chatSendBtn');
  if(!body||!titulo||!subtitulo||!input||!send)return;
  chatConversacionActual=null;
+ if(mode==='casa'){
+  const casaId=document.getElementById('chatCasaSelect')?.value||'';
+  const casa=casas.find(c=>String(c.id)===String(casaId)&&c.activo===true);
+  const n=casa?residentesActivosDeCasaChat(casa.id).length:0;
+  titulo.textContent=casa?'💬 Casa '+String(casa.numero):'💬 Enviar a una casa';
+  subtitulo.textContent=casa?'El mensaje llegará a '+n+' residente(s) de esta casa.':'Selecciona la casa destinataria.';
+  body.innerHTML=casa?'<div class="muted">Enviar una copia privada a '+n+
+    ' residente(s) de Casa '+esc(String(casa.numero))+
+    '. Cada persona puede responder individualmente.</div>':
+    '<div class="muted">Selecciona una casa para enviar un mensaje solo a sus residentes activos.</div>';
+  input.disabled=!casa||n===0;
+  send.disabled=!casa||n===0;
+  send.textContent='Enviar mensaje a la casa';
+  chatStaffActualId=null;
+  return;
+ }
  if(mode==='residentes'){
   titulo.textContent='💬 Todos los residentes';
   subtitulo.textContent='Cada residente recibirá un mensaje privado. Las respuestas no serán públicas.';
@@ -5699,11 +5746,21 @@ async function enviarChatDesdeStaff(){
  if(!text||text.length>1500)return;
  const mode=modoChatStaff();
  const role=profile.rol;
- if(!['residentes','sistema','admins'].includes(mode))return;
+ if(!['casa','residentes','sistema','admins'].includes(mode))return;
  const admins=profiles.filter(p=>p.rol==='admin'&&p.activo!==false&&p.estado_registro==='aprobado');
  const residentes=residentesDisponiblesChat();
  let rpc='',args={},isBulk=false;
- if(mode==='residentes'){
+ if(mode==='casa'){
+  const id=document.getElementById('chatCasaSelect')?.value||'';
+  const casa=casas.find(c=>String(c.id)===String(id)&&c.activo===true);
+  if(!casa)return alert('Selecciona una casa activa.');
+  const n=residentesActivosDeCasaChat(casa.id).length;
+  if(!n)return alert('No hay residentes aprobados en la casa seleccionada.');
+  if(!confirm('¿Enviar este mensaje a Casa '+casa.numero+' ('+n+
+    ' residente(s))? Cada uno lo recibirá en privado y podrá responder individualmente.'))return;
+  rpc='chat_enviar_casa';isBulk=true;
+  args={p_casa_id:casa.id,p_mensaje:text,p_solicitud_id:crypto.randomUUID()};
+ }else if(mode==='residentes'){
   const n=residentes.length;
   if(!n)return alert('No hay residentes aprobados a quienes enviar.');
   if(!confirm('¿Enviar este mensaje privado a '+n+' residente(s)? Cada respuesta será individual.'))return;
