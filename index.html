@@ -319,9 +319,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 </style>
 
 <style>
-/* Acceso independiente a Mensajes, sin abrir primero la IA. */
-#chatFloatingBtn.ia-chat-fallback:not(.hidden){left:16px!important;right:auto!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;touch-action:manipulation}
-body.ia-open #chatFloatingBtn.ia-chat-fallback{display:none!important}
+/* Botón IA de respaldo, visible si el módulo aún no se ha iniciado. */
+#chatFloatingBtn:not(.hidden):not(.ia-chat-migrated){left:auto!important;right:16px!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;width:76px!important;font-size:16px!important;font-weight:800;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -2245,8 +2244,8 @@ body.ia-open #chatFloatingBtn.ia-chat-fallback{display:none!important}
   </div>
 </div>
 
-<button id="chatFloatingBtn" class="chatFloatBtn residentAdminOnly hidden" type="button" aria-label="Abrir mensajes privados">
-  💬
+<button id="chatFloatingBtn" class="chatFloatBtn residentAdminOnly hidden" type="button" aria-label="Abrir Asistente Residencial IA" onclick="abrirAsistenteDesdeBoton()">
+  ✦ IA
   <span id="chatUnreadBadge" class="chatUnread hidden">0</span>
 </button>
 
@@ -4081,6 +4080,28 @@ async function signIn(){
 }
 
 async function signOut(){ocultarCodigosPermanentes();detenerCamara();await sb.auth.signOut();location.reload()}
+let iaRetryScript=null;
+async function abrirAsistenteDesdeBoton(){
+ if(!user||!['owner','admin','residente'].includes(profile?.rol))return;
+ const btn=document.getElementById('chatFloatingBtn');
+ if(btn?.disabled)return;
+ if(btn)btn.disabled=true;
+ try{
+  if(typeof window.iaAbrirAsistente!=='function'){
+   if(!iaRetryScript)iaRetryScript=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='./asistente-ia.js?v=18&retry='+Date.now();
+    const timeout=setTimeout(()=>{script.remove();reject(Error('Tiempo de carga agotado'));},10000);
+    script.onload=()=>{clearTimeout(timeout);resolve();};
+    script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('No se pudo descargar el asistente'));};
+    document.head.appendChild(script);
+   }).finally(()=>{iaRetryScript=null;});
+   await iaRetryScript;
+  }
+  if(!window.iaAbrirAsistente?.())throw Error('No se pudo iniciar el asistente');
+ }catch(err){console.error('IA:',err);alert('No se pudo abrir la IA. '+(err?.message||'Vuelve a intentarlo.'));}
+ finally{if(btn)btn.disabled=false;}
+}
 async function enter(){
  const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
  if(error||!data){loginMsg.textContent='Tu usuario existe, pero no tiene un perfil en la tabla profiles.';await sb.auth.signOut();return}
@@ -4118,6 +4139,8 @@ async function enter(){
  document.querySelectorAll('.paymentMethodsOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
  document.querySelectorAll('.cameraOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
  document.querySelectorAll('.residentAdminOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
+ // Iniciar IA antes de cargar módulos ajenos y consultas remotas.
+ if(typeof window.aiInitialize==='function')window.aiInitialize();
  cFecha.value=new Date().toISOString().slice(0,10); if(document.getElementById('resFecha')) resFecha.value=new Date().toISOString().slice(0,10);
  await loadAll();
  if(profile.rol==='owner')iniciarChatsEspecialesOwner();
@@ -4128,7 +4151,6 @@ async function enter(){
  iniciarChatPolling();
  sincronizarAccesibilidadMenu();
  iniciarNotificacionesEnVivo();
- prepararBotonChatMovible();
  if(typeof window.aiInitialize==='function')window.aiInitialize();
  window.residentePendientesIniciar?.();
 
@@ -8795,7 +8817,7 @@ async function actualizarVistaActiva(){
 <script src="./historial-paqueteria.js?v=1"></script>
 <script src="./actualizar-cuadros.js?v=4"></script>
 <script src="./asistente-ia-voces.js?v=1"></script>
-<script src="./asistente-ia.js?v=17.2"></script>
+<script src="./asistente-ia.js?v=18"></script>
 <script src="./centro-conocimientos-ia.js?v=2"></script>
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./aviso-cuotas-residente.js?v=1"></script>
