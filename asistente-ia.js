@@ -4,7 +4,7 @@
 let mount=null,opened=false,busy=false,conversationId=null,voiceEnabled=false,recognizer=null,chatOriginalParent=null,chatOriginalNext=null,chatSelected=false,chatLoading=false;
 let specialSelected=false,specialCurrent=null,specialChats=[],specialUnread=0,specialPolling=null,specialLoading=false,specialReading=false,specialSending=false,specialOpening=false,specialRequested=new Set();
 const refs={};
-let openRevision=0;
+let openRevision=0,chatRevision=0;
 function node(tag,opts={},parent){
  const n=document.createElement(tag);
  if(opts.className)n.className=opts.className;
@@ -278,7 +278,9 @@ function restoreChat(){
 async function switchTab(target,conversationToOpen=null,destinoPreferido=null){
  if(!opened||!refs.chatHost)return false;
  const chat=target==="chat",special=target==="special"&&ownerSession();
- if(chat&&chatLoading)return false;
+ if(chat&&chatLoading&&chatSelected)return true;
+ const revision=++chatRevision;
+ if(!chat)chatLoading=false;
  if(target==="special"&&!special)return false;
  chatSelected=chat;specialSelected=special;
  if(!special)stopSpecialPolling();
@@ -293,6 +295,7 @@ async function switchTab(target,conversationToOpen=null,destinoPreferido=null){
  refs.chatHost.hidden=!chat;
  if(refs.specialHost)refs.specialHost.hidden=!special;
  if(special){
+  restoreChat();
   if(typeof cerrarChatFlotante==="function")cerrarChatFlotante();
   refreshChatTab();
   const ok=await openSpecialTab(conversationToOpen);
@@ -307,17 +310,26 @@ async function switchTab(target,conversationToOpen=null,destinoPreferido=null){
   const panel=document.getElementById("chatPanel");
   if(!panel){refs.chatHost.textContent="No se encontró el módulo de mensajes.";return false;}
   if(!chatOriginalParent){chatOriginalParent=panel.parentNode;chatOriginalNext=panel.nextSibling;}
+  refs.chatHost.querySelectorAll(".ia-chat-error").forEach(el=>el.remove());
   refs.chatHost.appendChild(panel);
   panel.classList.add("ia-embedded-chat");
   chatLoading=true;
+  let timeout;
   try{
-   await abrirChatFlotante(conversationToOpen,destinoPreferido);
-   return true;
+   const request=abrirChatFlotante(conversationToOpen,destinoPreferido);
+   await Promise.race([request,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("La conexión tardó demasiado. Puedes reintentar.")),10000);})]);
+   return opened&&chatSelected&&revision===chatRevision;
   }catch(err){
-   node("p",{className:"ia-chat-error",text:"No se pudo abrir el chat: "+String(err?.message||"inténtalo de nuevo.")},refs.chatHost);
+   if(opened&&chatSelected&&revision===chatRevision){
+    const feedback=node("div",{className:"ia-chat-error"},refs.chatHost);
+    node("p",{text:"No se pudieron cargar los mensajes: "+String(err?.message||"inténtalo de nuevo.")},feedback);
+    const retry=node("button",{type:"button",text:"Reintentar"},feedback);
+    retry.onclick=()=>switchTab("chat",conversationToOpen,destinoPreferido);
+   }
    return false;
-  }finally{chatLoading=false;refreshChatTab();}
+  }finally{clearTimeout(timeout);if(revision===chatRevision)chatLoading=false;refreshChatTab();}
  }
+ restoreChat();
  if(typeof cerrarChatFlotante==="function")cerrarChatFlotante();
  refreshChatTab();
  return true;
@@ -630,6 +642,7 @@ async function open(startTab="ia",selectedConversationId=null){
   refreshChatTab();
   if(!chatSelected&&!specialSelected&&window.matchMedia("(min-width:701px)").matches)refs.text.focus();
  }else{
+  ++chatRevision;chatLoading=false;
   window.IAVoces?.close();
   restoreChat();
   stopSpecialPolling();
@@ -690,7 +703,10 @@ function init(){
  refs.panel.hidden=true;refs.panel.setAttribute("aria-label","Asistente Residencial IA");
  refs.panel.setAttribute("role","dialog");refs.panel.setAttribute("aria-modal","true");
  const originalChatButton=document.getElementById("chatFloatingBtn");
- if(originalChatButton)originalChatButton.classList.add("ia-chat-migrated");
+ if(originalChatButton){
+  originalChatButton.classList.remove("ia-chat-migrated");
+  originalChatButton.classList.add("ia-chat-fallback");
+ }
  const head=node("header",{className:"ia-head"},refs.panel);
  const brand=node("div",{className:"ia-brand"},head);
  refs.brandAvatar=node("span",{className:"ia-avatar",text:"✦"},brand);
