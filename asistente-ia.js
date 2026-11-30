@@ -4,6 +4,7 @@
 let mount=null,opened=false,busy=false,conversationId=null,voiceEnabled=false,recognizer=null,chatOriginalParent=null,chatOriginalNext=null,chatSelected=false,chatLoading=false;
 let specialSelected=false,specialCurrent=null,specialChats=[],specialUnread=0,specialPolling=null,specialLoading=false,specialReading=false,specialSending=false,specialOpening=false,specialRequested=new Set();
 const refs={};
+let openRevision=0;
 function node(tag,opts={},parent){
  const n=document.createElement(tag);
  if(opts.className)n.className=opts.className;
@@ -275,8 +276,9 @@ function restoreChat(){
  }finally{chatOriginalParent=null;chatOriginalNext=null;}
 }
 async function switchTab(target,conversationToOpen=null,destinoPreferido=null){
- if(!opened||!refs.chatHost||chatLoading)return false;
+ if(!opened||!refs.chatHost)return false;
  const chat=target==="chat",special=target==="special"&&ownerSession();
+ if(chat&&chatLoading)return false;
  if(target==="special"&&!special)return false;
  chatSelected=chat;specialSelected=special;
  if(!special)stopSpecialPolling();
@@ -580,9 +582,10 @@ async function send(){
  }catch(e){wait.remove();status("Error: "+e.message);addMessage("assistant","No pude consultar esa información: "+e.message);}
  finally{busy=false;refs.send.disabled=false;}
 }
-async function loadHistory(){
+async function loadHistory(revision=null){
  try{
   const r=await call({kind:"history",conversationId});
+  if(revision!==null&&(!opened||revision!==openRevision))return;
   clear(refs.messages);
   if(r.messages?.length){for(const m of r.messages)addMessage(m.rol==="user"?"user":"assistant",m.contenido);}
   else {starters();}
@@ -593,9 +596,10 @@ async function loadHistory(){
    option.value=c.id;
   }
   refs.history.value=conversationId||"";
- }catch(e){status("No se pudo cargar el historial: "+e.message);}
+ }catch(e){if(revision===null||(opened&&revision===openRevision))status("No se pudo cargar el historial: "+e.message);}
 }
 async function open(startTab="ia",selectedConversationId=null){
+ const revision=++openRevision;
  opened=!opened;
  refs.panel.hidden=!opened;
  refs.launch.setAttribute("aria-expanded",String(opened));
@@ -608,19 +612,23 @@ async function open(startTab="ia",selectedConversationId=null){
   if(refs.specialTab)refs.specialTab.hidden=!ownerSession();
   if(refs.tabs)refs.tabs.classList.toggle("ia-tabs-three",ownerSession());
   if(startTab==="chat"||startTab==="special")return await switchTab(startTab,selectedConversationId);
+  // Mostrar el asistente inmediatamente; la respuesta de red no debe cambiar la pestaña elegida.
+  await switchTab("ia");
   try{
    const st=await call({kind:"status"});
+   if(!opened||revision!==openRevision)return;
    const rol=st.role==="owner"?"Sistema Admin":st.role==="admin"?"Administrador":"Residente";
    status((st.model_enabled?"Conectado":"Consultas limitadas")+" · "+rol);
    refs.headTitle.textContent=st.name||"Asistente Residencial IA";
    refs.brandAvatar.textContent=st.icon||"✦";
    refs.headSubtitle.textContent=rol+" · Consultas seguras";
    refs.config.hidden=st.role!=="owner";
-  }catch(e){status("Conexión no verificada: "+e.message);}
-  await loadHistory();
-  await switchTab("ia");
+  }catch(e){if(!opened||revision!==openRevision)return;status("Conexión no verificada: "+e.message);}
+  if(!opened||revision!==openRevision)return;
+  await loadHistory(revision);
+  if(!opened||revision!==openRevision)return;
   refreshChatTab();
-  if(window.matchMedia("(min-width:701px)").matches)refs.text.focus();
+  if(!chatSelected&&!specialSelected&&window.matchMedia("(min-width:701px)").matches)refs.text.focus();
  }else{
   window.IAVoces?.close();
   restoreChat();
@@ -744,7 +752,7 @@ function init(){
  refs.mic=node("button",{type:"button",className:"ia-audio-control ia-microphone",aria:"Dictar mensaje"},actionsRow);setAudioIcon(refs.mic,"mic",false);
  const speak=node("button",{type:"button",className:"ia-audio-control ia-speaker",aria:"Activar lectura en voz alta"},actionsRow);refs.speak=speak;setAudioIcon(speak,"speaker",false);
  refs.send=node("button",{type:"button",className:"ia-send",text:"Enviar"},actionsRow);
- refs.launch.onclick=open;close.onclick=open;refs.send.onclick=send;refs.mic.onclick=startListening;
+ refs.launch.onclick=()=>open();close.onclick=()=>open();refs.send.onclick=send;refs.mic.onclick=startListening;
  refs.alerts.onclick=async()=>{
   try{
    const a=await call({kind:"alerts"});
