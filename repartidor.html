@@ -1066,6 +1066,91 @@ function nuevaSolicitud(){
 
 window.addEventListener('beforeunload',detenerConsulta);
 </script>
+
+<script>
+(()=>{
+ "use strict";
+ if(new URLSearchParams(location.search).get("simulacion")!=="voz")return;
+ const card=document.getElementById("porteroCard");
+ const form=document.getElementById("porteroForm");
+ if(!card||!form)return;
+ // Private pilot: reuse the actual visitor form, but detach all real access handlers.
+ const hideStyle=document.createElement("style");
+ hideStyle.textContent=".wrap > .card:not(:first-child):not(#porteroCard){display:none!important}";
+ document.head.append(hideStyle);
+ card.classList.remove("hidden");
+ form.removeAttribute("onsubmit");
+ for(const el of form.querySelectorAll("*"))for(const attr of Array.from(el.attributes))if(/^on/i.test(attr.name))el.removeAttribute(attr.name);
+ const house=document.getElementById("porteroCasa"),kind=document.getElementById("porteroTipo");
+ const company=document.getElementById("porteroEmpresa"),name=document.getElementById("porteroNombre"),reason=document.getElementById("porteroMensaje");
+ const send=document.getElementById("porteroEnviar"),status=document.getElementById("porteroEstado");
+ const codeSelect=document.getElementById("porteroAutorizacion");
+ for(const el of [codeSelect,document.querySelector('label[for="porteroAutorizacion"]'),document.getElementById("porteroCodigoGrupo"),document.getElementById("porteroPedirConfirmacion")])if(el){el.hidden=true;el.style.display="none";}
+ codeSelect.disabled=true;
+ document.getElementById("porteroCodigo").disabled=true;
+ for(const p of form.querySelectorAll("p"))if(p!==status)p.hidden=true;
+ const note=document.createElement("p");
+ note.className="portero-status";
+ note.textContent="SIMULACIÓN PRIVADA · Solo Sistema Admin. Selecciona una casa de ejemplo y el tipo de visita. La llamada irá únicamente al teléfono propio verificado; no se notifica a residentes, no se registran visitas reales ni se abren accesos.";
+ form.prepend(note);
+ const back=card.querySelector("button.back");
+ if(back){back.removeAttribute("onclick");back.textContent="← Volver a Administración Residencial";back.addEventListener("click",()=>{location.href="./index.html";});}
+ const example={
+  visita:["Particular","Visitante de prueba","Visita de cortesía"],
+  paqueteria:["Paquetería de ejemplo","Repartidor de prueba","Entrega de paquete"],
+  otro:["Servicios de ejemplo","Proveedor de prueba","Visita de mantenimiento"]
+ };
+ for(const option of Array.from(kind.options)){if(option.value&&!Object.hasOwn(example,option.value))option.remove();}
+ kind.querySelector('option[value="otro"]').textContent="Proveedor o técnico";
+ house.value="63";kind.value="paqueteria";
+ for(const field of [company,name,reason]){field.readOnly=true;field.autocomplete="off";}
+ function fill(){const row=example[kind.value];if(row){company.value=row[0];name.value=row[1];reason.value=row[2];}}
+ kind.addEventListener("change",fill);fill();
+ send.textContent="📞 Llamar al residente (prueba privada)";
+ const end=document.createElement("button");end.type="button";end.textContent="Finalizar llamada";end.disabled=true;end.style.marginTop="10px";send.after(end);
+ status.hidden=false;
+ let allowed=false,busy=false,active=null,sequence=0,sdkPromise=null;
+ function setBusy(value){busy=value;send.disabled=value||!allowed;end.disabled=!value;house.disabled=value;kind.disabled=value;}
+ function finish(message){sequence++;const device=active;active=null;try{device?.disconnectAll();}catch(_){}try{device?.destroy();}catch(_){}setBusy(false);if(message)status.textContent=message;}
+ function loadSDK(){
+  if(window.Twilio?.Device)return Promise.resolve(window.Twilio.Device);
+  if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="./vendor/twilio-voice-2.18.3.min.js";s.onload=()=>window.Twilio?.Device?resolve(window.Twilio.Device):reject(Error("Biblioteca de audio no disponible."));s.onerror=()=>{s.remove();reject(Error("No se pudo cargar Twilio Voice."));};document.head.append(s);}).catch(e=>{sdkPromise=null;throw e;});
+  return sdkPromise;
+ }
+ setBusy(false);status.textContent="Verificando autorización de la prueba privada…";
+ (async()=>{try{const {data:session}=await sb.auth.getSession();if(!session?.session)throw Error("Inicia sesión como Sistema Admin en Administración Residencial y vuelve a abrir esta prueba.");
+ const {data,error}=await sb.functions.invoke("interfon-twilio-voice",{body:{accion:"estado"}});
+ if(error||!data?.ok||data.configurado!==true)throw Error("La prueba privada no está disponible para esta sesión o falta configurar Twilio.");
+ allowed=true;setBusy(false);status.textContent="Listo para simular una visita. Los datos son ficticios.";
+ }catch(e){allowed=false;setBusy(false);status.textContent=e?.message||"Prueba privada no autorizada.";}})();
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();if(!allowed||busy)return;
+  const casa=house.value.trim(),tipo=kind.value;
+  if(!/^(4[0-9]|5[0-9]|6[0-6])$/.test(casa)||!Object.hasOwn(example,tipo)){status.textContent="Selecciona una casa válida y un tipo de prueba.";return;}
+  if(!confirm("¿El titular del teléfono verificado acepta recibir esta llamada de prueba? Puede generar cargos de Twilio. No se contactarán residentes ni se abrirán accesos."))return;
+  const id=++sequence;setBusy(true);status.textContent="Preparando llamada de prueba…";
+  try{
+   const Device=await loadSDK();if(id!==sequence)return;
+   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error("Usa un navegador HTTPS compatible con micrófono.");
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});stream.getTracks().forEach(t=>t.stop());if(id!==sequence)return;
+   const {data,error}=await sb.functions.invoke("interfon-twilio-voice",{body:{accion:"token_visita",confirmacion:true,casa,tipo}});
+   if(id!==sequence)return;
+   if(error||!data?.ok||!data.token)throw Error("No se pudo autorizar la llamada.");
+   const device=new Device(data.token);active=device;
+   device.on("error",()=>{if(id===sequence)finish("Error de Twilio. Revisa la conexión y el micrófono.");});
+   status.textContent="Conectando con el teléfono verificado…";
+   const call=await device.connect();
+   if(id!==sequence){try{call.disconnect();}catch(_){}return;}
+   call.on("ringing",()=>{if(id===sequence)status.textContent="Esperando respuesta y dictado del residente de prueba…";});
+   call.on("accept",()=>{if(id===sequence)status.textContent="Llamada establecida. Comprueba el dictado y el audio al marcar 1."});
+   for(const ev of ["disconnect","cancel","reject","error"])call.on(ev,()=>{if(id===sequence)finish(ev==="error"?"Error de llamada.":"Llamada finalizada.");});
+   if(call.status()==="open")status.textContent="Llamada establecida. Comprueba el audio.";
+  }catch(e){if(id===sequence)finish(e?.message||"No se pudo iniciar la llamada.");}
+ });
+ end.addEventListener("click",()=>finish("Llamada finalizada."));
+ window.addEventListener("pagehide",()=>{if(busy)finish();});
+})();
+</script>
 <script src="./qr-fuera-servicio.js?v=1"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 </body>
