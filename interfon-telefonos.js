@@ -40,7 +40,7 @@
      const description=document.createElement("p");description.className="muted";description.style.margin="4px 0 0";
      description.textContent=item
        ? ((item.tipo==="fijo"?"Fijo":"Celular")+" · •••• "+String(item.ultimos4||"")+
-          (item.verificado?" · Verificado":(item.origen_registro==="sistema_admin"?" · Añadido por Sistema Admin, sin SMS":" · Pendiente de verificación")))
+          (item.verificado?" · Verificado":(item.origen_registro==="sistema_admin"?" · Autorización administrativa registrada; sin verificación SMS":" · Pendiente de verificación")))
        : "Todavía no hay número registrado";
      detail.append(title,description);
      row.append(detail);
@@ -166,7 +166,7 @@
        ? (data.captura_habilitada
          ? "Puedes registrar tu propio celular o fijo. El número se almacena cifrado; quedará pendiente de verificación y NO recibirá llamadas todavía."
          : "El registro del número de Sistema Admin está temporalmente deshabilitado.")
-       : "El registro de números de residentes aún no está disponible; falta completar el aviso integral y la verificación. No se están realizando llamadas.";
+       : "El registro directo de residentes está pendiente de habilitación. Cuando esté disponible, el titular registrará su celular y confirmará un código SMS. Los contactos añadidos por Sistema Admin conservan su estado administrativo. No se están realizando llamadas.";
    }catch(err){
      last=null;area.classList.add("hidden");
      status.textContent="No se pudo consultar la configuración: "+(err?.message||"sin conexión");
