@@ -49,7 +49,8 @@
      ["Diagnóstico de Twilio","Sin comprobar"],
      ["Espera configurada","Consultando…"],
      ["Historial de llamadas por casa","Consultando…"],
-     ["Aviso integral de privacidad","Pendiente de completar"]
+     ["Aviso integral de privacidad","Consultando…"],
+     ["Consentimiento para llamadas","Consultando…"]
    ];
    const details=document.createElement("dl");details.style.cssText="display:grid;gap:8px;margin:0";
    const values=new Map();
@@ -84,6 +85,8 @@
    const estadoServicio=values.get("Estado del servicio");
    const espera=values.get("Espera configurada");
    const estadoHistorial=values.get("Historial de llamadas por casa");
+   const aviso=values.get("Aviso integral de privacidad");
+   const consentimiento=values.get("Consentimiento para llamadas");
    (async()=>{
      try{
        const {data,error}=await sb.rpc("interfon_owner_estado_llamadas",{p_casa:actual});
@@ -91,6 +94,37 @@
        if(error||!data?.ok||String(data.casa)!==actual)throw Error("No se pudo consultar.");
        estadoServicio.textContent=data.servicio_disponible===true&&data.config?.habilitado===true?"Configurado como habilitado":"Desactivado";
        espera.textContent=Number.isInteger(data.config?.tiempo_espera)?data.config.tiempo_espera+" segundos":"Sin configuración";
+       const avisoAprobado=data.aviso_integral_aprobado===true;
+       aviso.textContent=avisoAprobado?"Aprobado":"Pendiente de completar";
+       consentimiento.textContent=principal?(data.consentimientos_llamadas?.principal===true?"Autorización administrativa para llamadas registrada":"Pendiente de autorización para llamadas"):"Sin teléfono principal";
+       const consentPanel=document.createElement("div");consentPanel.style.cssText="display:grid;gap:8px";
+       const consentInfo=document.createElement("p");consentInfo.className="muted";
+       consentInfo.textContent=avisoAprobado?"Solo registra la autorización expresa que el titular realmente haya dado para recibir llamadas del interfón. No equivale a verificar el número ni activa el servicio.":"Primero el responsable autorizado debe completar y aprobar el aviso integral. El registro de teléfonos existente no autoriza llamadas.";
+       const enlace=document.createElement("a");enlace.href="./aviso-privacidad-interfon.html";enlace.target="_blank";enlace.rel="noopener noreferrer";enlace.textContent="Consultar aviso de privacidad";
+       consentPanel.append(consentInfo,enlace);
+       const msg=document.createElement("p");msg.className="muted";msg.setAttribute("role","status");
+       for(const contacto of contactos.filter(t=>["principal","respaldo"].includes(t.slot))){
+         const registrado=data.consentimientos_llamadas?.[contacto.slot]===true;
+         const boton=document.createElement("button");boton.type="button";
+         boton.textContent=(registrado?"Retirar consentimiento":"Registrar consentimiento")+" · "+nombreSlot(contacto.slot);
+         boton.disabled=!registrado&&!avisoAprobado;
+         boton.addEventListener("click",async()=>{
+           if(!canEdit()||working||!config.isConnected||String(casa.value)!==actual)return;
+           if(!registrado&&!avisoAprobado)return;
+           const pregunta=registrado?"¿Retirar la autorización para recibir llamadas de este teléfono?":"¿Confirmas que el titular del número terminado en "+String(contacto.ultimos4||"")+" autorizó expresamente recibir llamadas del interfón y conoce el aviso integral vigente?";
+           if(!window.confirm(pregunta))return;
+           boton.disabled=true;msg.textContent="Guardando…";
+           try{
+             const {data:resp,error}=await sb.rpc("interfon_owner_consentimiento_llamadas",{p_casa:actual,p_slot:contacto.slot,p_acepta:!registrado});
+             if(error||resp?.ok!==true)throw Error(error?.message||"No se pudo guardar.");
+             if(config.isConnected&&canEdit()&&String(casa.value)===actual)await cargar();
+           }catch(err){
+             if(config.isConnected)msg.textContent=err?.message||"No se pudo guardar.";
+           }finally{if(config.isConnected)boton.disabled=!registrado&&!avisoAprobado;}
+         });
+         consentPanel.append(boton);
+       }
+       consentPanel.append(msg);config.insertBefore(consentPanel,historial);
        const items=Array.isArray(data.historial)?data.historial:[];
        estadoHistorial.textContent=items.length?items.length+" registros recientes":"Sin llamadas registradas";
        const labels={pendiente:"Pendiente",contestada:"Contestada",rechazada:"Rechazada",sin_respuesta:"Sin respuesta",error:"Error",finalizada:"Finalizada"};
@@ -105,6 +139,7 @@
        estadoServicio.textContent="No disponible";
        espera.textContent="No disponible";
        estadoHistorial.textContent="No se pudo consultar. Actualiza contactos.";
+       aviso.textContent="No disponible";consentimiento.textContent="No disponible";
      }
    })();
    for(const key of ["principal","respaldo"]){
