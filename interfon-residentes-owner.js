@@ -34,6 +34,32 @@
    const resumen=document.createElement("p");resumen.className="muted";
    resumen.textContent="Casa "+casa.value+" · "+contactos.length+" de 2 contactos registrados · "+contactos.filter(c=>c.verificado===true).length+" verificados por código. Llamadas por casa: pendientes de puesta en servicio.";
    lista.append(resumen);
+   const config=document.createElement("section");
+   config.className="card";
+   config.style.cssText="padding:16px;border:1px solid #64748b;display:grid;gap:10px";
+   config.setAttribute("aria-label","Configuración de llamadas por casa");
+   const title=document.createElement("h3");title.textContent="📞 Configuración de llamadas · Casa "+String(seleccion.casa);
+   title.style.margin="0";
+   const principal=contactos.find(c=>c.slot==="principal");
+   const rows=[
+     ["Estado del servicio","Desactivado"],
+     ["Teléfono principal",principal?(principal.verificado===true?"Registrado y verificado":"Registrado; sin verificación SMS"):"Sin registrar"],
+     ["Autorización administrativa",principal?.origen_registro==="sistema_admin"?"Registrada":"No consta en el registro administrativo"],
+     ["Proveedor previsto","Twilio"],
+     ["Espera prevista","30 segundos"],
+     ["Historial de llamadas por casa","Pendiente de integración"],
+     ["Aviso integral de privacidad","Pendiente de completar"]
+   ];
+   const details=document.createElement("dl");details.style.cssText="display:grid;gap:8px;margin:0";
+   for(const [label,value] of rows){
+     const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:7px";
+     const dt=document.createElement("dt");dt.textContent=label;dt.className="muted";
+     const dd=document.createElement("dd");dd.textContent=value;dd.style.cssText="margin:0;font-weight:600";
+     row.append(dt,dd);details.append(row);
+   }
+   const activate=document.createElement("button");activate.type="button";activate.className="primary";activate.disabled=true;activate.textContent="Habilitar llamadas";activate.setAttribute("aria-describedby","interfonCasaBloqueo");
+   const note=document.createElement("p");note.id="interfonCasaBloqueo";note.className="muted";note.style.margin="0";note.textContent="Disponible después de confirmar los requisitos de privacidad, consentimiento para llamadas y puesta en servicio. Este apartado es informativo; no inicia llamadas ni aperturas.";
+   config.append(title,details,activate,note);lista.append(config);
    for(const key of ["principal","respaldo"]){
      const contacto=(Array.isArray(seleccion.contactos)?seleccion.contactos:[]).find(c=>c.slot===key);
      const card=document.createElement("div");
