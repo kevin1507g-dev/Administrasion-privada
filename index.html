@@ -1926,7 +1926,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <button id="interfonVoiceLlamar" type="button" class="primary" disabled>📲 Probar llamada a mi celular</button>
       <button id="interfonVoiceActualizar" type="button">↻ Revisar configuración de Voice</button>
       <button id="interfonDictadoPrueba" type="button">🔊 Probar dictado del visitante</button>
-      <p id="interfonDictadoEstado" class="muted" role="status" aria-live="polite">Escucha datos ficticios y prueba las teclas 1, 2, 9 y 0. Todas las opciones son simuladas; no activan accesos.</p>
+      <p id="interfonDictadoEstado" class="muted" role="status" aria-live="polite">Escucha datos ficticios y prueba las teclas 1 (contactar), 2 (portón simulado), 3 (peatonal simulado), 4 (rechazar), 9 (repetir) y 0 (finalizar). No activan accesos.</p>
       <button id="interfonTwilioPilotCheck" type="button">Revisar conexión de voz en vivo</button>
       <p id="interfonTwilioPilotStatus" class="muted" role="status" aria-live="polite">Diagnóstico privado de la nueva función; no realiza llamadas.</p>
       <button id="interfonTwilioPilotStart" type="button">🎙 Probar conversación en vivo</button>
@@ -8852,7 +8852,7 @@ async function actualizarVistaActiva(){
   try{
    const {data,error}=await sb.functions.invoke("interfon-voice-prueba",{body:{accion:"dictado",confirmacion:true}});
    if(error||!data?.ok){let msg=data?.error;try{msg=msg||(await error?.context?.json?.())?.error;}catch(_){}throw Error(msg||"No fue posible iniciar la prueba.");}
-   s.textContent="Twilio aceptó la solicitud. Contesta el teléfono verificado y prueba las teclas 1, 2, 9 y 0. Ninguna opción activa accesos.";
+   s.textContent="Twilio aceptó la solicitud. Contesta el teléfono verificado y prueba las teclas 1, 2, 3, 4, 9 y 0. Ninguna opción activa accesos.";
   }catch(e){s.textContent=e?.message||"No se pudo iniciar la prueba.";}finally{b.disabled=false;}
  });
 })();
