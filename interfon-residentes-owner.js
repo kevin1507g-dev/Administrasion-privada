@@ -42,24 +42,53 @@
    title.style.margin="0";
    const principal=contactos.find(c=>c.slot==="principal");
    const rows=[
-     ["Estado del servicio","Desactivado"],
+     ["Estado del servicio","Consultando…"],
      ["Teléfono principal",principal?(principal.verificado===true?"Registrado y verificado":"Registrado; sin verificación SMS"):"Sin registrar"],
      ["Autorización administrativa",principal?.origen_registro==="sistema_admin"?"Registrada":"No consta en el registro administrativo"],
      ["Proveedor previsto","Twilio"],
-     ["Espera prevista","30 segundos"],
-     ["Historial de llamadas por casa","Pendiente de integración"],
+     ["Espera configurada","Consultando…"],
+     ["Historial de llamadas por casa","Consultando…"],
      ["Aviso integral de privacidad","Pendiente de completar"]
    ];
    const details=document.createElement("dl");details.style.cssText="display:grid;gap:8px;margin:0";
+   const values=new Map();
    for(const [label,value] of rows){
      const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #334155;padding-bottom:7px";
      const dt=document.createElement("dt");dt.textContent=label;dt.className="muted";
      const dd=document.createElement("dd");dd.textContent=value;dd.style.cssText="margin:0;font-weight:600";
-     row.append(dt,dd);details.append(row);
+     values.set(label,dd);row.append(dt,dd);details.append(row);
    }
    const activate=document.createElement("button");activate.type="button";activate.className="primary";activate.disabled=true;activate.textContent="Habilitar llamadas";activate.setAttribute("aria-describedby","interfonCasaBloqueo");
    const note=document.createElement("p");note.id="interfonCasaBloqueo";note.className="muted";note.style.margin="0";note.textContent="Disponible después de confirmar los requisitos de privacidad, consentimiento para llamadas y puesta en servicio. Este apartado es informativo; no inicia llamadas ni aperturas.";
-   config.append(title,details,activate,note);lista.append(config);
+   const historial=document.createElement("div");historial.style.cssText="display:grid;gap:6px";
+   config.append(title,details,historial,activate,note);lista.append(config);
+   const actual=String(seleccion.casa);
+   const estadoServicio=values.get("Estado del servicio");
+   const espera=values.get("Espera configurada");
+   const estadoHistorial=values.get("Historial de llamadas por casa");
+   (async()=>{
+     try{
+       const {data,error}=await sb.rpc("interfon_owner_estado_llamadas",{p_casa:actual});
+       if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
+       if(error||!data?.ok||String(data.casa)!==actual)throw Error("No se pudo consultar.");
+       estadoServicio.textContent=data.servicio_disponible===true&&data.config?.habilitado===true?"Configurado como habilitado":"Desactivado";
+       espera.textContent=Number.isInteger(data.config?.tiempo_espera)?data.config.tiempo_espera+" segundos":"Sin configuración";
+       const items=Array.isArray(data.historial)?data.historial:[];
+       estadoHistorial.textContent=items.length?items.length+" registros recientes":"Sin llamadas registradas";
+       const labels={pendiente:"Pendiente",contestada:"Contestada",rechazada:"Rechazada",sin_respuesta:"Sin respuesta",error:"Error",finalizada:"Finalizada"};
+       for(const item of items){
+         const p=document.createElement("p");p.className="muted";p.style.margin="0";
+         const fecha=item.creado_at?new Date(item.creado_at):null;
+         p.textContent=(labels[item.estado]||"Estado desconocido")+" · "+(fecha&&!Number.isNaN(fecha.getTime())?fecha.toLocaleString("es-MX"):"Sin fecha")+" · "+(Number.isInteger(item.duracion_segundos)?item.duracion_segundos+" s":"Sin duración");
+         historial.append(p);
+       }
+     }catch(_){
+       if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
+       estadoServicio.textContent="No disponible";
+       espera.textContent="No disponible";
+       estadoHistorial.textContent="No se pudo consultar. Actualiza contactos.";
+     }
+   })();
    for(const key of ["principal","respaldo"]){
      const contacto=(Array.isArray(seleccion.contactos)?seleccion.contactos:[]).find(c=>c.slot===key);
      const card=document.createElement("div");
