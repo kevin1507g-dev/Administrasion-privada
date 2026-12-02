@@ -1925,6 +1925,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div class="actions">
       <button id="interfonVoiceLlamar" type="button" class="primary" disabled>📲 Probar llamada a mi celular</button>
       <button id="interfonVoiceActualizar" type="button">↻ Revisar configuración de Voice</button>
+      <button id="interfonDictadoPrueba" type="button">🔊 Probar dictado del visitante</button>
+      <p id="interfonDictadoEstado" class="muted" role="status" aria-live="polite">Escucha datos ficticios y el menú propuesto en el teléfono verificado. Solo audio, sin acciones de teclado.</p>
       <button id="interfonTwilioPilotCheck" type="button">Revisar conexión de voz en vivo</button>
       <p id="interfonTwilioPilotStatus" class="muted" role="status" aria-live="polite">Diagnóstico privado de la nueva función; no realiza llamadas.</p>
       <button id="interfonTwilioPilotStart" type="button">🎙 Probar conversación en vivo</button>
@@ -8832,6 +8834,22 @@ async function actualizarVistaActiva(){
 <script src="./interfon-residentes-owner.js?v=1"></script>
 <script src="./telefonos-admin-secciones.js?v=2"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
+<script>
+(()=>{
+ const b=document.getElementById("interfonDictadoPrueba"),s=document.getElementById("interfonDictadoEstado");
+ if(!b||!s)return;
+ b.addEventListener("click",async()=>{
+  if(typeof profile==="undefined"||profile?.rol!=="owner"){s.textContent="Solo Sistema Admin.";return;}
+  if(!window.confirm("¿El titular del teléfono verificado acepta recibir una llamada de prueba? Puede consumir minutos de Twilio. Los datos son ficticios y no se abrirán accesos."))return;
+  b.disabled=true;s.textContent="Solicitando llamada de dictado…";
+  try{
+   const {data,error}=await sb.functions.invoke("interfon-voice-prueba",{body:{accion:"dictado",confirmacion:true}});
+   if(error||!data?.ok){let msg=data?.error;try{msg=msg||(await error?.context?.json?.())?.error;}catch(_){}throw Error(msg||"No fue posible iniciar la prueba.");}
+   s.textContent="Twilio aceptó la solicitud. Contesta el teléfono verificado para escuchar el dictado ficticio. No se ha abierto ningún acceso.";
+  }catch(e){s.textContent=e?.message||"No se pudo iniciar la prueba.";}finally{b.disabled=false;}
+ });
+})();
+</script>
 <script>
 (()=>{
  "use strict";
