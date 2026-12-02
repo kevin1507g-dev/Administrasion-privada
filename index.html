@@ -1930,6 +1930,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <button id="interfonTwilioPilotCheck" type="button">Revisar conexión de voz en vivo</button>
       <p id="interfonTwilioPilotStatus" class="muted" role="status" aria-live="polite">Diagnóstico privado de la nueva función; no realiza llamadas.</p>
       <button id="interfonTwilioPilotStart" type="button">🎙 Probar conversación en vivo</button>
+      <div class="interfonVoiceChecklistBox">
+        <strong>Simulación privada de visita</strong>
+        <p>Casa de ejemplo: 63 · Juan Pérez · Amazon · Entrega de un paquete. Datos ficticios; no se contacta a la casa seleccionada.</p>
+        <button id="interfonTwilioVisitStart" type="button">📞 Simular visita completa</button>
+      </div>
       <button id="interfonTwilioPilotEnd" type="button" disabled>Finalizar llamada</button>
       <p id="interfonTwilioPilotCallStatus" class="muted" role="status" aria-live="polite">Prueba privada de audio, solo al teléfono propio verificado. Sin grabaciones ni aperturas.</p>
     </div>
@@ -8854,11 +8859,12 @@ async function actualizarVistaActiva(){
 (()=>{
  "use strict";
  const start=document.getElementById("interfonTwilioPilotStart");
+ const visit=document.getElementById("interfonTwilioVisitStart");
  const end=document.getElementById("interfonTwilioPilotEnd");
  const status=document.getElementById("interfonTwilioPilotCallStatus");
- if(!start||!end||!status)return;
+ if(!start||!visit||!end||!status)return;
  let active=null,sequence=0,busy=false,sdkPromise=null;
- function setBusy(value){busy=value;start.disabled=value;end.disabled=!value;}
+ function setBusy(value){busy=value;start.disabled=value;visit.disabled=value;end.disabled=!value;}
  function finish(message){
   sequence++;const device=active;active=null;
   try{device?.disconnectAll();}catch(_){}
@@ -8877,7 +8883,7 @@ async function actualizarVistaActiva(){
   }).catch(e=>{sdkPromise=null;throw e;});
   return sdkPromise;
  }
- start.addEventListener("click",async()=>{
+ async function initiate(isVisit){
   if(busy)return;
   if(typeof profile==="undefined"||profile?.rol!=="owner"){status.textContent="Solo Sistema Admin.";return;}
   if(!window.confirm("Prueba privada al teléfono verificado del titular autorizado. Puede consumir minutos de Twilio. Confirma que el titular acepta la llamada. No se abrirá el portón."))return;
@@ -8888,7 +8894,7 @@ async function actualizarVistaActiva(){
    status.textContent="Solicitando permiso de micrófono…";
    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
    stream.getTracks().forEach(t=>t.stop());if(id!==sequence)return;
-   const {data,error}=await sb.functions.invoke("interfon-twilio-voice",{body:{accion:"token",confirmacion:true}});
+   const {data,error}=await sb.functions.invoke("interfon-twilio-voice",{body:{accion:isVisit?"token_visita":"token",confirmacion:true}});
    if(id!==sequence)return;
    if(error||!data?.ok||!data.token)throw new Error("No se pudo autorizar la prueba. Revisa la configuración.");
    const device=new Device(data.token);active=device;
@@ -8896,15 +8902,17 @@ async function actualizarVistaActiva(){
    status.textContent="Conectando con el teléfono verificado…";
    const call=await device.connect();
    if(id!==sequence){try{call.disconnect();}catch(_){}return;}
-   call.on("ringing",()=>{if(id===sequence)status.textContent="Sonando en el teléfono autorizado…";});
-   call.on("accept",()=>{if(id===sequence)status.textContent="Audio conectado. Comprueba que ambos dispositivos se escuchan.";});
+   call.on("ringing",()=>{if(id===sequence)status.textContent=isVisit?"Esperando que el titular conteste y marque 1…":"Sonando en el teléfono autorizado…";});
+   call.on("accept",()=>{if(id===sequence)status.textContent=isVisit?"Llamada establecida por Twilio. Comprueba que el dictado terminó y que el audio funciona al marcar 1.":"Audio conectado. Comprueba que ambos dispositivos se escuchan.";});
    call.on("disconnect",()=>{if(id===sequence)finish("Llamada finalizada.");});
    call.on("cancel",()=>{if(id===sequence)finish("Llamada cancelada.");});
    call.on("reject",()=>{if(id===sequence)finish("Llamada rechazada.");});
    call.on("error",()=>{if(id===sequence)finish("Error de audio o señalización de Twilio.");});
-   if(call.status()==="open")status.textContent="Audio conectado. Comprueba ambos dispositivos.";
+   if(call.status()==="open")status.textContent=isVisit?"Llamada establecida. Comprueba el dictado y el audio al marcar 1.":"Audio conectado. Comprueba ambos dispositivos.";
   }catch(e){if(id===sequence)finish(e?.message||"No se pudo iniciar la prueba.");}
- });
+ }
+ start.addEventListener("click",()=>initiate(false));
+ visit.addEventListener("click",()=>initiate(true));
  end.addEventListener("click",()=>finish("Llamada finalizada."));
  window.addEventListener("pagehide",()=>{if(busy)finish();});
 })();
