@@ -30,6 +30,10 @@
      lista.append(p);
      return;
    }
+   const contactos=Array.isArray(seleccion.contactos)?seleccion.contactos:[];
+   const resumen=document.createElement("p");resumen.className="muted";
+   resumen.textContent="Casa "+casa.value+" · "+contactos.length+" de 2 contactos registrados · "+contactos.filter(c=>c.verificado===true).length+" verificados por código. Llamadas por casa: pendientes de puesta en servicio.";
+   lista.append(resumen);
    for(const key of ["principal","respaldo"]){
      const contacto=(Array.isArray(seleccion.contactos)?seleccion.contactos:[]).find(c=>c.slot===key);
      const card=document.createElement("div");
@@ -42,7 +46,7 @@
      descripcion.textContent=contacto
        ? ((contacto.tipo==="fijo"?"Fijo":"Celular")+" · •••• "+String(contacto.ultimos4||"")+
            (contacto.verificado?" · Verificado":(contacto.origen_registro==="sistema_admin"
-             ?" · Registrado por Sistema Admin (sin SMS)":" · Sin verificar")))
+             ?" · Autorización administrativa registrada (sin SMS; no verificado)":" · Sin verificar")))
        : "Sin número registrado";
      contenido.append(titulo,descripcion);card.append(contenido);
      if(contacto){
@@ -127,7 +131,7 @@
      if(error||!data?.ok)throw Error(error?.message||"No se pudo guardar.");
      numero.value="";autoriza.checked=false;
      await cargar();
-     estado.textContent="Guardado el teléfono "+nombreSlot(slotCasa)+" de Casa "+numeroCasa+" sin pedir SMS. Las llamadas siguen desactivadas.";
+     estado.textContent="Guardado el teléfono "+nombreSlot(slotCasa)+" de Casa "+numeroCasa+" con autorización administrativa y sin SMS. No equivale a verificación del número. Las llamadas siguen desactivadas.";
    }catch(err){
      estado.textContent="No se pudo guardar: "+(err?.message||"intenta nuevamente");
    }finally{working=false;bloquear();mostrarContactos();}
