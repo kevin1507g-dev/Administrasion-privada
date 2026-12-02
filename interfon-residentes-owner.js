@@ -46,6 +46,7 @@
      ["Teléfono principal",principal?(principal.verificado===true?"Registrado y verificado":"Registrado; sin verificación SMS"):"Sin registrar"],
      ["Autorización administrativa",principal?.origen_registro==="sistema_admin"?"Registrada":"No consta en el registro administrativo"],
      ["Proveedor previsto","Twilio"],
+     ["Diagnóstico de Twilio","Sin comprobar"],
      ["Espera configurada","Consultando…"],
      ["Historial de llamadas por casa","Consultando…"],
      ["Aviso integral de privacidad","Pendiente de completar"]
@@ -63,6 +64,23 @@
    const historial=document.createElement("div");historial.style.cssText="display:grid;gap:6px";
    config.append(title,details,historial,activate,note);lista.append(config);
    const actual=String(seleccion.casa);
+   const diagnostico=document.createElement("button");
+   diagnostico.type="button";diagnostico.textContent="Comprobar configuración de Twilio";
+   const resultado=values.get("Diagnóstico de Twilio");
+   resultado.setAttribute("aria-live","polite");
+   config.insertBefore(diagnostico,activate);
+   diagnostico.addEventListener("click",async()=>{
+     if(!canEdit()||!config.isConnected||String(casa.value)!==actual)return;
+     diagnostico.disabled=true;resultado.textContent="Comprobando…";
+     try{
+       const {data,error}=await sb.functions.invoke("interfon-llamadas-casa",{body:{casa:actual}});
+       if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
+       if(error||data?.ok!==true||String(data.casa)!==actual)throw Error("Consulta no disponible");
+       resultado.textContent=data.twilio_configurado===true?"Secretos presentes; sin llamada de prueba":"Faltan secretos de Twilio";
+     }catch(_){
+       if(config.isConnected&&canEdit()&&String(casa.value)===actual)resultado.textContent="No se pudo comprobar. Revisa tu sesión e inténtalo de nuevo.";
+     }finally{if(config.isConnected&&canEdit())diagnostico.disabled=false;}
+   });
    const estadoServicio=values.get("Estado del servicio");
    const espera=values.get("Espera configurada");
    const estadoHistorial=values.get("Historial de llamadas por casa");
