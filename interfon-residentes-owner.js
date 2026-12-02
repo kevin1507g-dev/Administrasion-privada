@@ -82,6 +82,30 @@
        if(config.isConnected&&canEdit()&&String(casa.value)===actual)resultado.textContent="No se pudo comprobar. Revisa tu sesión e inténtalo de nuevo.";
      }finally{if(config.isConnected&&canEdit())diagnostico.disabled=false;}
    });
+   const auditoria=document.createElement("details");
+   const auditoriaTitulo=document.createElement("summary");
+   auditoriaTitulo.textContent="Historial de intentos privados de Sistema Admin";
+   const auditoriaNota=document.createElement("p");auditoriaNota.className="muted";
+   auditoriaNota.textContent="Últimos 20 intentos propios de los últimos 90 días. No corresponden a la casa seleccionada y no acreditan que se haya contestado ni abierto un acceso.";
+   const auditoriaLista=document.createElement("div");auditoriaLista.setAttribute("role","status");auditoriaLista.textContent="Abre este apartado para consultar.";
+   auditoria.append(auditoriaTitulo,auditoriaNota,auditoriaLista);config.insertBefore(auditoria,activate);
+   auditoria.addEventListener("toggle",async()=>{
+     if(!auditoria.open||!canEdit()||!config.isConnected||String(casa.value)!==actual)return;
+     auditoriaLista.textContent="Consultando…";
+     try{
+       const {data,error}=await sb.rpc("interfon_owner_historial_pruebas");
+       if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
+       if(error||data?.ok!==true||!Array.isArray(data.intentos))throw Error("Consulta no disponible");
+       auditoriaLista.replaceChildren();
+       if(!data.intentos.length)auditoriaLista.textContent="Sin intentos registrados.";
+       for(const item of data.intentos){
+         const fecha=new Date(item.creado_at);
+         const linea=document.createElement("p");linea.className="muted";
+         linea.textContent=(Number.isNaN(fecha.getTime())?"Sin fecha":fecha.toLocaleString("es-MX"))+" · Intento privado registrado";
+         auditoriaLista.append(linea);
+       }
+     }catch(_){if(config.isConnected&&canEdit()&&String(casa.value)===actual)auditoriaLista.textContent="No se pudo consultar el historial.";}
+   });
    const estadoServicio=values.get("Estado del servicio");
    const espera=values.get("Espera configurada");
    const estadoHistorial=values.get("Historial de llamadas por casa");
