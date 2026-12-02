@@ -66,16 +66,17 @@ async function digitsDemo(req:Request){
  return xml('<?xml version="1.0" encoding="UTF-8"?><Response>'+say(response)+'<Hangup/></Response>');
 }
 
-async function callTwilio(to:string){
+async function callTwilio(to:string, dictado=false){
  const greeting="Hola. Esta es una llamada de prueba del interfón de Privada Valle de los Beteles. "+
   "No hay ninguna visita solicitando entrada y el portón no se abrirá. "+
   "Marca uno para probar comunicación. Marca dos para simular una autorización sin abrir. "+
   "Marca tres para simular un rechazo.";
- const twiml='<?xml version="1.0" encoding="UTF-8"?><Response>'+
+ const menuTwiml='<?xml version="1.0" encoding="UTF-8"?><Response>'+
   '<Gather input="dtmf" numDigits="1" timeout="9" actionOnEmptyResult="true" method="POST" action="'+publicVoiceUrl()+'">'+
   say(greeting)+'</Gather>'+say("Prueba terminada sin cambios.")+'<Hangup/></Response>';
+ const dictadoTwiml='<?xml version="1.0" encoding="UTF-8"?><Response><Say language="es-US" voice="woman">Esta es una prueba del Portero Virtual de Privada Valle de los Beteles. Los datos siguientes son ficticios. Tiene una visita en la entrada. Casa sesenta y tres. Nombre del visitante: Juan Pérez. Empresa: Amazon. Motivo: entrega de un paquete. En el menú propuesto, presione uno para hablar con el visitante, dos para rechazar la llamada, nueve para repetir los datos o cero para finalizar. Esta prueba es únicamente de dictado. Ninguna tecla ejecuta acciones. Gracias.</Say><Hangup/></Response>';
  const data=new URLSearchParams({
-  To:to,From:fromNumber(),Twiml:twiml,Timeout:"25",TimeLimit:"70"
+  To:to,From:fromNumber(),Twiml:dictado?dictadoTwiml:menuTwiml,Timeout:"25",TimeLimit:"70"
  });
  const res=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+accountSid()+"/Calls.json",{
   method:"POST",
@@ -121,7 +122,7 @@ Deno.serve(async(req:Request)=>{
     solo_demo:true,puede_abrir_porton:false,solo_llamada_manual:true
    });
   }
-  if(accion!=="llamar")return json({error:"Acción no permitida."},400);
+  if(accion!=="llamar"&&accion!=="dictado")return json({error:"Acción no permitida."},400);
   if(body?.confirmacion!==true)return json({error:"Confirma que quieres recibir una llamada de prueba sin aperturas."},400);
   if(!ready())return json({
     error:"Falta configurar un número de origen válido en TWILIO_VOICE_FROM (Secrets de Supabase). No se hizo ninguna llamada.",
@@ -132,7 +133,7 @@ Deno.serve(async(req:Request)=>{
     return json({error:targetError?.message||"No se pudo preparar tu teléfono verificado."},400);
   }
   // Único destino posible: número verificado y cifrado de Sistema Admin, obtenido en servidor.
-  const result=await callTwilio(target.numero);
+  const result=await callTwilio(target.numero,accion==="dictado");
   if(!result.ok||!/^CA[0-9a-f]{32}$/i.test(result.sid)){
    return json({error:"Twilio no pudo iniciar la llamada. Verifica el número de origen, los permisos de Voice y los límites de la cuenta de prueba.",
      codigo_twilio:result.code},502);
