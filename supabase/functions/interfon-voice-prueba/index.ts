@@ -26,18 +26,18 @@ const voiceSetup=()=>{
   configured:accountSidOk&&authTokenOk&&fromNumberOk};
 };
 const ready=()=>voiceSetup().configured;
-const publicVoiceUrl=()=>new URL(
- "/functions/v1/interfon-voice-prueba?modo=menu",
+const publicVoiceUrl=(mode="menu")=>new URL(
+ "/functions/v1/interfon-voice-prueba?modo="+mode,
  Deno.env.get("SUPABASE_URL")||"https://invalid.example"
 ).href;
 const say=(message:string)=>'<Say language="es-ES" voice="woman">'+message+'</Say>';
 
-async function validTwilioSignature(req:Request,params:URLSearchParams):Promise<boolean>{
+async function validTwilioSignature(req:Request,params:URLSearchParams,mode="menu"):Promise<boolean>{
  const incoming=req.headers.get("X-Twilio-Signature")||"";
  if(!incoming||!authToken())return false;
  // Twilio HMAC-SHA1: URL completa y parámetros POST ordenados alfabéticamente.
  const ordered=Array.from(new Set(params.keys())).sort();
- let signedText=publicVoiceUrl();
+ let signedText=publicVoiceUrl(mode);
  for(const key of ordered){signedText+=key+(params.get(key)||"");}
  const hmac=await crypto.subtle.importKey(
   "raw",new TextEncoder().encode(authToken()),{name:"HMAC",hash:"SHA-1"},false,["sign"]
@@ -66,6 +66,18 @@ async function digitsDemo(req:Request){
  return xml('<?xml version="1.0" encoding="UTF-8"?><Response>'+say(response)+'<Hangup/></Response>');
 }
 
+const dictationText="Esta es una prueba del Portero Virtual de Privada Valle de los Beteles. Los datos son ficticios. Tiene una visita en la entrada. Casa sesenta y tres. Nombre del visitante: Juan Pérez. Empresa: Amazon. Motivo: entrega de un paquete. Marque uno para simular hablar con el visitante, dos para simular rechazar la llamada, nueve para repetir los datos o cero para finalizar.";
+const sayDict=(message:string)=>'<Say language="es-US" voice="woman">'+message+'</Say>';
+const dictMenu=(repeat=false)=>'<Gather input="dtmf" numDigits="1" timeout="10" actionOnEmptyResult="true" method="POST" action="'+publicVoiceUrl(repeat?"dictado-repetido":"dictado-menu")+'">'+sayDict(dictationText)+'</Gather>'+sayDict("Prueba finalizada.")+'<Hangup/>';
+async function dictationDigits(req:Request,mode:string){
+ if(!(req.headers.get("Content-Type")||"").includes("application/x-www-form-urlencoded"))return xml("<Response><Hangup/></Response>",415);
+ const params=new URLSearchParams(await req.text());
+ if(!(await validTwilioSignature(req,params,mode))||params.get("AccountSid")!==accountSid())return xml("<Response><Hangup/></Response>",403);
+ const digit=params.get("Digits")||"";
+ if(digit==="9"&&mode==="dictado-menu")return xml("<Response>"+dictMenu(true)+"</Response>");
+ const message=digit==="1"?"Opción uno recibida. Conversación simulada. No hay un visitante conectado.":digit==="2"?"Opción dos recibida. Rechazo simulado.":digit==="0"?"Prueba finalizada. Gracias.":digit==="9"?"Ya se repitieron los datos una vez. Prueba finalizada.":"No se recibió una opción válida. Prueba finalizada.";
+ return xml("<Response>"+sayDict(message)+"<Hangup/></Response>");
+}
 async function callTwilio(to:string, dictado=false){
  const greeting="Hola. Esta es una llamada de prueba del interfón de Privada Valle de los Beteles. "+
   "No hay ninguna visita solicitando entrada y el portón no se abrirá. "+
@@ -74,9 +86,9 @@ async function callTwilio(to:string, dictado=false){
  const menuTwiml='<?xml version="1.0" encoding="UTF-8"?><Response>'+
   '<Gather input="dtmf" numDigits="1" timeout="9" actionOnEmptyResult="true" method="POST" action="'+publicVoiceUrl()+'">'+
   say(greeting)+'</Gather>'+say("Prueba terminada sin cambios.")+'<Hangup/></Response>';
- const dictadoTwiml='<?xml version="1.0" encoding="UTF-8"?><Response><Say language="es-US" voice="woman">Esta es una prueba del Portero Virtual de Privada Valle de los Beteles. Los datos siguientes son ficticios. Tiene una visita en la entrada. Casa sesenta y tres. Nombre del visitante: Juan Pérez. Empresa: Amazon. Motivo: entrega de un paquete. En el menú propuesto, presione uno para hablar con el visitante, dos para rechazar la llamada, nueve para repetir los datos o cero para finalizar. Esta prueba es únicamente de dictado. Ninguna tecla ejecuta acciones. Gracias.</Say><Hangup/></Response>';
+ const dictadoTwiml='<?xml version="1.0" encoding="UTF-8"?><Response>'+dictMenu()+'</Response>';
  const data=new URLSearchParams({
-  To:to,From:fromNumber(),Twiml:dictado?dictadoTwiml:menuTwiml,Timeout:"25",TimeLimit:"70"
+  To:to,From:fromNumber(),Twiml:dictado?dictadoTwiml:menuTwiml,Timeout:"25",TimeLimit:dictado?"120":"70"
  });
  const res=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+accountSid()+"/Calls.json",{
   method:"POST",
@@ -94,6 +106,8 @@ Deno.serve(async(req:Request)=>{
  try{
   const url=new URL(req.url);
   if(url.searchParams.get("modo")==="menu")return await digitsDemo(req);
+  const mode=url.searchParams.get("modo");
+  if(mode==="dictado-menu"||mode==="dictado-repetido")return await dictationDigits(req,mode);
   const auth=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/,"").trim();
   if(!auth||auth.length>8192)return json({error:"Inicia sesión en Administración Residencial."},401);
   const supabaseUrl=Deno.env.get("SUPABASE_URL")||"";
