@@ -1925,6 +1925,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div class="actions">
       <button id="interfonVoiceLlamar" type="button" class="primary" disabled>📲 Probar llamada a mi celular</button>
       <button id="interfonVoiceActualizar" type="button">↻ Revisar configuración de Voice</button>
+      <button id="interfonTwilioPilotCheck" type="button">Revisar conexión de voz en vivo</button>
+      <p id="interfonTwilioPilotStatus" class="muted" role="status" aria-live="polite">Diagnóstico privado de la nueva función; no realiza llamadas.</p>
     </div>
     <p class="muted" style="font-size:.85rem;margin-top:12px">Solo se inicia la llamada al pulsar el botón y confirmar. La cuenta de prueba de Twilio puede limitar los destinos y el número de origen. No hay grabaciones ni aperturas automáticas.</p>
   </div>
@@ -8827,6 +8829,23 @@ async function actualizarVistaActiva(){
 <script src="./interfon-residentes-owner.js?v=1"></script>
 <script src="./telefonos-admin-secciones.js?v=2"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
+<script>
+(()=>{
+ const button=document.getElementById("interfonTwilioPilotCheck");
+ const status=document.getElementById("interfonTwilioPilotStatus");
+ if(!button||!status)return;
+ button.addEventListener("click",async()=>{
+  if(typeof profile==="undefined"||profile?.rol!=="owner"){status.textContent="Solo Sistema Admin.";return;}
+  button.disabled=true;status.textContent="Comprobando configuración de voz en vivo…";
+  try{
+   const {data,error}=await sb.functions.invoke("interfon-twilio-voice",{body:{accion:"estado"}});
+   if(error||!data?.ok)throw new Error("No se pudo consultar la nueva función. Comprueba la sesión y la conexión.");
+   const missing=Object.entries(data.requisitos||{}).filter(([,ok])=>ok!==true).map(([key])=>key);
+   status.textContent=data.configurado===true?"Configuración del servidor completa. Falta probar el audio y la conexión real con Twilio. No se realizó ninguna llamada.":"Configuración pendiente: "+(missing.join(", ")||"revisar secretos de Twilio")+". No se realizó ninguna llamada.";
+  }catch(e){status.textContent=e?.message||"No se pudo comprobar.";}finally{button.disabled=false;}
+ });
+})();
+</script>
 <script src="./interfon-whatsapp-demo.js?v=1"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 <script src="./paqueteria-evento.js?v=6" defer></script>
