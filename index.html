@@ -1903,7 +1903,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
         </div>
         <label class="full" style="display:flex;align-items:flex-start;gap:10px">
           <input id="interfonOwnerAutoriza" type="checkbox" style="width:auto;min-width:18px;margin:4px 0" required>
-          <span>Confirmo que el titular del teléfono me autorizó a registrar o modificar este contacto para la administración del interfón. Entiendo que no se verificará por SMS y que todavía no se harán llamadas.</span>
+          <span>El titular me autorizó a guardar este teléfono para el interfón. No se solicitará SMS. <a href="./aviso-privacidad-interfon.html" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>. El registro no habilita llamadas ni aperturas.</span>
         </label>
       </div>
       <div class="actions" style="margin-top:12px">
@@ -1974,7 +1974,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <p id="interfonTelEstado" role="status" aria-live="polite">Consulta tus teléfonos y el estado de la configuración.</p>
     <p class="muted" style="margin:10px 0 14px">
       <a href="./aviso-privacidad-interfon.html" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;font-weight:700">📄 Consultar documento institucional de privacidad del interfón</a>
-      <span style="display:block;font-size:.85rem;margin-top:6px">Los contactos de residentes pueden ser registrados exclusivamente por Sistema Admin con autorización del titular y sin SMS. El registro directo de los residentes y las llamadas reales siguen deshabilitados por ahora.</span>
+      <span style="display:block;font-size:.85rem;margin-top:6px">Registro por Sistema Admin: autorización del titular, sin SMS. Registro directo por residente: previsto con verificación SMS. El registro directo y las llamadas a residentes siguen pendientes de puesta en servicio.</span>
     </p>
     <div id="interfonTelArea" class="hidden">
       <p id="interfonTelDestino" class="muted"></p>
@@ -2002,7 +2002,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
           </div>
           <label class="full" style="display:flex;align-items:flex-start;gap:10px">
             <input id="interfonTelConsentimiento" type="checkbox" style="width:auto;min-width:18px;margin:4px 0" required>
-            <span>Confirmo que el número me pertenece o tengo autorización para registrarlo, he consultado el documento institucional de privacidad y acepto guardarlo para preparar el interfón. Entiendo que no habrá llamadas hasta su verificación y la puesta en servicio.</span>
+            <span>Autorizo el registro privado de mi teléfono para preparar el interfón y he consultado el <a href="./aviso-privacidad-interfon.html" target="_blank" rel="noopener noreferrer">aviso de privacidad</a>. Las llamadas a residentes todavía no están activas.</span>
           </label>
         </div>
         <div class="actions" style="margin-top:12px">
@@ -2014,7 +2014,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div id="interfonTelInfoCard" class="card" style="margin-top:14px">
     <h3>Cómo se usarán estos números</h3>
-    <p>El interfón llamará primero al teléfono principal y, si no contestan, al de respaldo. Si ambos fallan, trasladará la solicitud a Sistema Admin. Esto se aplicará a repartidores, proveedores, técnicos y visitas.</p>
+    <p>Flujo previsto: contactar al teléfono autorizado de la casa ante la solicitud de un visitante, repartidor o proveedor, con un máximo de 30 segundos de espera. El desvío a Sistema Admin permanece pendiente.</p>
     <p class="muted">El registro, la verificación del titular y las llamadas son etapas distintas. No se activarán llamadas ni aperturas hasta conectar un proveedor de telefonía, comprobar los números y revisar los requisitos de privacidad y seguridad.</p>
   </div>
 </section>
@@ -8837,8 +8837,8 @@ async function actualizarVistaActiva(){
 <script src="./aviso-cuotas-residente.js?v=1"></script>
 <script src="./acciones-menu.js?v=1"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
-<script src="./interfon-telefonos.js?v=3"></script>
-<script src="./interfon-residentes-owner.js?v=1"></script>
+<script src="./interfon-telefonos.js?v=4"></script>
+<script src="./interfon-residentes-owner.js?v=2"></script>
 <script src="./telefonos-admin-secciones.js?v=2"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
 <script>
