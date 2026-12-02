@@ -66,7 +66,7 @@ async function digitsDemo(req:Request){
  return xml('<?xml version="1.0" encoding="UTF-8"?><Response>'+say(response)+'<Hangup/></Response>');
 }
 
-const dictationText="Esta es una prueba del Portero Virtual de Privada Valle de los Beteles. Los datos son ficticios. Tiene una visita en la entrada. Casa sesenta y tres. Nombre del visitante: Juan Pérez. Empresa: Amazon. Motivo: entrega de un paquete. Marque uno para simular contacto con la visita, dos para simular apertura del portón, tres para simular entrada peatonal, cuatro para rechazar la visita, nueve para repetir los datos o cero para finalizar.";
+const dictationText="Esta es una prueba del Portero Virtual de Privada Valle de los Beteles. Los datos son ficticios. Tiene una visita en la entrada. Casa sesenta y tres. Nombre del visitante: Juan Pérez. Empresa: Amazon. Motivo: entrega de un paquete. Marque uno para simular contacto con la visita, dos para simular apertura del portón, tres para simular acceso de paquetería, cuatro para rechazar la visita, nueve para repetir los datos o cero para finalizar.";
 const sayDict=(message:string)=>'<Say language="es-US" voice="woman">'+message+'</Say>';
 const dictMenu=(repeat=false)=>'<Gather input="dtmf" numDigits="1" timeout="10" actionOnEmptyResult="true" method="POST" action="'+publicVoiceUrl(repeat?"dictado-repetido":"dictado-menu")+'">'+sayDict(dictationText)+'</Gather>'+sayDict("Prueba finalizada.")+'<Hangup/>';
 async function dictationDigits(req:Request,mode:string){
@@ -75,7 +75,7 @@ async function dictationDigits(req:Request,mode:string){
  if(!(await validTwilioSignature(req,params,mode))||params.get("AccountSid")!==accountSid())return xml("<Response><Hangup/></Response>",403);
  const digit=params.get("Digits")||"";
  if(digit==="9"&&mode==="dictado-menu")return xml("<Response>"+dictMenu(true)+"</Response>");
- const message=digit==="1"?"Opción uno recibida. Conversación simulada. No hay un visitante conectado.":digit==="2"?"Apertura del portón simulada. No se abrió el portón.":digit==="3"?"Entrada peatonal simulada. No se abrió ninguna puerta.":digit==="4"?"Visita rechazada en simulación.":digit==="0"?"Prueba finalizada. Gracias.":digit==="9"?"Ya se repitieron los datos una vez. Prueba finalizada.":"No se recibió una opción válida. Prueba finalizada.";
+ const message=digit==="1"?"Opción uno recibida. Conversación simulada. No hay un visitante conectado.":digit==="2"?"Apertura del portón simulada. No se abrió el portón.":digit==="3"?"Acceso de paquetería simulado. No se activó ninguna apertura.":digit==="4"?"Visita rechazada en simulación.":digit==="0"?"Prueba finalizada. Gracias.":digit==="9"?"Ya se repitieron los datos una vez. Prueba finalizada.":"No se recibió una opción válida. Prueba finalizada.";
  return xml("<Response>"+sayDict(message)+"<Hangup/></Response>");
 }
 async function callTwilio(to:string, dictado=false){
