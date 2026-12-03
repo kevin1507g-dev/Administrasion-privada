@@ -160,6 +160,42 @@
          instruccion.style.margin="0";
          instruccion.textContent="Entrega el borrador al responsable legal facultado para su revisión y aprobación formal. Abrir el documento no registra la aprobación ni habilita llamadas.";
          consentPanel.append(revisar,instruccion);
+         const solicitud=document.createElement("button");solicitud.type="button";solicitud.textContent="Solicitar aprobación formal";solicitud.disabled=true;
+         const aprobar=document.createElement("button");aprobar.type="button";aprobar.className="primary";aprobar.textContent="Registrar aprobación del aviso";aprobar.disabled=true;
+         const revisionEstado=document.createElement("p");revisionEstado.className="muted";revisionEstado.setAttribute("role","status");revisionEstado.textContent="Consultando requisitos de aprobación…";
+         consentPanel.append(solicitud,aprobar,revisionEstado);
+         let revision=null;
+         async function consultarRevision(){
+           try{
+             const {data:rev,error}=await sb.rpc("interfon_aviso_estado_revision");
+             if(!consentPanel.isConnected||!canEdit()||String(casa.value)!==actual)return;
+             if(error||!rev?.ok)throw Error("No disponible");
+             revision=rev;
+             solicitud.disabled=rev.solicitado===true;
+             aprobar.disabled=rev.puede_aprobar!==true;
+             revisionEstado.textContent=rev.version_aprobada?"Aviso aprobado: "+rev.version_aprobada:rev.puede_aprobar?"Versión definitiva "+rev.version_definitiva+" lista para aprobación formal.":rev.solicitado?"Solicitud registrada. Falta el documento definitivo y la autorización del responsable legal.":"Puedes registrar la solicitud de revisión formal. La aprobación requiere el documento definitivo y un responsable autorizado.";
+           }catch(_){revisionEstado.textContent="No se pudo consultar el estado de aprobación.";solicitud.disabled=true;aprobar.disabled=true;}
+         }
+         solicitud.addEventListener("click",async()=>{
+           if(!canEdit()||!consentPanel.isConnected||String(casa.value)!==actual||solicitud.disabled)return;
+           solicitud.disabled=true;
+           try{
+             const {data:resp,error}=await sb.rpc("interfon_aviso_solicitar_revision");
+             if(error||!resp?.ok)throw Error("No se pudo guardar la solicitud.");
+             await consultarRevision();
+           }catch(err){revisionEstado.textContent=err.message;solicitud.disabled=false;}
+         });
+         aprobar.addEventListener("click",async()=>{
+           if(!canEdit()||!consentPanel.isConnected||String(casa.value)!==actual||aprobar.disabled||revision?.puede_aprobar!==true)return;
+           if(!window.confirm("¿Confirmas la aprobación formal del documento definitivo, versión "+revision.version_definitiva+"?"))return;
+           aprobar.disabled=true;
+           try{
+             const {data:resp,error}=await sb.rpc("interfon_aviso_registrar_aprobacion",{p_version:revision.version_definitiva,p_confirmacion:true});
+             if(error||!resp?.ok)throw Error(error?.message||"No se registró la aprobación.");
+             await cargar();
+           }catch(err){revisionEstado.textContent=err.message;await consultarRevision();}
+         });
+         queueMicrotask(()=>consultarRevision());
        }
        const msg=document.createElement("p");msg.className="muted";msg.setAttribute("role","status");
        for(const contacto of contactos.filter(t=>["principal","respaldo"].includes(t.slot))){
