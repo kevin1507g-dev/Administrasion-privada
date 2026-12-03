@@ -44,7 +44,7 @@
        : "Todavía no hay número registrado";
      detail.append(title,description);
      row.append(detail);
-     if(item && key==="sistema_admin" && !item.verificado && item.tipo==="movil"){
+     if(item && !item.verificado && item.tipo==="movil"){
        const panel=document.createElement("div");
        panel.style.cssText="display:flex;flex-direction:column;gap:9px;width:100%;margin-top:10px";
        const info=document.createElement("p");
@@ -75,11 +75,12 @@
          confirm.disabled=!verifyReady||working||input.value.length!==6;
        });
        async function invokeVerify(accion){
-         if(working||!verifyReady)return;
+         if(working||!verifyReady||!allowed()||!panel.isConnected)return;
+         if(accion==="enviar"&&last?.destino==="casa"&&!window.confirm("¿Confirmas que eres titular del celular terminado en "+String(item.ultimos4||"")+" y deseas recibir un SMS de verificación?"))return;
          working=true;send.disabled=true;confirm.disabled=true;
          message.textContent=accion==="enviar"?"Solicitando SMS…":"Comprobando código…";
          try{
-           const payload={accion};
+           const payload={accion,slot:key,confirmacion:accion==="enviar"};
            if(accion==="comprobar")payload.codigo=input.value;
            const {data,error}=await sb.functions.invoke("interfon-verify",{body:payload});
            if(error||!data?.ok){
@@ -155,7 +156,7 @@
        }
      }
      verifyReady=false;
-     if(data.destino==="sistema_admin" && (data.telefonos||[]).some(t=>t.slot==="sistema_admin" && t.tipo==="movil" && !t.verificado)){
+     if((data.telefonos||[]).some(t=>t.tipo==="movil" && !t.verificado)){
        try{
          const {data:check,error:checkError}=await sb.functions.invoke("interfon-verify",{body:{accion:"estado"}});
          verifyReady=!checkError && check?.ok===true && check?.configurado===true;
@@ -210,7 +211,7 @@
        ? (data.captura_habilitada
          ? "Puedes registrar tu propio celular o fijo. El número se almacena cifrado; quedará pendiente de verificación y NO recibirá llamadas todavía."
          : "El registro del número de Sistema Admin está temporalmente deshabilitado.")
-       : "El registro directo de residentes está pendiente de habilitación. Cuando esté disponible, el titular registrará su celular y confirmará un código SMS. Los contactos añadidos por Sistema Admin conservan su estado administrativo. No se están realizando llamadas.";
+       : "Puedes verificar por SMS los celulares registrados de tu casa. El alta o cambio de números sigue a cargo de Sistema Admin. Verificar un número no autoriza llamadas ni aperturas.";
    }catch(err){
      last=null;area.classList.add("hidden");
      status.textContent="No se pudo consultar la configuración: "+(err?.message||"sin conexión");
