@@ -162,6 +162,50 @@
        }catch(_){verifyReady=false;}
      }
      showList(data.telefonos);
+     if(data.destino==="casa"&&profile?.rol==="residente"){
+       const panel=document.createElement("section");panel.className="card";panel.style.cssText="padding:14px;display:grid;gap:10px";
+       const title=document.createElement("h3");title.textContent="Aviso de privacidad y autorización de llamadas";
+       const info=document.createElement("p");info.className="muted";info.textContent="Consultando estado del aviso…";info.setAttribute("role","status");
+       const link=document.createElement("a");link.href="./aviso-privacidad-interfon.html";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Consultar aviso de privacidad";
+       panel.append(title,link,info);list.prepend(panel);
+       try{
+         const {data:priv,error:privError}=await sb.rpc("interfon_residente_estado_consentimiento");
+         if(!panel.isConnected||!allowed()||profile?.rol!=="residente")return;
+         if(privError||!priv?.ok)throw Error("No disponible");
+         info.textContent=priv.aviso_aprobado?"Consulta el aviso vigente. Autoriza únicamente llamadas a un número del que seas titular. No se permiten aperturas telefónicas.":"El aviso definitivo aún no está aprobado. Puedes consultarlo, pero no registrar una nueva aceptación.";
+         for(const tel of (Array.isArray(priv.telefonos)?priv.telefonos:[])){
+           if(!["principal","respaldo"].includes(tel.slot))continue;
+           const item=document.createElement("div");item.style.cssText="display:grid;gap:6px;border-top:1px solid #64748b;padding-top:8px";
+           const label=document.createElement("strong");label.textContent=prettySlot(tel.slot)+" · "+(tel.consentimiento_vigente?"Consentimiento registrado":tel.verificado?"Pendiente de consentimiento":"Pendiente de confirmar número");
+           item.append(label);
+           const read=document.createElement("input");read.type="checkbox";
+           const allow=document.createElement("input");allow.type="checkbox";
+           const readLabel=document.createElement("label");readLabel.append(read,document.createTextNode(" He leído el aviso vigente."));
+           const allowLabel=document.createElement("label");allowLabel.append(allow,document.createTextNode(" Soy titular de este número y autorizo recibir llamadas del interfón."));
+           const accept=document.createElement("button");accept.type="button";accept.className="primary";accept.textContent="Aceptar y guardar";
+           const eligible=priv.aviso_aprobado===true&&tel.verificado===true&&!tel.consentimiento_vigente;
+           function check(){accept.disabled=!eligible||working||!read.checked||!allow.checked;}
+           async function saveConsent(yes){
+             if(working||!panel.isConnected||profile?.rol!=="residente")return;
+             if(yes&&(!eligible||!read.checked||!allow.checked))return;
+             if(!yes&&!window.confirm("¿Retirar el consentimiento para recibir llamadas en este número?"))return;
+             working=true;check();info.textContent="Guardando…";
+             try{
+               const {data:result,error}=await sb.rpc("interfon_residente_consentimiento",{p_slot:tel.slot,p_acepta:yes,p_version:priv.version??null});
+               if(error||!result?.ok)throw Error(error?.message||"No se pudo guardar.");
+               await load();
+             }catch(err){info.textContent=err?.message||"No se pudo guardar.";}
+             finally{working=false;check();habilitarFormulario();}
+           }
+           read.disabled=!eligible;allow.disabled=!eligible;read.addEventListener("change",check);allow.addEventListener("change",check);accept.addEventListener("click",()=>saveConsent(true));check();
+           if(!tel.consentimiento_vigente)item.append(readLabel,allowLabel,accept);
+           if(tel.consentimiento_registrado){
+             const revoke=document.createElement("button");revoke.type="button";revoke.textContent="Retirar consentimiento";revoke.addEventListener("click",()=>saveConsent(false));item.append(revoke);
+           }
+           panel.append(item);
+         }
+       }catch(_){info.textContent="No se pudo consultar la autorización. Actualiza el panel.";}
+     }
      status.textContent=data.destino==="sistema_admin"
        ? (data.captura_habilitada
          ? "Puedes registrar tu propio celular o fijo. El número se almacena cifrado; quedará pendiente de verificación y NO recibirá llamadas todavía."
