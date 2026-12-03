@@ -1,5 +1,5 @@
 // Directorio privado por casa: solo Sistema Admin puede administrar números.
-// Requiere declaración de autorización del titular. No envía códigos SMS ni activa llamadas.
+// Avisos telefónicos independientes: solo números verificados y con consentimiento vigente; sin aperturas.
 (()=>{
  "use strict";
  const el=id=>document.getElementById(id);
@@ -32,7 +32,7 @@
    }
    const contactos=Array.isArray(seleccion.contactos)?seleccion.contactos:[];
    const resumen=document.createElement("p");resumen.className="muted";
-   resumen.textContent="Casa "+casa.value+" · "+contactos.length+" de 2 contactos registrados · "+contactos.filter(c=>c.verificado===true).length+" verificados por código. Llamadas por casa: pendientes de puesta en servicio.";
+   resumen.textContent="Casa "+casa.value+" · "+contactos.length+" de 2 contactos registrados · "+contactos.filter(c=>c.verificado===true).length+" verificados por código. Disponibilidad automática según requisitos.";
    lista.append(resumen);
    const config=document.createElement("section");
    config.className="card";
@@ -60,11 +60,25 @@
      const dd=document.createElement("dd");dd.textContent=value;dd.style.cssText="margin:0;font-weight:600";
      values.set(label,dd);row.append(dt,dd);details.append(row);
    }
-   const activate=document.createElement("button");activate.type="button";activate.className="primary";activate.disabled=true;activate.textContent="Habilitar llamadas";activate.setAttribute("aria-describedby","interfonCasaBloqueo");
-   const note=document.createElement("p");note.id="interfonCasaBloqueo";note.className="muted";note.style.margin="0";note.textContent="Disponible después de confirmar los requisitos de privacidad, consentimiento para llamadas y puesta en servicio. Este apartado es informativo; no inicia llamadas ni aperturas.";
+   const activate=document.createElement("button");activate.type="button";activate.className="primary";activate.disabled=true;activate.textContent="Enviar aviso telefónico";activate.setAttribute("aria-describedby","interfonCasaBloqueo");
+   const note=document.createElement("p");note.id="interfonCasaBloqueo";note.className="muted";note.style.margin="0";note.textContent="La casa queda disponible automáticamente al cumplir los requisitos. El aviso solo se envía a petición de Sistema Admin; no permite aperturas.";
    const historial=document.createElement("div");historial.style.cssText="display:grid;gap:6px";
    config.append(title,details,historial,activate,note);lista.append(config);
    const actual=String(seleccion.casa);
+   let disponible=false,enviando=false;
+   activate.addEventListener("click",async()=>{
+     if(!canEdit()||working||!disponible||enviando||!config.isConnected||String(casa.value)!==actual)return;
+     if(!window.confirm("¿Enviar un aviso telefónico a Casa "+actual+"? Solo se reproducirá un mensaje de voz; no se abrirá el portón. Puede generar un cargo de Twilio."))return;
+     enviando=true;activate.disabled=true;note.textContent="Solicitando aviso telefónico…";
+     try{
+       const {data,error}=await sb.functions.invoke("interfon-llamadas-casa",{body:{casa:actual,accion:"aviso",confirmacion:true}});
+       if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
+       if(error||data?.aviso_solicitado!==true)throw Error("No se confirmó el envío.");
+       note.textContent="Aviso solicitado a Twilio. Pendiente de confirmar si el residente contestó. Sin apertura.";
+     }catch(_){
+       if(config.isConnected)note.textContent="No se confirmó el envío. Revisa el historial; hay un límite temporal entre avisos.";
+     }finally{enviando=false;if(config.isConnected&&canEdit())activate.disabled=!disponible;}
+   });
    const diagnostico=document.createElement("button");
    diagnostico.type="button";diagnostico.textContent="Comprobar configuración de Twilio";
    const resultado=values.get("Diagnóstico de Twilio");
@@ -116,14 +130,20 @@
        const {data,error}=await sb.rpc("interfon_owner_estado_llamadas",{p_casa:actual});
        if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
        if(error||!data?.ok||String(data.casa)!==actual)throw Error("No se pudo consultar.");
-       estadoServicio.textContent=data.servicio_disponible===true&&data.config?.habilitado===true?"Configurado como habilitado":"Desactivado";
+       const {data:servicio,error:errorServicio}=await sb.functions.invoke("interfon-llamadas-casa",{body:{casa:actual,accion:"estado"}});
+       if(!config.isConnected||!canEdit()||String(casa.value)!==actual)return;
+       disponible=!errorServicio&&servicio?.ok===true&&servicio?.llamadas_habilitadas===true;
+       activate.disabled=!disponible;
+       estadoServicio.textContent=disponible?"Disponible automáticamente · solo avisos":errorServicio?"No se pudo comprobar":"Pendiente de requisitos";
+       const razones={aviso_pendiente:"Falta aprobar el aviso integral de privacidad.",telefono_o_consentimiento_pendiente:"Falta un teléfono verificado con consentimiento vigente para llamadas.",twilio_pendiente:"Falta configuración de Twilio.",casa_no_disponible:"Casa no disponible."};
+       note.textContent=disponible?"Puedes enviar un aviso de voz a esta casa. No se activa el ESP32.":(razones[servicio?.motivo]||"Comprueba los requisitos antes de enviar avisos.");
        espera.textContent=Number.isInteger(data.config?.tiempo_espera)?data.config.tiempo_espera+" segundos":"Sin configuración";
        const avisoAprobado=data.aviso_integral_aprobado===true;
        aviso.textContent=avisoAprobado?"Aprobado":"Pendiente de completar";
        consentimiento.textContent=principal?(data.consentimientos_llamadas?.principal===true?"Autorización administrativa para llamadas registrada":"Pendiente de autorización para llamadas"):"Sin teléfono principal";
        const consentPanel=document.createElement("div");consentPanel.style.cssText="display:grid;gap:8px";
        const consentInfo=document.createElement("p");consentInfo.className="muted";
-       consentInfo.textContent=avisoAprobado?"Solo registra la autorización expresa que el titular realmente haya dado para recibir llamadas del interfón. No equivale a verificar el número ni activa el servicio.":"Primero el responsable autorizado debe completar y aprobar el aviso integral. El registro de teléfonos existente no autoriza llamadas.";
+       consentInfo.textContent=avisoAprobado?"Solo registra la autorización expresa que el titular realmente haya dado para recibir llamadas del interfón. No equivale a verificar el número. El servicio de avisos queda disponible cuando se cumplan todos los requisitos.":"Primero el responsable autorizado debe completar y aprobar el aviso integral. El registro de teléfonos existente no autoriza llamadas.";
        const enlace=document.createElement("a");enlace.href="./aviso-privacidad-interfon.html";enlace.target="_blank";enlace.rel="noopener noreferrer";enlace.textContent="Consultar aviso de privacidad";
        consentPanel.append(consentInfo,enlace);
        const msg=document.createElement("p");msg.className="muted";msg.setAttribute("role","status");
@@ -263,7 +283,7 @@
      if(error||!data?.ok)throw Error(error?.message||"No se pudo guardar.");
      numero.value="";autoriza.checked=false;
      await cargar();
-     estado.textContent="Guardado el teléfono "+nombreSlot(slotCasa)+" de Casa "+numeroCasa+" con autorización administrativa y sin SMS. No equivale a verificación del número. Las llamadas siguen desactivadas.";
+     estado.textContent="Guardado el teléfono "+nombreSlot(slotCasa)+" de Casa "+numeroCasa+" con autorización administrativa y sin SMS. No equivale a verificación del número. La disponibilidad se actualiza al cumplir los requisitos.";
    }catch(err){
      estado.textContent="No se pudo guardar: "+(err?.message||"intenta nuevamente");
    }finally{working=false;bloquear();mostrarContactos();}
