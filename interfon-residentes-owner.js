@@ -146,6 +146,21 @@
        consentInfo.textContent=avisoAprobado?"Solo registra la autorización expresa que el titular realmente haya dado para recibir llamadas del interfón. No equivale a verificar el número. El servicio de avisos queda disponible cuando se cumplan todos los requisitos.":"Primero el responsable autorizado debe completar y aprobar el aviso integral. El registro de teléfonos existente no autoriza llamadas.";
        const enlace=document.createElement("a");enlace.href="./aviso-privacidad-interfon.html";enlace.target="_blank";enlace.rel="noopener noreferrer";enlace.textContent="Consultar aviso de privacidad";
        consentPanel.append(consentInfo,enlace);
+       if(!avisoAprobado){
+         const revisar=document.createElement("button");
+         revisar.type="button";
+         revisar.className="primary";
+         revisar.textContent="Revisar aviso para aprobación";
+         revisar.addEventListener("click",()=>{
+           if(!canEdit()||!config.isConnected||String(casa.value)!==actual)return;
+           window.open("./aviso-privacidad-interfon-borrador.html","_blank","noopener,noreferrer");
+         });
+         const instruccion=document.createElement("p");
+         instruccion.className="muted";
+         instruccion.style.margin="0";
+         instruccion.textContent="Entrega el borrador al responsable legal facultado para su revisión y aprobación formal. Abrir el documento no registra la aprobación ni habilita llamadas.";
+         consentPanel.append(revisar,instruccion);
+       }
        const msg=document.createElement("p");msg.className="muted";msg.setAttribute("role","status");
        for(const contacto of contactos.filter(t=>["principal","respaldo"].includes(t.slot))){
          const registrado=data.consentimientos_llamadas?.[contacto.slot]===true;
