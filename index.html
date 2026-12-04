@@ -376,6 +376,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <button class="cameraOnly" onclick="show('camaras')">📹 Cámaras</button>
 <div class="navSectionLabel">Gestión y accesos</div>
 <button class="adminOnly" onclick="show('residentes')">👥 Residentes</button>
+<button id="adminPrivacyShortcut" class="adminOnly hidden" type="button" onclick="if(!isAdminProfileRole(profile?.rol))return;show('inicio');if(typeof window.panelAdminSeccionesAbrir==='function'){window.panelAdminSeccionesAbrir('admin','privacidad');if(document.querySelector('#panelAdminSecciones-tab-privacidad'))return;}window.open('./aviso-privacidad-interfon-propuesta.html','_blank','noopener,noreferrer');">🔒 Aviso de privacidad</button>
 <button class="ownerOnly hidden" onclick="show('ownerPanel')">👑 Panel Sistema Admin</button>
 <button type="button" class="ownerOnly hidden" onclick="show('conocimientosIA')">🧠 Conocimientos de IA</button>
 <button class="residentAdminOnly" onclick="show('solicitudes')">📝 Solicitudes y permisos <span id="solicitudesMenuCount" class="badge" hidden>0</span></button>
@@ -8826,7 +8827,7 @@ async function actualizarVistaActiva(){
 <script src="./solicitudes-unificadas.js?v=3"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>
-<script src="./panel-admin-secciones.js?v=4"></script>
+<script src="./panel-admin-secciones.js?v=5"></script>
 <script src="./accesos-secciones.js?v=2"></script>
 <script src="./historial-paqueteria.js?v=1"></script>
 <script src="./actualizar-cuadros.js?v=4"></script>
