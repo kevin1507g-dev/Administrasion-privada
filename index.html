@@ -1914,8 +1914,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div id="interfonOwnerLista" style="display:grid;gap:8px;margin-top:14px"></div>
   </div>
   <div id="interfonVoiceDemo" class="card ownerOnly hidden" style="margin-bottom:14px">
-    <h3>📞 Prueba de llamada del interfón · Sistema Admin</h3>
-    <p class="muted">La prueba llamará únicamente a tu celular de Sistema Admin que ya fue verificado. Escucharás un mensaje en español y podrás pulsar <strong>1 para probar comunicación, 2 para simular autorización o 3 para simular rechazo</strong>. Ninguna opción abre el portón ni las puertas.</p>
+    <h3>📞 Llamada real a mi celular · Sistema Admin</h3>
+    <p class="muted">Twilio realizará una llamada telefónica real únicamente a tu celular verificado de Sistema Admin. El menú de acceso seguirá siendo una simulación. Escucharás un mensaje en español y podrás pulsar <strong>1 para probar comunicación, 2 para simular autorización o 3 para simular rechazo</strong>. Ninguna opción abre el portón ni las puertas.</p>
     <p id="interfonVoiceEstado" class="muted" role="status" aria-live="polite">Comprobando la configuración de Twilio Voice…</p>
     <div class="interfonVoiceChecklistBox" aria-label="Preparación de Twilio Voice">
       <strong>Preparación de Twilio</strong>
@@ -1923,7 +1923,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <p class="muted">Los secretos no se muestran. Solo Sistema Admin puede comprobar este estado. El número de origen debe estar activo antes de registrar TWILIO_VOICE_FROM.</p>
     </div>
     <div class="actions">
-      <button id="interfonVoiceLlamar" type="button" class="primary" disabled>📲 Probar llamada a mi celular</button>
+      <button id="interfonVoiceLlamar" type="button" class="primary" disabled>📲 Recibir llamada real en mi celular</button>
       <button id="interfonVoiceActualizar" type="button">↻ Revisar configuración de Voice</button>
       <button id="interfonDictadoPrueba" type="button">🔊 Probar dictado del visitante</button>
       <p id="interfonDictadoEstado" class="muted" role="status" aria-live="polite">Escucha datos ficticios y prueba las teclas 1 (contactar), 2 (portón simulado), 3 (paquetería simulada), 4 (rechazar), 9 (repetir) y 0 (finalizar). No activan accesos.</p>
