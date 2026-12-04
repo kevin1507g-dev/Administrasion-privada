@@ -376,7 +376,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <button class="cameraOnly" onclick="show('camaras')">📹 Cámaras</button>
 <div class="navSectionLabel">Gestión y accesos</div>
 <button class="adminOnly" onclick="show('residentes')">👥 Residentes</button>
-<button id="adminPrivacyShortcut" class="adminOnly hidden" type="button" onclick="if(!isAdminProfileRole(profile?.rol))return;show('inicio');if(typeof window.panelAdminSeccionesAbrir==='function'){window.panelAdminSeccionesAbrir('admin','privacidad');if(document.querySelector('#panelAdminSecciones-tab-privacidad'))return;}window.open('./aviso-privacidad-interfon-propuesta.html','_blank','noopener,noreferrer');">🔒 Aviso de privacidad</button>
+<button id="adminPrivacyShortcut" class="adminOnly hidden" type="button" onclick="show('avisoPrivacidadAdmin')">🔒 Aviso de privacidad</button>
 <button class="ownerOnly hidden" onclick="show('ownerPanel')">👑 Panel Sistema Admin</button>
 <button type="button" class="ownerOnly hidden" onclick="show('conocimientosIA')">🧠 Conocimientos de IA</button>
 <button class="residentAdminOnly" onclick="show('solicitudes')">📝 Solicitudes y permisos <span id="solicitudesMenuCount" class="badge" hidden>0</span></button>
@@ -425,6 +425,16 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <button type="button" class="appTopbarLink residentAdminOnly" onclick="show('notificaciones')">🔔 Notificaciones</button>
   <button id="uiThemeButton" type="button" class="uiThemeButton" onclick="toggleUiTheme()" aria-label="Cambiar tema de colores" title="Cambiar tema visual">☀️</button>
 </header>
+<section id="avisoPrivacidadAdmin" class="adminOnly hidden">
+  <h2>🔒 Aviso de privacidad del interfón</h2>
+  <div class="card" style="display:grid;gap:12px;padding:16px">
+    <h3>Versión 1.3 — Revisión administrativa</h3>
+    <p>Consulta el documento de revisión y la ficha de autorización. La propuesta todavía no es el aviso definitivo.</p>
+    <button type="button" class="primary" onclick="if(isAdminProfileRole(profile?.rol))window.location.assign('./aviso-privacidad-interfon-revision-1-3.html')">Abrir documento 1.3 para revisión y aprobación</button>
+    <button type="button" onclick="if(isAdminProfileRole(profile?.rol))window.location.assign('./aviso-privacidad-interfon.html')">Consultar aviso vigente</button>
+    <p class="muted">El documento se abre en la misma ventana, sin ventanas emergentes. Puedes regresar con el botón del navegador. La aprobación formal sigue reservada al responsable autorizado y no habilita aperturas físicas.</p>
+  </div>
+</section>
 <section id="inicio" class="active">
 <div class="dashboardHero">
   <div>
@@ -3682,6 +3692,7 @@ async function basuraAlternar(modo='tap'){
 setInterval(()=>{if(!document.hidden)basuraRender();},1000);
 
 function show(id){
+  if(id==='avisoPrivacidadAdmin'&&!isAdminProfileRole(profile?.rol))return;
   if(id==='disciplina' && typeof disciplinaCargar==='function')setTimeout(disciplinaCargar,0);
   if(id==='datosAdministradores'){
     if(profile?.rol!=='owner')return;
