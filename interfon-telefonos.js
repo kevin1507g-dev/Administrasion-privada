@@ -198,10 +198,14 @@
          const {data:priv,error:privError}=await sb.rpc("interfon_residente_estado_consentimiento");
          if(!panel.isConnected||!allowed()||profile?.rol!=="residente")return;
          if(privError||!priv?.ok)throw Error("No disponible");
-         info.textContent=priv.aviso_aprobado?"Consulta el aviso vigente. Autoriza únicamente llamadas a un número del que seas titular. No se permiten aperturas telefónicas.":"El aviso institucional ya permite registrar su lectura. La autorización para recibir llamadas es un trámite separado y continúa pendiente.";
+         info.textContent=priv.aviso_aprobado?"Consulta el aviso vigente. Autoriza únicamente llamadas a un número del que seas titular. No se permiten aperturas telefónicas.":"Puedes marcar las casillas y guardar una solicitud de llamadas. La solicitud no activa el servicio; falta confirmar el consentimiento definitivo.";
+         const {data:pend,error:pendError}=await sb.rpc("interfon_residente_solicitud_llamadas",{p_accion:"estado"});
+         if(!panel.isConnected||!allowed()||profile?.rol!=="residente")return;
+         if(pendError||!pend?.ok)throw Error("No se pudieron consultar solicitudes");
          for(const tel of (Array.isArray(priv.telefonos)?priv.telefonos:[])){
            if(!["principal","respaldo"].includes(tel.slot))continue;
            const item=document.createElement("div");item.style.cssText="display:grid;gap:6px;border-top:1px solid #64748b;padding-top:8px";
+           const solicitado=(pend.solicitudes||[]).includes(tel.slot);
            const label=document.createElement("strong");label.textContent=prettySlot(tel.slot)+" · "+(tel.consentimiento_vigente?"Consentimiento registrado":tel.verificado?"Pendiente de consentimiento":"Pendiente de confirmar número");
            item.append(label);
            const read=document.createElement("input");read.type="checkbox";
@@ -209,24 +213,37 @@
            const readLabel=document.createElement("label");readLabel.append(read,document.createTextNode(" He leído el aviso vigente."));
            const allowLabel=document.createElement("label");allowLabel.append(allow,document.createTextNode(" Soy titular de este número y autorizo recibir llamadas del interfón."));
            const accept=document.createElement("button");accept.type="button";accept.className="primary";accept.textContent="Aceptar y guardar";
-           const eligible=priv.aviso_aprobado===true&&tel.verificado===true&&!tel.consentimiento_vigente;
+           const finalDisponible=priv.aviso_aprobado===true&&tel.verificado===true;
+           const eligible=!tel.consentimiento_vigente&&(finalDisponible||!solicitado);
+           if(!finalDisponible){
+             readLabel.lastChild.textContent=" He leído el aviso institucional de privacidad.";
+             allowLabel.lastChild.textContent=" Soy titular de este número y deseo recibir llamadas cuando el servicio esté disponible.";
+             accept.textContent="Guardar solicitud";
+             const aclaracion=document.createElement("p");aclaracion.className="muted";
+             aclaracion.textContent=solicitado?"Solicitud guardada. "+(tel.verificado?"Pendiente del aviso definitivo.":"Pendiente de verificar el teléfono y del aviso definitivo."):"Puedes registrar tu interés ahora. No habilita llamadas; después deberás confirmar el consentimiento definitivo.";
+             item.append(aclaracion);
+           }
            function check(){accept.disabled=!eligible||working||!read.checked||!allow.checked;}
            async function saveConsent(yes){
              if(working||!panel.isConnected||profile?.rol!=="residente")return;
              if(yes&&(!eligible||!read.checked||!allow.checked))return;
-             if(!yes&&!window.confirm("¿Retirar el consentimiento para recibir llamadas en este número?"))return;
+             if(!yes&&!window.confirm("¿Retirar la solicitud o el consentimiento para recibir llamadas en este número?"))return;
              working=true;check();info.textContent="Guardando…";
              try{
-               const {data:result,error}=await sb.rpc("interfon_residente_consentimiento",{p_slot:tel.slot,p_acepta:yes,p_version:priv.version??null});
+               const esDefinitivo=yes?finalDisponible:tel.consentimiento_registrado;
+               const {data:result,error}=esDefinitivo
+                 ?await sb.rpc("interfon_residente_consentimiento",{p_slot:tel.slot,p_acepta:yes,p_version:priv.version??null})
+                 :await sb.rpc("interfon_residente_solicitud_llamadas",{p_slot:tel.slot,p_accion:yes?"solicitar":"retirar"});
+
                if(error||!result?.ok)throw Error(error?.message||"No se pudo guardar.");
-               await load();
+               working=false;await load();
              }catch(err){info.textContent=err?.message||"No se pudo guardar.";}
              finally{working=false;check();habilitarFormulario();}
            }
            read.disabled=!eligible;allow.disabled=!eligible;read.addEventListener("change",check);allow.addEventListener("change",check);accept.addEventListener("click",()=>saveConsent(true));check();
-           if(!tel.consentimiento_vigente)item.append(readLabel,allowLabel,accept);
-           if(tel.consentimiento_registrado){
-             const revoke=document.createElement("button");revoke.type="button";revoke.textContent="Retirar consentimiento";revoke.addEventListener("click",()=>saveConsent(false));item.append(revoke);
+           if(!tel.consentimiento_vigente&&(finalDisponible||!solicitado))item.append(readLabel,allowLabel,accept);
+           if(tel.consentimiento_registrado||solicitado){
+             const revoke=document.createElement("button");revoke.type="button";revoke.textContent=tel.consentimiento_registrado?"Retirar consentimiento":"Retirar solicitud";revoke.addEventListener("click",()=>saveConsent(false));item.append(revoke);
            }
            panel.append(item);
          }
