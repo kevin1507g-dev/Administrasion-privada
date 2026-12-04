@@ -167,13 +167,13 @@
   const privacyText=document.createElement("p");privacyText.className="muted";
   privacyText.textContent="Versión 1.3 · Revisión institucional. La aprobación formal no sustituye el consentimiento de cada titular ni autoriza aperturas físicas.";
   const links=document.createElement("div");links.className="actions";
-  for(const [url,label] of [["./aviso-privacidad-interfon.html","Consultar aviso vigente"],["./aviso-privacidad-interfon-propuesta.html","Revisar propuesta 1.3"]]){
+  for(const [url,label] of [["./aviso-privacidad-interfon.html","Consultar aviso vigente"],["./aviso-privacidad-interfon-propuesta.html","Revisar propuesta 1.3"],["./aviso-privacidad-interfon-revision-1-3.html","Abrir documento 1.3 para revisión y aprobación"]]){
    const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=label;links.append(link);
   }
   const status=document.createElement("p");status.setAttribute("role","status");status.className="muted";
   privacy.append(privacyTitle,privacyText,links,status);
   if(kind==="admin"){
-   status.textContent="La administración puede revisar el documento. La aprobación formal se registra únicamente mediante la cuenta del responsable expresamente autorizado, cuando el documento definitivo esté preparado.";
+   status.textContent="Abre el documento 1.3 para revisar y completar la ficha institucional fuera de la página pública. La aprobación formal se registra únicamente mediante la cuenta del responsable expresamente autorizado, cuando el documento definitivo esté preparado.";
   }else{
    const refresh=document.createElement("button");refresh.type="button";refresh.textContent="Consultar estado de aprobación";
    const check=document.createElement("input");check.type="checkbox";check.disabled=true;
