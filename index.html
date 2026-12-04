@@ -3708,7 +3708,7 @@ function sincronizarAprobacionAvisoAdmin(){
   const button=document.getElementById('avisoAdminAprobar');
   const refresh=document.getElementById('avisoAdminActualizar');
   if(!check||!button||!refresh)return;
-  const permitted=profile?.rol==='owner'&&avisoAdminRevision?.puede_aprobar===true&&avisoAdminRevision?.version_definitiva==='1.3';
+  const permitted=isAdminProfileRole(profile?.rol)&&avisoAdminRevision?.puede_aprobar===true&&avisoAdminRevision?.version_definitiva==='1.3';
   check.disabled=avisoAdminOcupado||!permitted;
   button.disabled=check.disabled||!check.checked;
   refresh.disabled=avisoAdminOcupado;
@@ -3718,26 +3718,22 @@ async function consultarAprobacionAvisoAdmin(){
   const check=document.getElementById('avisoAdminConfirmar');
   if(!status||!check||avisoAdminOcupado||!isAdminProfileRole(profile?.rol))return;
   avisoAdminRevision=null;check.checked=false;
-  if(profile?.rol!=='owner'){
-    status.textContent='Tu cuenta puede consultar el aviso. El permiso de aprobación formal todavía está restringido por Supabase al responsable autorizado con rol Sistema Admin.';
-    sincronizarAprobacionAvisoAdmin();return;
-  }
   avisoAdminOcupado=true;sincronizarAprobacionAvisoAdmin();
   status.textContent='Consultando estado…';
   try{
     const {data,error}=await sb.rpc('interfon_aviso_estado_revision');
     if(error||!data?.ok)throw Error('No disponible');
-    if(profile?.rol!=='owner')return;
+    if(!isAdminProfileRole(profile?.rol))return;
     avisoAdminRevision=data;
-    status.textContent=data.version_aprobada==='1.3'?'Versión 1.3 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.3'?'Puedes registrar la aprobación de la versión definitiva 1.3.':'Pendiente de registrar el documento definitivo y el responsable autorizado en Supabase.';
-  }catch(_){status.textContent='No se pudo consultar el estado. No se registró ninguna aprobación.';}
+    status.textContent=data.version_aprobada==='1.3'?'Versión 1.3 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.3'?'Puedes registrar la aprobación de la versión definitiva 1.3.':'Pendiente de registrar la versión definitiva y su referencia de revisión en Supabase.';
+  }catch(_){status.textContent='No se pudo consultar el estado o tu cuenta no es el responsable autorizado. No se registró ninguna aprobación.';}
   finally{avisoAdminOcupado=false;sincronizarAprobacionAvisoAdmin();}
 }
 async function registrarAprobacionAvisoAdmin(){
   const status=document.getElementById('avisoAdminAprobacionEstado');
   const check=document.getElementById('avisoAdminConfirmar');
   const button=document.getElementById('avisoAdminAprobar');
-  if(!status||!check||!button||button.disabled||!check.checked||avisoAdminOcupado||profile?.rol!=='owner'||avisoAdminRevision?.puede_aprobar!==true||avisoAdminRevision?.version_definitiva!=='1.3')return;
+  if(!status||!check||!button||button.disabled||!check.checked||avisoAdminOcupado||!isAdminProfileRole(profile?.rol)||avisoAdminRevision?.puede_aprobar!==true||avisoAdminRevision?.version_definitiva!=='1.3')return;
   if(!window.confirm('¿Registrar la aprobación formal de la versión definitiva 1.3?'))return;
   avisoAdminOcupado=true;sincronizarAprobacionAvisoAdmin();
   status.textContent='Registrando aprobación…';
