@@ -168,12 +168,37 @@
        const title=document.createElement("h3");title.textContent="Aviso de privacidad y autorización de llamadas";
        const info=document.createElement("p");info.className="muted";info.textContent="Consultando estado del aviso…";info.setAttribute("role","status");
        const link=document.createElement("a");link.href="./aviso-privacidad-interfon.html";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Consultar aviso de privacidad";
-       panel.append(title,link,info);list.prepend(panel);
+       const lectura=document.createElement("div");lectura.style.cssText="display:grid;gap:8px";
+       const lecturaEstado=document.createElement("p");lecturaEstado.className="muted";lecturaEstado.setAttribute("role","status");lecturaEstado.textContent="Consultando lectura del aviso institucional…";
+       const lecturaCheck=document.createElement("input");lecturaCheck.type="checkbox";lecturaCheck.disabled=true;
+       const lecturaLabel=document.createElement("label");lecturaLabel.append(lecturaCheck,document.createTextNode(" He leído el aviso institucional de privacidad."));
+       const lecturaBoton=document.createElement("button");lecturaBoton.type="button";lecturaBoton.className="primary";lecturaBoton.textContent="Aceptar aviso de privacidad";lecturaBoton.disabled=true;
+       lectura.append(lecturaEstado,lecturaLabel,lecturaBoton);
+       panel.append(title,link,lectura,info);list.prepend(panel);
+       async function consultarLectura(confirmar=false){
+         if(!panel.isConnected||!allowed()||profile?.rol!=="residente")return;
+         lecturaBoton.disabled=true;lecturaCheck.disabled=true;
+         try{
+           const {data:res,error}=await sb.rpc("interfon_aviso_lectura",{p_confirmar:confirmar});
+           if(!panel.isConnected||!allowed()||profile?.rol!=="residente")return;
+           if(error||!res?.ok)throw Error(error?.message||"No se pudo consultar.");
+           if(res.lectura_confirmada){
+             lecturaEstado.textContent="Aviso institucional versión "+res.version+": lectura registrada.";
+             lecturaCheck.checked=true;lecturaLabel.hidden=true;lecturaBoton.hidden=true;
+           }else{
+             lecturaEstado.textContent="Aviso institucional versión "+res.version+": confirma que lo has leído. Este registro no autoriza llamadas.";
+             lecturaCheck.disabled=false;lecturaBoton.disabled=!lecturaCheck.checked;
+           }
+         }catch(_){lecturaEstado.textContent="No se pudo registrar o consultar la lectura. Actualiza el panel para reintentar.";}
+       }
+       lecturaCheck.addEventListener("change",()=>{lecturaBoton.disabled=lecturaCheck.disabled||!lecturaCheck.checked;});
+       lecturaBoton.addEventListener("click",()=>{if(!lecturaBoton.disabled&&lecturaCheck.checked)consultarLectura(true);});
+       void consultarLectura();
        try{
          const {data:priv,error:privError}=await sb.rpc("interfon_residente_estado_consentimiento");
          if(!panel.isConnected||!allowed()||profile?.rol!=="residente")return;
          if(privError||!priv?.ok)throw Error("No disponible");
-         info.textContent=priv.aviso_aprobado?"Consulta el aviso vigente. Autoriza únicamente llamadas a un número del que seas titular. No se permiten aperturas telefónicas.":"El aviso definitivo aún no está aprobado. Puedes consultarlo, pero no registrar una nueva aceptación.";
+         info.textContent=priv.aviso_aprobado?"Consulta el aviso vigente. Autoriza únicamente llamadas a un número del que seas titular. No se permiten aperturas telefónicas.":"El aviso institucional ya permite registrar su lectura. La autorización para recibir llamadas es un trámite separado y continúa pendiente.";
          for(const tel of (Array.isArray(priv.telefonos)?priv.telefonos:[])){
            if(!["principal","respaldo"].includes(tel.slot))continue;
            const item=document.createElement("div");item.style.cssText="display:grid;gap:6px;border-top:1px solid #64748b;padding-top:8px";
