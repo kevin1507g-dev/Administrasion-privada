@@ -1,4 +1,4 @@
-const APP_CACHE = "privada-beteles-v58-interfon-solicitudes";
+const APP_CACHE = "privada-beteles-v59-aviso-privacidad";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -44,7 +44,8 @@ self.addEventListener("fetch", event => {
   const isAssistantAsset = /\/asistente-ia(?:-modern[o]|-voces)?\.(?:js|css)$/.test(url.pathname);
   const isInterfonAsset = /\/interfon-[^/]+\.js$/.test(url.pathname) || /\/aviso-privacidad-interfon(?:-borrador)?\.html$/.test(url.pathname);
   // Treat HTML, UI CSS and interfon assets as network-first, bypassing iOS HTTP caches.
-  const networkRequest = (isDocument || isAppStylesheet || isAssistantAsset || isInterfonAsset) ? new Request(request, {cache:"no-store"}) : request;
+  const isPrivacyAsset = /\/aviso-privacidad-interfon[^/]*\.html$/.test(url.pathname) || /\/panel-admin-secciones\.js$/.test(url.pathname);
+  const networkRequest = (isDocument || isAppStylesheet || isAssistantAsset || isInterfonAsset || isPrivacyAsset) ? new Request(request, {cache:"no-store"}) : request;
   event.respondWith(
     fetch(networkRequest)
       .then(response => {
