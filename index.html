@@ -435,6 +435,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <p class="muted">El documento se abre en la misma ventana, sin ventanas emergentes. Puedes regresar con el botón del navegador. La aprobación formal sigue reservada al responsable autorizado y no habilita aperturas físicas.</p>
     <div style="display:grid;gap:10px;border-top:1px solid #64748b;padding-top:12px">
       <h3>Aprobación administrativa</h3>
+      <p class="muted"><strong>Acreditación pendiente — versión 1.4:</strong> Presentar en el expediente privado la designación y facultades de la persona adulta responsable, el domicilio y correo institucionales y la validación del procedimiento ARCO y de los prestadores. No adjuntar identificaciones ni firmas al repositorio público. La revisión técnica no equivale a aprobación legal.</p>
       <p id="avisoAdminAprobacionEstado" class="muted" role="status" aria-live="polite">Consultando requisitos de aprobación.</p>
       <button type="button" id="avisoAdminActualizar" onclick="consultarAprobacionAvisoAdmin()">Actualizar estado</button>
       <label style="display:flex;gap:8px;align-items:center">
@@ -3708,7 +3709,7 @@ function sincronizarAprobacionAvisoAdmin(){
   const button=document.getElementById('avisoAdminAprobar');
   const refresh=document.getElementById('avisoAdminActualizar');
   if(!check||!button||!refresh)return;
-  const permitted=isAdminProfileRole(profile?.rol)&&avisoAdminRevision?.puede_aprobar===true&&avisoAdminRevision?.version_definitiva==='1.3';
+  const permitted=isAdminProfileRole(profile?.rol)&&avisoAdminRevision?.puede_aprobar===true&&avisoAdminRevision?.version_definitiva==='1.4';
   check.disabled=avisoAdminOcupado||!permitted;
   button.disabled=check.disabled||!check.checked;
   refresh.disabled=avisoAdminOcupado;
@@ -3725,7 +3726,7 @@ async function consultarAprobacionAvisoAdmin(){
     if(error||!data?.ok)throw Error('No disponible');
     if(!isAdminProfileRole(profile?.rol))return;
     avisoAdminRevision=data;
-    status.textContent=data.version_aprobada==='1.3'?'Versión 1.3 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.3'?'Puedes registrar la aprobación de la versión definitiva 1.3.':'Pendiente de registrar la versión definitiva y su referencia de revisión en Supabase.';
+    status.textContent=data.version_aprobada==='1.4'?'Versión 1.4 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.4'?'La cuenta autorizada puede registrar la aprobación de la versión definitiva 1.4 tras revisar el documento validado.':'Versión 1.4 pendiente de acreditación: falta validar el documento definitivo, su referencia y las facultades de la persona responsable.';
   }catch(_){status.textContent='No se pudo consultar el estado o tu cuenta no es el responsable autorizado. No se registró ninguna aprobación.';}
   finally{avisoAdminOcupado=false;sincronizarAprobacionAvisoAdmin();}
 }
@@ -3733,14 +3734,14 @@ async function registrarAprobacionAvisoAdmin(){
   const status=document.getElementById('avisoAdminAprobacionEstado');
   const check=document.getElementById('avisoAdminConfirmar');
   const button=document.getElementById('avisoAdminAprobar');
-  if(!status||!check||!button||button.disabled||!check.checked||avisoAdminOcupado||!isAdminProfileRole(profile?.rol)||avisoAdminRevision?.puede_aprobar!==true||avisoAdminRevision?.version_definitiva!=='1.3')return;
-  if(!window.confirm('¿Registrar la aprobación formal de la versión definitiva 1.3?'))return;
+  if(!status||!check||!button||button.disabled||!check.checked||avisoAdminOcupado||!isAdminProfileRole(profile?.rol)||avisoAdminRevision?.puede_aprobar!==true||avisoAdminRevision?.version_definitiva!=='1.4')return;
+  if(!window.confirm('¿Registrar la aprobación formal de la versión definitiva 1.4?'))return;
   avisoAdminOcupado=true;sincronizarAprobacionAvisoAdmin();
   status.textContent='Registrando aprobación…';
   try{
-    const {data,error}=await sb.rpc('interfon_aviso_registrar_aprobacion',{p_version:'1.3',p_confirmacion:true});
-    if(error||!data?.ok||data.version_aprobada!=='1.3')throw Error('Aprobación no confirmada');
-    status.textContent='Aprobación de la versión 1.3 registrada en Supabase.';
+    const {data,error}=await sb.rpc('interfon_aviso_registrar_aprobacion',{p_version:'1.4',p_confirmacion:true});
+    if(error||!data?.ok||data.version_aprobada!=='1.4')throw Error('Aprobación no confirmada');
+    status.textContent='Aprobación de la versión 1.4 registrada en Supabase.';
   }catch(_){status.textContent='No se confirmó la aprobación. Actualiza el estado e inténtalo de nuevo si tienes permiso.';}
   finally{avisoAdminRevision=null;avisoAdminOcupado=false;check.checked=false;sincronizarAprobacionAvisoAdmin();}
 }
