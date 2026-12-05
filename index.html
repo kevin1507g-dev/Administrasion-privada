@@ -428,14 +428,13 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <section id="avisoPrivacidadAdmin" class="adminOnly hidden">
   <h2>🔒 Aviso de privacidad del interfón</h2>
   <div class="card" style="display:grid;gap:12px;padding:16px">
-    <h3>Versión 1.4 — Revisión administrativa</h3>
-    <p>Consulta el borrador 1.4 y la ficha de autorización. Esta propuesta todavía no es el aviso definitivo; la sección de aprobación conserva su versión autorizada por Supabase.</p>
-    <button type="button" class="primary" onclick="if(isAdminProfileRole(profile?.rol))window.location.assign('./aviso-privacidad-interfon-revision-1-4.html')">Abrir documento 1.4 para revisión</button>
+    <h3>Revisión retirada</h3>
+    <p>Los borradores administrativos 1.3 y 1.4 se han retirado. El documento informativo se conserva para los datos previamente registrados. Las llamadas a residentes permanecen deshabilitadas.</p>
     <button type="button" onclick="if(isAdminProfileRole(profile?.rol))window.location.assign('./aviso-privacidad-interfon.html')">Consultar aviso vigente</button>
     <p class="muted">El documento se abre en la misma ventana, sin ventanas emergentes. Puedes regresar con el botón del navegador. La aprobación formal sigue reservada al responsable autorizado y no habilita aperturas físicas.</p>
     <div style="display:grid;gap:10px;border-top:1px solid #64748b;padding-top:12px">
       <h3>Aprobación administrativa</h3>
-      <p class="muted"><strong>Acreditación pendiente — versión 1.4:</strong> Presentar en el expediente privado la designación y facultades de la persona adulta responsable, el domicilio y correo institucionales y la validación del procedimiento ARCO y de los prestadores. No adjuntar identificaciones ni firmas al repositorio público. La revisión técnica no equivale a aprobación legal.</p>
+      <p class="muted">No hay un borrador definitivo en revisión. Se conservan las verificaciones de autorización y el historial administrativo.</p>
       <p id="avisoAdminAprobacionEstado" class="muted" role="status" aria-live="polite">Consultando requisitos de aprobación.</p>
       <button type="button" id="avisoAdminActualizar" onclick="consultarAprobacionAvisoAdmin()">Actualizar estado</button>
       <label style="display:flex;gap:8px;align-items:center">
@@ -3726,7 +3725,7 @@ async function consultarAprobacionAvisoAdmin(){
     if(error||!data?.ok)throw Error('No disponible');
     if(!isAdminProfileRole(profile?.rol))return;
     avisoAdminRevision=data;
-    status.textContent=data.version_aprobada==='1.4'?'Versión 1.4 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.4'?'La cuenta autorizada puede registrar la aprobación de la versión definitiva 1.4 tras revisar el documento validado.':'Versión 1.4 pendiente de acreditación: falta validar el documento definitivo, su referencia y las facultades de la persona responsable.';
+    status.textContent=data.version_aprobada==='1.4'?'Versión 1.4 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.4'?'La cuenta autorizada puede registrar la aprobación de la versión definitiva 1.4 tras revisar el documento validado.':'No hay una versión definitiva registrada para aprobación.';
   }catch(_){status.textContent='No se pudo consultar el estado o tu cuenta no es el responsable autorizado. No se registró ninguna aprobación.';}
   finally{avisoAdminOcupado=false;sincronizarAprobacionAvisoAdmin();}
 }
