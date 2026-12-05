@@ -376,7 +376,6 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <button class="cameraOnly" onclick="show('camaras')">📹 Cámaras</button>
 <div class="navSectionLabel">Gestión y accesos</div>
 <button class="adminOnly" onclick="show('residentes')">👥 Residentes</button>
-<button id="adminPrivacyShortcut" class="adminOnly hidden" type="button" onclick="show('avisoPrivacidadAdmin')">🔒 Aviso de privacidad</button>
 <button class="ownerOnly hidden" onclick="show('ownerPanel')">👑 Panel Sistema Admin</button>
 <button type="button" class="ownerOnly hidden" onclick="show('conocimientosIA')">🧠 Conocimientos de IA</button>
 <button class="residentAdminOnly" onclick="show('solicitudes')">📝 Solicitudes y permisos <span id="solicitudesMenuCount" class="badge" hidden>0</span></button>
@@ -425,26 +424,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <button type="button" class="appTopbarLink residentAdminOnly" onclick="show('notificaciones')">🔔 Notificaciones</button>
   <button id="uiThemeButton" type="button" class="uiThemeButton" onclick="toggleUiTheme()" aria-label="Cambiar tema de colores" title="Cambiar tema visual">☀️</button>
 </header>
-<section id="avisoPrivacidadAdmin" class="adminOnly hidden">
-  <h2>🔒 Aviso de privacidad del interfón</h2>
-  <div class="card" style="display:grid;gap:12px;padding:16px">
-    <h3>Revisión retirada</h3>
-    <p>Los borradores administrativos 1.3 y 1.4 se han retirado. El documento informativo se conserva para los datos previamente registrados. Las llamadas a residentes permanecen deshabilitadas.</p>
-    <button type="button" onclick="if(isAdminProfileRole(profile?.rol))window.location.assign('./aviso-privacidad-interfon.html')">Consultar aviso vigente</button>
-    <p class="muted">El documento se abre en la misma ventana, sin ventanas emergentes. Puedes regresar con el botón del navegador. La aprobación formal sigue reservada al responsable autorizado y no habilita aperturas físicas.</p>
-    <div style="display:grid;gap:10px;border-top:1px solid #64748b;padding-top:12px">
-      <h3>Aprobación administrativa</h3>
-      <p class="muted">No hay un borrador definitivo en revisión. Se conservan las verificaciones de autorización y el historial administrativo.</p>
-      <p id="avisoAdminAprobacionEstado" class="muted" role="status" aria-live="polite">Consultando requisitos de aprobación.</p>
-      <button type="button" id="avisoAdminActualizar" onclick="consultarAprobacionAvisoAdmin()">Actualizar estado</button>
-      <label style="display:flex;gap:8px;align-items:center">
-        <input type="checkbox" id="avisoAdminConfirmar" disabled onchange="sincronizarAprobacionAvisoAdmin()"> He revisado el documento definitivo y autorizo su publicación.
-      </label>
-      <button type="button" class="primary" id="avisoAdminAprobar" disabled onclick="registrarAprobacionAvisoAdmin()">Aprobar aviso de privacidad</button>
-      <p class="muted">La aprobación solo se registra si Supabase confirma la cuenta autorizada y la versión definitiva. No sustituye el consentimiento individual ni permite aperturas físicas.</p>
-    </div>
-  </div>
-</section>
+
 <section id="inicio" class="active">
 <div class="dashboardHero">
   <div>
@@ -3702,51 +3682,7 @@ async function basuraAlternar(modo='tap'){
 setInterval(()=>{if(!document.hidden)basuraRender();},1000);
 
 
-let avisoAdminRevision=null,avisoAdminOcupado=false;
-function sincronizarAprobacionAvisoAdmin(){
-  const check=document.getElementById('avisoAdminConfirmar');
-  const button=document.getElementById('avisoAdminAprobar');
-  const refresh=document.getElementById('avisoAdminActualizar');
-  if(!check||!button||!refresh)return;
-  const permitted=isAdminProfileRole(profile?.rol)&&avisoAdminRevision?.puede_aprobar===true&&avisoAdminRevision?.version_definitiva==='1.4';
-  check.disabled=avisoAdminOcupado||!permitted;
-  button.disabled=check.disabled||!check.checked;
-  refresh.disabled=avisoAdminOcupado;
-}
-async function consultarAprobacionAvisoAdmin(){
-  const status=document.getElementById('avisoAdminAprobacionEstado');
-  const check=document.getElementById('avisoAdminConfirmar');
-  if(!status||!check||avisoAdminOcupado||!isAdminProfileRole(profile?.rol))return;
-  avisoAdminRevision=null;check.checked=false;
-  avisoAdminOcupado=true;sincronizarAprobacionAvisoAdmin();
-  status.textContent='Consultando estado…';
-  try{
-    const {data,error}=await sb.rpc('interfon_aviso_estado_revision');
-    if(error||!data?.ok)throw Error('No disponible');
-    if(!isAdminProfileRole(profile?.rol))return;
-    avisoAdminRevision=data;
-    status.textContent=data.version_aprobada==='1.4'?'Versión 1.4 aprobada en Supabase.':data.puede_aprobar===true&&data.version_definitiva==='1.4'?'La cuenta autorizada puede registrar la aprobación de la versión definitiva 1.4 tras revisar el documento validado.':'No hay una versión definitiva registrada para aprobación.';
-  }catch(_){status.textContent='No se pudo consultar el estado o tu cuenta no es el responsable autorizado. No se registró ninguna aprobación.';}
-  finally{avisoAdminOcupado=false;sincronizarAprobacionAvisoAdmin();}
-}
-async function registrarAprobacionAvisoAdmin(){
-  const status=document.getElementById('avisoAdminAprobacionEstado');
-  const check=document.getElementById('avisoAdminConfirmar');
-  const button=document.getElementById('avisoAdminAprobar');
-  if(!status||!check||!button||button.disabled||!check.checked||avisoAdminOcupado||!isAdminProfileRole(profile?.rol)||avisoAdminRevision?.puede_aprobar!==true||avisoAdminRevision?.version_definitiva!=='1.4')return;
-  if(!window.confirm('¿Registrar la aprobación formal de la versión definitiva 1.4?'))return;
-  avisoAdminOcupado=true;sincronizarAprobacionAvisoAdmin();
-  status.textContent='Registrando aprobación…';
-  try{
-    const {data,error}=await sb.rpc('interfon_aviso_registrar_aprobacion',{p_version:'1.4',p_confirmacion:true});
-    if(error||!data?.ok||data.version_aprobada!=='1.4')throw Error('Aprobación no confirmada');
-    status.textContent='Aprobación de la versión 1.4 registrada en Supabase.';
-  }catch(_){status.textContent='No se confirmó la aprobación. Actualiza el estado e inténtalo de nuevo si tienes permiso.';}
-  finally{avisoAdminRevision=null;avisoAdminOcupado=false;check.checked=false;sincronizarAprobacionAvisoAdmin();}
-}
-
 function show(id){
-  if(id==='avisoPrivacidadAdmin'&&!isAdminProfileRole(profile?.rol))return;
   if(id==='disciplina' && typeof disciplinaCargar==='function')setTimeout(disciplinaCargar,0);
   if(id==='datosAdministradores'){
     if(profile?.rol!=='owner')return;
@@ -3769,7 +3705,6 @@ function show(id){
   if(target){
     target.classList.add('active');
   }
-  if(id==='avisoPrivacidadAdmin')void consultarAprobacionAvisoAdmin();
   if(id==='inicio'&&isAdminProfileRole(profile?.rol))window.panelAdminSeccionesAbrir?.('admin');
   if(id==='ownerPanel'&&isOwnerPanelActive())window.panelAdminSeccionesAbrir?.('owner');
   if(id==='porton')void window.controlesBloqueosActualizar?.(true);
