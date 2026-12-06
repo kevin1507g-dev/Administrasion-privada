@@ -19,6 +19,15 @@ La duración es la de Paquetería (`access_window_durations.parcel_minutes`). La
 2. Pulsa **📞 Activar llamadas del Portero Virtual**.
 3. Se llama solo a teléfonos de esa casa con `verificado_at` y `consentimiento_at` registrados.
 
+## Registro del celular por el residente (ventana automática)
+Al entrar a la plataforma, cada residente aprobado ve la ventana **📞 Registra tu celular** hasta que su propio celular quede verificado (o hasta que su casa ya tenga principal y respaldo ocupados por otros).
+1. Escribe su celular (10 dígitos) y acepta el aviso de privacidad → se guarda cifrado en el lugar libre (principal, luego respaldo).
+2. Recibe un código por SMS (Twilio Verify, `interfon-verify`) y lo escribe.
+3. Al verificarse, **las llamadas del Portero Virtual de su casa se activan solas** y la ventana deja de aparecer.
+- «Más tarde» la cierra solo por esa visita. Máximo 5 registros por residente cada 24 h.
+- Un número ya verificado solo lo cambia Administración.
+- Piezas: `database/interfon_registro_residente_ventana_20261206.sql`, `interfon-registro-residente.js`, `tests/interfon_registro_residente.test.mjs`.
+
 ## Requisitos en Supabase → Edge Functions → Secrets
 `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VOICE_FROM` (número Twilio con Voice, E.164). Sin ellos el botón responde que las llamadas no están configuradas.
 

@@ -4181,6 +4181,8 @@ async function enter(){
   }
  }
  if(!chatInicialAbierto&&!cuotaInicialAbierta)await abrirRutaNotificacion();
+ // Ventana para registrar y verificar el celular del residente (Portero Virtual).
+ if(profile.rol==='residente')window.interfonRegistroResidenteIniciar?.();
 }
 async function loadAll(){
  const [ca,pr,cu,pa,vi,ac,ev,ct,ga,mp,av,rp,inc,im,ia,en,cs,cm,nt,nl,pk,rs,dc,em]=await Promise.all([
@@ -8836,6 +8838,7 @@ async function actualizarVistaActiva(){
 <script src="./asistente-ia.js?v=18"></script>
 <script src="./centro-conocimientos-ia.js?v=2"></script>
 <script src="./pendientes-residente.js?v=3"></script>
+<script src="./interfon-registro-residente.js?v=1"></script>
 <script src="./aviso-cuotas-residente.js?v=1"></script>
 <script src="./acciones-menu.js?v=1"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
