@@ -65,6 +65,32 @@
    const historial=document.createElement("div");historial.style.cssText="display:grid;gap:6px";
    config.append(title,details,historial,activate,note);lista.append(config);
    const actual=String(seleccion.casa);
+   // Llamadas desde el QR del Portero Virtual (piloto por casa).
+   const portero=document.createElement("button");portero.type="button";portero.disabled=true;
+   portero.textContent="Llamadas del Portero Virtual: consultando…";
+   const porteroNota=document.createElement("p");porteroNota.className="muted";porteroNota.style.margin="0";porteroNota.setAttribute("role","status");
+   porteroNota.textContent="Si está activado, el visitante que use el QR puede pedir un aviso por llamada a esta casa (principal y luego respaldo). Solo aviso de voz; no abre el portón.";
+   config.insertBefore(portero,activate);config.insertBefore(porteroNota,activate);
+   let porteroActivo=null;
+   function pintarPortero(){
+     if(porteroActivo===null){portero.textContent="Llamadas del Portero Virtual: no disponible";portero.disabled=true;return;}
+     portero.textContent=porteroActivo?"🔕 Desactivar llamadas del Portero Virtual":"📞 Activar llamadas del Portero Virtual";
+     portero.className=porteroActivo?"":"primary";
+     portero.disabled=!canEdit()||working;
+   }
+   portero.addEventListener("click",async()=>{
+     if(!canEdit()||porteroActivo===null||!config.isConnected||String(casa.value)!==actual)return;
+     const nuevo=!porteroActivo;
+     if(nuevo&&!window.confirm("¿Activar avisos por llamada a Casa "+actual+" desde el QR del Portero Virtual? Cualquier visitante podrá pedir una llamada (con límites). Cada llamada consume saldo de Twilio. No abre el portón."))return;
+     portero.disabled=true;
+     try{
+       const {data:r,error}=await sb.rpc("interfon_owner_llamadas_habilitar",{p_casa:actual,p_habilitado:nuevo});
+       if(error||r?.ok!==true)throw Error(error?.message||"No se pudo guardar.");
+       porteroActivo=r.habilitado===true;
+       porteroNota.textContent=porteroActivo?"Activado. Se llamará a los teléfonos verificados con autorización de esta casa.":"Desactivado. El QR no llamará a esta casa.";
+     }catch(err){porteroNota.textContent=err?.message||"No se pudo guardar.";}
+     finally{if(config.isConnected)pintarPortero();}
+   });
    let disponible=false,enviando=false;
    activate.addEventListener("click",async()=>{
      if(!canEdit()||working||!disponible||enviando||!config.isConnected||String(casa.value)!==actual)return;
@@ -138,6 +164,7 @@
        const razones={aviso_pendiente:"Falta aprobar el aviso integral de privacidad.",telefono_o_consentimiento_pendiente:"Falta un teléfono verificado con consentimiento vigente para llamadas.",twilio_pendiente:"Falta configuración de Twilio.",casa_no_disponible:"Casa no disponible."};
        note.textContent=disponible?"Puedes enviar un aviso de voz a esta casa. No se activa el ESP32.":(razones[servicio?.motivo]||"Comprueba los requisitos antes de enviar avisos.");
        espera.textContent=Number.isInteger(data.config?.tiempo_espera)?data.config.tiempo_espera+" segundos":"Sin configuración";
+       porteroActivo=data.config?.habilitado===true;pintarPortero();
        const avisoAprobado=data.aviso_integral_aprobado===true;
        aviso.textContent=avisoAprobado?"Aprobado":"Pendiente de completar";
        consentimiento.textContent=principal?(data.consentimientos_llamadas?.principal===true?"Autorización administrativa para llamadas registrada":"Pendiente de autorización para llamadas"):"Sin teléfono principal";
