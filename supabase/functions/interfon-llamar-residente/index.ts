@@ -1,6 +1,7 @@
 // Portero Virtual → aviso por llamada de Twilio al residente de la casa seleccionada.
 // Público (QR): verify_jwt=false. Solo casas habilitadas por Sistema Admin; principal y luego respaldo.
-// Solo aviso por voz: NO abre el portón, NO crea autorizaciones, NO devuelve números al navegador.
+// Aviso por voz; el residente marca 1 (recibido) o 2 (rechazar la visita).
+// NO abre el portón, NO crea autorizaciones, NO devuelve números al navegador.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -47,10 +48,21 @@ export function construirMensaje(casa:string,tipo:string,nombre:string,empresa:s
   "Esta llamada es solo un aviso y no abre el portón. Si desea dar acceso, utilice la plataforma de Administración Residencial.";
 }
 
-export function twiml(mensaje:string):string{
- const say='<Say language="es-MX" voice="Polly.Mia">'+mensaje+'</Say>';
- return '<?xml version="1.0" encoding="UTF-8"?><Response><Pause length="1"/>'+say+
-  '<Pause length="1"/><Say language="es-MX" voice="Polly.Mia">Repito.</Say>'+say+'<Hangup/></Response>';
+const voz=(texto:string)=>'<Say language="es-MX" voice="Polly.Mia">'+texto+'</Say>';
+export const OPCIONES="Marque 1 para confirmar que recibió el aviso. Marque 2 para rechazar la visita.";
+export const xmlAttr=(s:string)=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const menu=(accion:string)=>'<Gather input="dtmf" numDigits="1" timeout="8" method="POST" action="'+xmlAttr(accion)+'">'+voz(OPCIONES)+'</Gather>';
+// accion = URL firmada a la que Twilio envía la tecla marcada.
+export function twiml(mensaje:string,accion:string):string{
+ return '<?xml version="1.0" encoding="UTF-8"?><Response><Pause length="1"/>'+voz(mensaje)+menu(accion)+
+  voz("Repito.")+voz(mensaje)+menu(accion)+voz("No se recibió ninguna opción. Gracias.")+'<Hangup/></Response>';
+}
+export function twimlTecla(respuesta:string,accion:string):string{
+ const cuerpo=respuesta==="rechazado"?voz("Visita rechazada. Avisaremos al visitante en la entrada. Gracias.")+'<Hangup/>'
+  :respuesta==="confirmado"?voz("Gracias. Se registró que recibió el aviso. Si desea dar acceso, utilice la plataforma.")+'<Hangup/>'
+  :respuesta==="otra"?voz("Opción no válida.")+menu(accion)+voz("Gracias.")+'<Hangup/>'
+  :'<Hangup/>';
+ return '<?xml version="1.0" encoding="UTF-8"?><Response>'+cuerpo+'</Response>';
 }
 
 const config=()=>({
@@ -60,10 +72,11 @@ const twilioListo=()=>{
  const c=config();
  return /^AC[0-9a-f]{32}$/i.test(c.sid)&&c.token.length>=20&&/^\+[1-9]\d{7,14}$/.test(c.from);
 };
-const callbackUrl=(id:string)=>new URL(
- "/functions/v1/interfon-llamar-residente?evento=estado&id="+id,
+const callbackUrl=(id:string,evento="estado")=>new URL(
+ "/functions/v1/interfon-llamar-residente?evento="+evento+"&id="+id,
  env("SUPABASE_URL")||"https://invalid.example"
 ).href;
+const xmlResp=(s:string,status=200)=>new Response(s,{status,headers:{"Content-Type":"application/xml; charset=utf-8"}});
 
 async function sha256Hex(texto:string){
  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(texto));
@@ -88,8 +101,8 @@ async function firmaTwilioValida(req:Request,params:URLSearchParams,url:string){
 async function crearLlamada(id:string,numero:string,mensaje:string,espera:number){
  const c=config();
  const body=new URLSearchParams({
-  To:numero,From:c.from,Twiml:twiml(mensaje),
-  Timeout:String(Math.min(Math.max(espera|0,15),60)),TimeLimit:"90",
+  To:numero,From:c.from,Twiml:twiml(mensaje,callbackUrl(id,"tecla")),
+  Timeout:String(Math.min(Math.max(espera|0,15),60)),TimeLimit:"150",
   StatusCallback:callbackUrl(id),StatusCallbackMethod:"POST",
  });
  try{
@@ -141,7 +154,20 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
  const url=new URL(req.url);
  const db=createClient(env("SUPABASE_URL"),env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
  try{
-  // 1) Callback de estado de Twilio (firmado).
+  // 1a) Tecla marcada por el residente (firmado por Twilio).
+  if(url.searchParams.get("evento")==="tecla"){
+   const id=url.searchParams.get("id")||"";
+   const colgar=(st:number)=>xmlResp('<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>',st);
+   if(!/^[0-9a-f-]{36}$/i.test(id))return colgar(403);
+   if(!(req.headers.get("Content-Type")||"").includes("application/x-www-form-urlencoded"))return colgar(415);
+   const params=new URLSearchParams(await req.text());
+   if(!(await firmaTwilioValida(req,params,callbackUrl(id,"tecla")))||params.get("AccountSid")!==config().sid)return colgar(403);
+   const digito=(params.get("Digits")||"").slice(0,1);
+   const {data,error}=await db.rpc("interfon_portero_llamada_tecla",{p_id:id,p_sid:params.get("CallSid")||"",p_digito:digito});
+   if(error)return xmlResp(twimlTecla("error",""));
+   return xmlResp(twimlTecla(String(data?.respuesta||""),callbackUrl(id,"tecla")));
+  }
+  // 1b) Callback de estado de Twilio (firmado).
   if(url.searchParams.get("evento")==="estado"){
    const id=url.searchParams.get("id")||"";
    if(!/^[0-9a-f-]{36}$/i.test(id))return twimlEmpty(403);

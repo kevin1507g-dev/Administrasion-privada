@@ -1,6 +1,11 @@
 # Portero Virtual → aviso por llamada (Twilio) al residente
 
-**Qué hace:** en `repartidor.html` → *Portero Inteligente*, el visitante llena casa, tipo, empresa, nombre y motivo y pulsa **📞 Llamar al residente**. Twilio llama al teléfono **principal** de la casa; si no contesta, está ocupado o falla, llama al **respaldo**. El residente escucha (dos veces) quién está en la entrada. **Solo aviso por voz: no abre el portón** ni crea autorizaciones.
+**Qué hace:** en `repartidor.html` → *Portero Inteligente*, el visitante llena casa, tipo, empresa, nombre y motivo y pulsa **📞 Llamar al residente**. Twilio llama al teléfono **principal** de la casa; si no contesta, está ocupado o falla, llama al **respaldo**. El residente escucha (dos veces) quién está en la entrada. Después del aviso el residente escucha: *«Marque 1 para confirmar que recibió el aviso. Marque 2 para rechazar la visita.»*
+- **1** → estado `confirmado`; el visitante ve que el residente recibió el aviso.
+- **2** → estado `rechazado` (historial `rechazada`); el visitante ve «El residente rechazó la visita».
+- Sin tecla → la llamada termina como `entregado` (contestada).
+
+**No abre el portón** ni crea autorizaciones con ninguna tecla.
 
 ## Activar una casa (piloto)
 1. Sistema Admin → *Teléfonos del interfón por casa* → selecciona la casa.
@@ -14,12 +19,12 @@
 - Un aviso activo por casa y 2 min entre avisos; 3 por dispositivo (IP con hash) cada 15 min; 40 al día en total.
 - Respeta el modo *Fuera de servicio* del QR (también antes de llamar al respaldo).
 - El número se descifra en la base de datos y solo lo usa el servidor; el navegador recibe un id y el estado.
-- El callback de Twilio se valida con `X-Twilio-Signature` y `AccountSid`.
+- Los callbacks de Twilio (estado y tecla) se validan con `X-Twilio-Signature`, `AccountSid` y el `CallSid` de la llamada en curso.
 - El texto del aviso se borra al terminar la llamada (o a los 15 min); el hash de IP a las 24 h.
 - Si contesta un buzón de voz, Twilio lo reporta como contestada (`entregado`).
 
 ## Piezas
-- Migración: `database/interfon_portero_llamada_residente_20261206.sql`
+- Migraciones: `database/interfon_portero_llamada_residente_20261206.sql`, `database/interfon_portero_llamada_tecla_20261206.sql`
 - Edge Function: `supabase/functions/interfon-llamar-residente/index.ts` (`verify_jwt=false`; webhook firmado)
 - QR: `interfon-llamada-portero.js` · Panel Sistema Admin: `interfon-residentes-owner.js`
 - Pruebas: `tests/interfon_llamada_portero.test.mjs`

@@ -1,5 +1,6 @@
 // Portero Virtual: botón «Llamar al residente». Solo pide a Twilio un aviso de voz al
-// teléfono de la casa (principal y luego respaldo). No abre el portón ni ve números.
+// teléfono de la casa (principal y luego respaldo). El residente puede rechazar con la tecla 2.
+// No abre el portón ni ve números.
 (()=>{
  "use strict";
  if(new URLSearchParams(location.search).get("simulacion")==="voz")return;
@@ -27,6 +28,8 @@
   llamando_principal:"📞 Llamando al residente…",
   llamando_respaldo:"📞 No contestó el primer teléfono. Llamando al segundo número…",
   entregado:"✅ El residente recibió el aviso por teléfono. Espera su respuesta o usa «Verificar y continuar».",
+  confirmado:"✅ El residente confirmó que recibió el aviso. Espera su respuesta o usa «Verificar y continuar».",
+  rechazado:"❌ El residente rechazó la visita por teléfono. No se dará acceso con esta solicitud.",
   sin_respuesta:"No fue posible contactar al residente por teléfono. Usa «Verificar y continuar» para solicitar acceso.",
   error:"No se pudo completar la llamada. Usa «Verificar y continuar».",
   fuera_servicio:"El portero virtual está fuera de servicio."
@@ -67,7 +70,7 @@
    }});
    if(error||!data?.ok||!data.id){mostrar(await errorDe(error,data));detener();return;}
    mostrar(TEXTOS[data.estado]||TEXTOS.llamando_principal);
-   vence=Date.now()+180000;
+   vence=Date.now()+300000;
    timer=setTimeout(()=>consultar(data.id),3000);
   }catch(_){mostrar("Sin conexión. Intenta de nuevo.");detener();}
  });
