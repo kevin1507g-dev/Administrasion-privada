@@ -1,10 +1,14 @@
 // Ventana de registro del celular del residente para el Portero Virtual.
-// Aparece al entrar a la plataforma mientras el residente no tenga su celular verificado
-// (y su casa tenga lugar). Registro cifrado en servidor + verificación por SMS (interfon-verify).
+// Aparece UNA SOLA VEZ al entrar a la plataforma (antes de usar Control Digital) si el residente
+// no tiene su celular verificado (y su casa tiene lugar). Si elige "Más tarde" ya no vuelve a salir sola.
+// Registro cifrado en servidor + verificación por SMS (interfon-verify).
 (()=>{
  "use strict";
  let abierto=false,iniciado=false;
  const esResidente=()=>typeof profile!=="undefined"&&profile?.rol==="residente";
+ const claveVisto=()=>"interfonRegistroVisto:"+(profile?.id||"");
+ function yaVisto(){try{return localStorage.getItem(claveVisto())==="1";}catch(_){return false;}}
+ function marcarVisto(){try{localStorage.setItem(claveVisto(),"1");}catch(_){}}
 
  async function errorDe(error,data,base){
   if(data?.error)return data.error;
@@ -140,8 +144,10 @@
   ok.focus();
  }
 
- async function abrir(){
+ // forzar=true: abrir aunque ya se haya mostrado (p. ej. desde un botón).
+ async function abrir(forzar=false){
   if(abierto||!esResidente())return;
+  if(forzar!==true&&yaVisto())return;
   let estado;
   try{
    const {data,error}=await sb.rpc("interfon_residente_registro_estado");
@@ -153,6 +159,7 @@
    if(abierto||!esResidente())return;
    const d=document.getElementById("interfonRegistroDialog")||construir();
    abierto=true;
+   marcarVisto();
    if(estado.pendiente)pantallaCodigo(d,estado,null);else pantallaNumero(d,estado);
    try{d.showModal();}catch(_){d.setAttribute("open","");}
   });
@@ -163,5 +170,5 @@
   iniciado=true;
   setTimeout(abrir,1500);
  };
- window.interfonRegistroResidenteAbrir=abrir;
+ window.interfonRegistroResidenteAbrir=()=>abrir(true);
 })();
