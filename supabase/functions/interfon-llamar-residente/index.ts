@@ -1,7 +1,7 @@
 // Portero Virtual → aviso por llamada de Twilio al residente de la casa seleccionada.
 // Público (QR): verify_jwt=false. Solo casas habilitadas por Sistema Admin; principal y luego respaldo.
-// Aviso por voz; el residente marca 1 (recibido) o 2 (rechazar la visita).
-// NO abre el portón, NO crea autorizaciones, NO devuelve números al navegador.
+// Aviso por voz; el residente marca 1 para abrir (confirmando con 9) o 2 para rechazar.
+// La apertura usa la ventana de Paquetería con todas sus reglas (SQL). Nunca devuelve números al navegador.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -45,11 +45,22 @@ export function construirMensaje(casa:string,tipo:string,nombre:string,empresa:s
   "Nombre declarado: "+nombre+". "+
   "Empresa declarada: "+empresa+". "+
   "Motivo: "+motivo+". "+
-  "Esta llamada es solo un aviso y no abre el portón. Si desea dar acceso, utilice la plataforma de Administración Residencial.";
+  "Al terminar el aviso podrá abrir el portón o rechazar la visita.";
 }
 
 const voz=(texto:string)=>'<Say language="es-MX" voice="Polly.Mia">'+texto+'</Say>';
-export const OPCIONES="Marque 1 para confirmar que recibió el aviso. Marque 2 para rechazar la visita.";
+export const OPCIONES="Marque 1 para abrir el portón al visitante. Marque 2 para rechazar la visita.";
+const MOTIVOS_VOZ:Record<string,string>={
+ fuera_servicio:"el portero virtual está fuera de servicio",
+ casa_no_disponible:"la casa no está disponible",
+ control_suspendido:"el control de acceso de su casa está suspendido por la administración",
+ adeudo:"el acceso digital de su casa está suspendido por saldo pendiente",
+ equipo_no_disponible:"el equipo del portón no está conectado",
+ espera:"se acaba de usar el portón; intente en unos segundos desde la plataforma",
+ basura:"hay una ventana de camión de basura activa",
+ mantenimiento:"el portón está en mantenimiento",
+ reservacion:"hay una reservación del portón en este horario",
+};
 export const xmlAttr=(s:string)=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const menu=(accion:string)=>'<Gather input="dtmf" numDigits="1" timeout="8" method="POST" action="'+xmlAttr(accion)+'">'+voz(OPCIONES)+'</Gather>';
 // accion = URL firmada a la que Twilio envía la tecla marcada.
@@ -57,9 +68,17 @@ export function twiml(mensaje:string,accion:string):string{
  return '<?xml version="1.0" encoding="UTF-8"?><Response><Pause length="1"/>'+voz(mensaje)+menu(accion)+
   voz("Repito.")+voz(mensaje)+menu(accion)+voz("No se recibió ninguna opción. Gracias.")+'<Hangup/></Response>';
 }
-export function twimlTecla(respuesta:string,accion:string):string{
+// accion = URL del menú principal; confirmar = URL del paso de confirmación (tecla 9).
+export function twimlTecla(respuesta:string,accion:string,confirmar="",extra:{minutos?:number,motivo?:string}={}):string{
+ const min=Number.isInteger(extra.minutos)&&extra.minutos!>0?extra.minutos!:3;
  const cuerpo=respuesta==="rechazado"?voz("Visita rechazada. Avisaremos al visitante en la entrada. Gracias.")+'<Hangup/>'
-  :respuesta==="confirmado"?voz("Gracias. Se registró que recibió el aviso. Si desea dar acceso, utilice la plataforma.")+'<Hangup/>'
+  :respuesta==="confirmar_apertura"&&confirmar?'<Gather input="dtmf" numDigits="1" timeout="8" method="POST" action="'+xmlAttr(confirmar)+'">'+
+    voz("Se abrirá el portón en modo paquetería por "+min+(min===1?" minuto":" minutos")+". Para confirmar, marque 9. Para cancelar, marque cualquier otra tecla.")+
+    '</Gather>'+voz("No se confirmó la apertura. El portón permanece cerrado.")+menu(accion)+voz("Gracias.")+'<Hangup/>'
+  :respuesta==="abierto"?voz("Listo. Se abrió el portón en modo paquetería por "+min+(min===1?" minuto":" minutos")+". Gracias.")+'<Hangup/>'
+  :respuesta==="no_abrio"?voz("No fue posible abrir el portón porque "+(MOTIVOS_VOZ[extra.motivo||""]||"el sistema no lo permitió")+". Avisaremos al visitante. Gracias.")+'<Hangup/>'
+  :respuesta==="apertura_fallida"?voz("Esta visita ya fue atendida. Gracias.")+'<Hangup/>'
+  :respuesta==="cancelada"?voz("Apertura cancelada. El portón permanece cerrado.")+menu(accion)+voz("Gracias.")+'<Hangup/>'
   :respuesta==="otra"?voz("Opción no válida.")+menu(accion)+voz("Gracias.")+'<Hangup/>'
   :'<Hangup/>';
  return '<?xml version="1.0" encoding="UTF-8"?><Response>'+cuerpo+'</Response>';
@@ -72,8 +91,8 @@ const twilioListo=()=>{
  const c=config();
  return /^AC[0-9a-f]{32}$/i.test(c.sid)&&c.token.length>=20&&/^\+[1-9]\d{7,14}$/.test(c.from);
 };
-const callbackUrl=(id:string,evento="estado")=>new URL(
- "/functions/v1/interfon-llamar-residente?evento="+evento+"&id="+id,
+const callbackUrl=(id:string,evento="estado",paso="")=>new URL(
+ "/functions/v1/interfon-llamar-residente?evento="+evento+"&id="+id+(paso?"&paso="+paso:""),
  env("SUPABASE_URL")||"https://invalid.example"
 ).href;
 const xmlResp=(s:string,status=200)=>new Response(s,{status,headers:{"Content-Type":"application/xml; charset=utf-8"}});
@@ -154,18 +173,21 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
  const url=new URL(req.url);
  const db=createClient(env("SUPABASE_URL"),env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
  try{
-  // 1a) Tecla marcada por el residente (firmado por Twilio).
+  // 1a) Tecla marcada por el residente (firmado por Twilio). paso=confirmar → tecla 9 para abrir.
   if(url.searchParams.get("evento")==="tecla"){
    const id=url.searchParams.get("id")||"";
+   const paso=url.searchParams.get("paso")||"";
    const colgar=(st:number)=>xmlResp('<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>',st);
-   if(!/^[0-9a-f-]{36}$/i.test(id))return colgar(403);
+   if(!/^[0-9a-f-]{36}$/i.test(id)||(paso&&paso!=="confirmar"))return colgar(403);
    if(!(req.headers.get("Content-Type")||"").includes("application/x-www-form-urlencoded"))return colgar(415);
    const params=new URLSearchParams(await req.text());
-   if(!(await firmaTwilioValida(req,params,callbackUrl(id,"tecla")))||params.get("AccountSid")!==config().sid)return colgar(403);
+   if(!(await firmaTwilioValida(req,params,callbackUrl(id,"tecla",paso)))||params.get("AccountSid")!==config().sid)return colgar(403);
    const digito=(params.get("Digits")||"").slice(0,1);
-   const {data,error}=await db.rpc("interfon_portero_llamada_tecla",{p_id:id,p_sid:params.get("CallSid")||"",p_digito:digito});
-   if(error)return xmlResp(twimlTecla("error",""));
-   return xmlResp(twimlTecla(String(data?.respuesta||""),callbackUrl(id,"tecla")));
+   const fnTecla=paso==="confirmar"?"interfon_portero_llamada_abrir":"interfon_portero_llamada_tecla";
+   const {data,error}=await db.rpc(fnTecla,{p_id:id,p_sid:params.get("CallSid")||"",p_digito:digito});
+   if(error)return xmlResp(twimlTecla(paso==="confirmar"?"no_abrio":"error",""));
+   return xmlResp(twimlTecla(String(data?.respuesta||""),callbackUrl(id,"tecla"),callbackUrl(id,"tecla","confirmar"),
+    {minutos:Number(data?.minutos),motivo:String(data?.motivo||"")}));
   }
   // 1b) Callback de estado de Twilio (firmado).
   if(url.searchParams.get("evento")==="estado"){
@@ -192,7 +214,7 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
    if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Solicitud inválida."},400);
    const {data,error}=await db.rpc("interfon_portero_llamada_estado",{p_id:id});
    if(error||!data?.ok)return json({error:"Solicitud no encontrada."},404);
-   return json({ok:true,estado:data.estado,intento:data.intento,abre_porton:false});
+   return json({ok:true,estado:data.estado,intento:data.intento});
   }
   if(accion!=="iniciar")return json({error:"Acción no permitida."},400);
   if(!twilioListo())return json({error:"Las llamadas del portero aún no están configuradas. Usa «Verificar y continuar»."},503);
@@ -215,7 +237,7 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
   }
   const ok=await llamarConRespaldo(db,data.id,{numero:data.numero,intento:data.intento,espera:data.espera,mensaje:data.mensaje});
   if(!ok)return json({error:"No se pudo conectar la llamada con el residente. Usa «Verificar y continuar».",id:data.id},502);
-  return json({ok:true,id:data.id,estado:data.intento===1?"llamando_principal":"llamando_respaldo",abre_porton:false});
+  return json({ok:true,id:data.id,estado:data.intento===1?"llamando_principal":"llamando_respaldo"});
  }catch(_){
   return url.searchParams.get("evento")?twimlEmpty(500):json({error:"No se pudo completar la solicitud."},500);
  }

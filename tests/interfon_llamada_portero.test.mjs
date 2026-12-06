@@ -22,7 +22,8 @@ function helpers(){
   .replace(/\(s:string\)/,"(s)")
   .replace(/\(accion:string\)/,"(accion)")
   .replace(/\(mensaje:string,accion:string\):string/,"(mensaje,accion)")
-  .replace(/\(respuesta:string,accion:string\):string/,"(respuesta,accion)");
+  .replace(/\(respuesta:string,accion:string,confirmar="",extra:\{minutos\?:number,motivo\?:string\}=\{\}\):string/,"(respuesta,accion,confirmar=\"\",extra={})")
+  .replace(/extra\.minutos!/g,"extra.minutos");
  return new Function(code+";return {TIPOS,CASA_RE,limpiar,construirMensaje,twiml,twimlTecla,OPCIONES};")();
 }
 
@@ -47,7 +48,6 @@ test("Solo casas 40–66 y tipos conocidos",()=>{
 test("La función nunca devuelve el número y valida la firma de Twilio",()=>{
  assert.match(fn,/X-Twilio-Signature/);
  assert.match(fn,/params\.get\("AccountSid"\)!==config\(\)\.sid/);
- assert.match(fn,/abre_porton:false/);
  assert.doesNotMatch(fn,/json\(\{[^}]*numero/);
  assert.doesNotMatch(fn,/esp32|relay|rele|apertura_confirmar/i);
 });
@@ -66,28 +66,49 @@ test("La base de datos exige casa habilitada, teléfono verificado y límites",(
 
 test("La interfaz del QR agrega el botón y consulta el estado sin números",()=>{
  new Function(client);new Function(owner);
- assert.match(html,/interfon-llamada-portero\.js\?v=2/);
+ assert.match(html,/interfon-llamada-portero\.js\?v=3/);
  assert.match(client,/accion:"iniciar"/);
  assert.match(client,/accion:"estado"/);
  assert.match(client,/simulacion"\)==="voz"/);
  assert.match(owner,/interfon_owner_llamadas_habilitar/);
 });
 
-test("El residente puede marcar 1 (recibido) o 2 (rechazar)",()=>{
+test("El residente abre con 1 + 9 o rechaza con 2",()=>{
  const {twiml,twimlTecla,OPCIONES}=helpers();
  const accion="https://x.supabase.co/functions/v1/interfon-llamar-residente?evento=tecla&id=abc";
+ const confirmar=accion+"&paso=confirmar";
  const xml=twiml("Mensaje de prueba",accion);
  assert.equal((xml.match(/<Gather /g)||[]).length,2);
  assert.match(xml,/action="https:\/\/x\.supabase\.co\/functions\/v1\/interfon-llamar-residente\?evento=tecla&amp;id=abc"/);
+ assert.match(OPCIONES,/1 para abrir/);
  assert.match(OPCIONES,/2 para rechazar/);
+ const conf=twimlTecla("confirmar_apertura",accion,confirmar,{minutos:5});
+ assert.match(conf,/paso=confirmar/);
+ assert.match(conf,/por 5 minutos[\s\S]*marque 9/);
+ assert.match(conf,/No se confirmó la apertura/);
+ assert.doesNotMatch(twimlTecla("confirmar_apertura",accion,""),/<Gather[^>]*paso=confirmar/);
+ assert.match(twimlTecla("abierto",accion,confirmar,{minutos:5}),/Se abrió el portón[\s\S]*5 minutos[\s\S]*<Hangup\/>/);
+ assert.match(twimlTecla("no_abrio",accion,confirmar,{motivo:"adeudo"}),/saldo pendiente[\s\S]*<Hangup\/>/);
+ assert.match(twimlTecla("cancelada",accion,confirmar),/Apertura cancelada[\s\S]*<Gather /);
  assert.match(twimlTecla("rechazado",accion),/Visita rechazada[\s\S]*<Hangup\/>/);
- assert.match(twimlTecla("confirmado",accion),/recibió el aviso[\s\S]*<Hangup\/>/);
- assert.match(twimlTecla("otra",accion),/<Gather /);
  assert.doesNotMatch(twimlTecla("invalida",accion),/<Say/);
- assert.match(fn,/evento"\)==="tecla"/);
- assert.match(fn,/firmaTwilioValida\(req,params,callbackUrl\(id,"tecla"\)\)/);
+ assert.match(fn,/paso&&paso!=="confirmar"/);
+ assert.match(fn,/firmaTwilioValida\(req,params,callbackUrl\(id,"tecla",paso\)\)/);
+ assert.match(fn,/paso==="confirmar"\?"interfon_portero_llamada_abrir":"interfon_portero_llamada_tecla"/);
+ assert.match(client,/abierto:/);
  assert.match(client,/rechazado:/);
- const sqlTecla=readFileSync(new URL("../database/interfon_portero_llamada_tecla_20261206.sql",import.meta.url),"utf8");
- assert.match(sqlTecla,/p_digito='2'[\s\S]*estado='rechazado'[\s\S]*estado='rechazada'/);
- assert.match(sqlTecla,/revoke all on function public\.interfon_portero_llamada_tecla\(uuid,text,text\) from public,anon,authenticated/);
+});
+
+test("La apertura respeta las reglas de Paquetería y de la casa",()=>{
+ const sqlAbrir=readFileSync(new URL("../database/interfon_portero_llamada_abrir_20261206.sql",import.meta.url),"utf8");
+ assert.match(sqlAbrir,/p_digito is distinct from '9'/);
+ assert.match(sqlAbrir,/apertura_solicitada_at<now\(\)-interval '60 seconds'/);
+ assert.match(sqlAbrir,/v\.call_sid is distinct from p_sid/);
+ for(const regla of ["portero_servicio_activo","interfon_casa_bloqueo","garbage_window","test_until","reservaciones","last_seen>now\\(\\)-interval '15 seconds'","interval '30 seconds'","7770123456"])
+  assert.match(sqlAbrir,new RegExp(regla));
+ assert.match(sqlAbrir,/control_suspendido/);
+ assert.match(sqlAbrir,/adeudo/);
+ assert.doesNotMatch(sqlAbrir,/auth\.uid\(\)\s*:=|set_config\('request\.jwt/);
+ for(const f of ["tecla(uuid,text,text)","abrir(uuid,text,text)"])
+  assert.match(sqlAbrir,new RegExp("revoke all on function public\\.interfon_portero_llamada_"+f.replace(/[()]/g,"\\$&")+" from public,anon,authenticated"));
 });
