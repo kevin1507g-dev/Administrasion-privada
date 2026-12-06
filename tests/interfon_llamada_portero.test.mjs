@@ -18,8 +18,12 @@ function helpers(){
   .replace(/:Record<string,string>/g,"")
   .replace(/\(valor:unknown,max:number\):string/,"(valor,max)")
   .replace(/\(casa:string,tipo:string,nombre:string,empresa:string,motivo:string\):string/,"(casa,tipo,nombre,empresa,motivo)")
-  .replace(/\(mensaje:string\):string/,"(mensaje)");
- return new Function(code+";return {TIPOS,CASA_RE,limpiar,construirMensaje,twiml};")();
+  .replace(/\(texto:string\)/,"(texto)")
+  .replace(/\(s:string\)/,"(s)")
+  .replace(/\(accion:string\)/,"(accion)")
+  .replace(/\(mensaje:string,accion:string\):string/,"(mensaje,accion)")
+  .replace(/\(respuesta:string,accion:string\):string/,"(respuesta,accion)");
+ return new Function(code+";return {TIPOS,CASA_RE,limpiar,construirMensaje,twiml,twimlTecla,OPCIONES};")();
 }
 
 test("El texto del visitante no puede inyectar TwiML",()=>{
@@ -27,7 +31,7 @@ test("El texto del visitante no puede inyectar TwiML",()=>{
  const malicioso='Juan</Say><Dial>+5215555555555</Dial><Say>';
  const limpio=limpiar(malicioso,60);
  assert.doesNotMatch(limpio,/[<>]/);
- const xml=twiml(construirMensaje("63","paqueteria",limpio,"Amazon & Co","Entrega https://x.y/z"));
+ const xml=twiml(construirMensaje("63","paqueteria",limpio,"Amazon & Co","Entrega https://x.y/z"),"https://h/f?evento=tecla&id=1");
  assert.equal((xml.match(/<Dial/g)||[]).length,0);
  assert.equal(limpiar("a".repeat(200),60).length,60);
  assert.doesNotMatch(limpiar("ver https://phish.example/a",80),/https?:/);
@@ -62,9 +66,28 @@ test("La base de datos exige casa habilitada, teléfono verificado y límites",(
 
 test("La interfaz del QR agrega el botón y consulta el estado sin números",()=>{
  new Function(client);new Function(owner);
- assert.match(html,/interfon-llamada-portero\.js\?v=1/);
+ assert.match(html,/interfon-llamada-portero\.js\?v=2/);
  assert.match(client,/accion:"iniciar"/);
  assert.match(client,/accion:"estado"/);
  assert.match(client,/simulacion"\)==="voz"/);
  assert.match(owner,/interfon_owner_llamadas_habilitar/);
+});
+
+test("El residente puede marcar 1 (recibido) o 2 (rechazar)",()=>{
+ const {twiml,twimlTecla,OPCIONES}=helpers();
+ const accion="https://x.supabase.co/functions/v1/interfon-llamar-residente?evento=tecla&id=abc";
+ const xml=twiml("Mensaje de prueba",accion);
+ assert.equal((xml.match(/<Gather /g)||[]).length,2);
+ assert.match(xml,/action="https:\/\/x\.supabase\.co\/functions\/v1\/interfon-llamar-residente\?evento=tecla&amp;id=abc"/);
+ assert.match(OPCIONES,/2 para rechazar/);
+ assert.match(twimlTecla("rechazado",accion),/Visita rechazada[\s\S]*<Hangup\/>/);
+ assert.match(twimlTecla("confirmado",accion),/recibió el aviso[\s\S]*<Hangup\/>/);
+ assert.match(twimlTecla("otra",accion),/<Gather /);
+ assert.doesNotMatch(twimlTecla("invalida",accion),/<Say/);
+ assert.match(fn,/evento"\)==="tecla"/);
+ assert.match(fn,/firmaTwilioValida\(req,params,callbackUrl\(id,"tecla"\)\)/);
+ assert.match(client,/rechazado:/);
+ const sqlTecla=readFileSync(new URL("../database/interfon_portero_llamada_tecla_20261206.sql",import.meta.url),"utf8");
+ assert.match(sqlTecla,/p_digito='2'[\s\S]*estado='rechazado'[\s\S]*estado='rechazada'/);
+ assert.match(sqlTecla,/revoke all on function public\.interfon_portero_llamada_tecla\(uuid,text,text\) from public,anon,authenticated/);
 });
