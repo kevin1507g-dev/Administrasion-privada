@@ -1,11 +1,18 @@
 # Portero Virtual → aviso por llamada (Twilio) al residente
 
-**Qué hace:** en `repartidor.html` → *Portero Inteligente*, el visitante llena casa, tipo, empresa, nombre y motivo y pulsa **📞 Llamar al residente**. Twilio llama al teléfono **principal** de la casa; si no contesta, está ocupado o falla, llama al **respaldo**. El residente escucha (dos veces) quién está en la entrada. Después del aviso el residente escucha: *«Marque 1 para confirmar que recibió el aviso. Marque 2 para rechazar la visita.»*
-- **1** → estado `confirmado`; el visitante ve que el residente recibió el aviso.
+**Qué hace:** en `repartidor.html` → *Portero Inteligente*, el visitante llena casa, tipo, empresa, nombre y motivo y pulsa **📞 Llamar al residente**. Twilio llama al teléfono **principal** de la casa; si no contesta, está ocupado o falla, llama al **respaldo**. El residente escucha (dos veces) quién está en la entrada. Después del aviso el residente escucha: *«Marque 1 para abrir el portón al visitante. Marque 2 para rechazar la visita.»*
+- **1** → *«Se abrirá el portón en modo paquetería por N minutos. Para confirmar, marque 9»* (doble confirmación contra dedazos).
+  - **9** (dentro de 60 s y en la misma llamada) → se activa la **ventana de Paquetería** (Modo Evento) y el visitante ve «El residente autorizó tu acceso».
+  - Otra tecla o silencio → apertura cancelada; vuelve el menú.
 - **2** → estado `rechazado` (historial `rechazada`); el visitante ve «El residente rechazó la visita».
-- Sin tecla → la llamada termina como `entregado` (contestada).
+- Sin tecla → la llamada termina como `entregado`.
 
-**No abre el portón** ni crea autorizaciones con ninguna tecla.
+### Reglas de la apertura (mismas que el botón 📦 Paquetería)
+ESP32 conectado y Modo Evento habilitado, sin ventana de basura, sin prueba de mantenimiento, sin reservación del portón en los próximos minutos, 30 s desde la última apertura; además **la casa no puede tener el control suspendido ni adeudo de 10 días sin prórroga**, y el QR debe estar en servicio. Si algo falla, el residente escucha el motivo y el visitante ve que el portón no está disponible (`apertura_fallida`). Si ya hay una ventana de Paquetería activa, no se abre otra.
+
+La duración es la de Paquetería (`access_window_durations.parcel_minutes`). La apertura queda en `parcel_window_audit` con `origen='interfon'` y la casa, y en el historial de Paquetería aparece como «Teléfono de la casa (Portero Virtual)». Administración puede cancelarla igual que cualquier ventana de Paquetería.
+
+> ⚠️ Quien conteste el teléfono de la casa puede abrir. La doble confirmación evita dedazos, no suplanta a un PIN.
 
 ## Activar una casa (piloto)
 1. Sistema Admin → *Teléfonos del interfón por casa* → selecciona la casa.
@@ -24,7 +31,7 @@
 - Si contesta un buzón de voz, Twilio lo reporta como contestada (`entregado`).
 
 ## Piezas
-- Migraciones: `database/interfon_portero_llamada_residente_20261206.sql`, `database/interfon_portero_llamada_tecla_20261206.sql`
+- Migraciones: `database/interfon_portero_llamada_residente_20261206.sql`, `database/interfon_portero_llamada_tecla_20261206.sql`, `database/interfon_portero_llamada_abrir_20261206.sql`
 - Edge Function: `supabase/functions/interfon-llamar-residente/index.ts` (`verify_jwt=false`; webhook firmado)
 - QR: `interfon-llamada-portero.js` · Panel Sistema Admin: `interfon-residentes-owner.js`
 - Pruebas: `tests/interfon_llamada_portero.test.mjs`

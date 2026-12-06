@@ -1,6 +1,6 @@
-// Portero Virtual: botón «Llamar al residente». Solo pide a Twilio un aviso de voz al
-// teléfono de la casa (principal y luego respaldo). El residente puede rechazar con la tecla 2.
-// No abre el portón ni ve números.
+// Portero Virtual: botón «Llamar al residente». Pide a Twilio un aviso de voz al teléfono
+// de la casa (principal y luego respaldo). El residente abre con 1 (+9 para confirmar) o rechaza con 2.
+// La apertura la decide el servidor; esta página nunca ve números ni abre nada por sí misma.
 (()=>{
  "use strict";
  if(new URLSearchParams(location.search).get("simulacion")==="voz")return;
@@ -21,7 +21,7 @@
  estado.setAttribute("role","status");estado.setAttribute("aria-live","polite");estado.hidden=true;
  const nota=document.createElement("p");
  nota.className="muted portero-small";
- nota.textContent="La llamada solo avisa al residente; no abre el portón. Para entrar, el residente debe autorizarte desde la plataforma.";
+ nota.textContent="El residente recibirá una llamada y podrá abrirte el portón o rechazar la visita desde su teléfono.";
  enviar.after(boton,estado,nota);
 
  const TEXTOS={
@@ -30,6 +30,8 @@
   entregado:"✅ El residente recibió el aviso por teléfono. Espera su respuesta o usa «Verificar y continuar».",
   confirmado:"✅ El residente confirmó que recibió el aviso. Espera su respuesta o usa «Verificar y continuar».",
   rechazado:"❌ El residente rechazó la visita por teléfono. No se dará acceso con esta solicitud.",
+  abierto:"✅ El residente autorizó tu acceso. El portón se abrirá en modo paquetería por unos minutos. Pasa con precaución y espera a que abra por completo.",
+  apertura_fallida:"El residente autorizó tu acceso, pero el portón no está disponible en este momento. Usa «Verificar y continuar».",
   sin_respuesta:"No fue posible contactar al residente por teléfono. Usa «Verificar y continuar» para solicitar acceso.",
   error:"No se pudo completar la llamada. Usa «Verificar y continuar».",
   fuera_servicio:"El portero virtual está fuera de servicio."
