@@ -132,7 +132,14 @@
   setTimeout(()=>input.focus(),50);
  }
 
+ // Botón "📞 Registrar mi celular" en Control Digital: visible solo mientras falte registrarlo.
+ function actualizarBoton(mostrar){
+  const b=document.getElementById("interfonRegistroBtn");
+  if(b)b.classList.toggle("hidden",!(mostrar===true&&esResidente()));
+ }
+
  function pantallaListo(d,estado){
+  actualizarBoton(false);
   const ok=el("button",{type:"button",className:"primary",text:"Entendido"});
   ok.addEventListener("click",cerrar);
   d.replaceChildren(
@@ -147,14 +154,15 @@
  // forzar=true: abrir aunque ya se haya mostrado (p. ej. desde un botón).
  async function abrir(forzar=false){
   if(abierto||!esResidente())return;
-  if(forzar!==true&&yaVisto())return;
   let estado;
   try{
    const {data,error}=await sb.rpc("interfon_residente_registro_estado");
    if(error||!data?.ok)return;
    estado=data;
   }catch(_){return;}
+  actualizarBoton(estado.mostrar);
   if(estado.mostrar!==true||!esResidente())return;
+  if(forzar!==true&&yaVisto())return;
   cuandoLibre(()=>{
    if(abierto||!esResidente())return;
    const d=document.getElementById("interfonRegistroDialog")||construir();
