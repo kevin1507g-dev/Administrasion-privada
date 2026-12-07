@@ -36,8 +36,14 @@
   error:"No se pudo completar la llamada. Usa «Verificar y continuar».",
   fuera_servicio:"El portero virtual está fuera de servicio."
  };
- let ocupado=false,timer=null,vence=0;
+ let ocupado=false,timer=null,vence=0,admin=false;
  const mostrar=t=>{estado.hidden=false;estado.textContent=t;};
+ // Si la casa no tiene teléfono registrado, la llamada se transfiere a Sistema Admin.
+ const texto=e=>{
+  if(!admin)return TEXTOS[e];
+  if(e==="llamando_principal"||e==="llamando_respaldo")return "📞 Esta casa no tiene teléfono registrado. Llamando a Administración…";
+  return TEXTOS[e]?.replace(/El residente/g,"Administración").replace(/el residente/g,"Administración").replace(/al residente/g,"a Administración");
+ };
  function detener(){if(timer)clearTimeout(timer);timer=null;ocupado=false;boton.disabled=false;}
 
  async function consultar(id){
@@ -46,7 +52,8 @@
   try{
    const {data}=await sb.functions.invoke("interfon-llamar-residente",{body:{accion:"estado",id}});
    if(data?.ok&&TEXTOS[data.estado]){
-    mostrar(TEXTOS[data.estado]);
+    if(data.para_admin===true)admin=true;
+    mostrar(texto(data.estado));
     if(!String(data.estado).startsWith("llamando")){detener();return;}
    }
   }catch(_){}
@@ -63,7 +70,7 @@
   if(ocupado)return;
   for(const c of campos){if(!c.checkValidity()){c.reportValidity();return;}}
   if(!/^(4[0-9]|5[0-9]|6[0-6])$/.test(casa.value.trim())){casa.reportValidity();return;}
-  ocupado=true;boton.disabled=true;
+  ocupado=true;boton.disabled=true;admin=false;
   mostrar("Preparando llamada al residente de la casa "+casa.value.trim()+"…");
   try{
    const {data,error}=await sb.functions.invoke("interfon-llamar-residente",{body:{
@@ -71,7 +78,8 @@
     nombre:nombre.value,empresa:empresa.value,motivo:motivo.value
    }});
    if(error||!data?.ok||!data.id){mostrar(await errorDe(error,data));detener();return;}
-   mostrar(TEXTOS[data.estado]||TEXTOS.llamando_principal);
+   admin=data.para_admin===true;
+   mostrar(texto(data.estado)||texto("llamando_principal"));
    vence=Date.now()+300000;
    timer=setTimeout(()=>consultar(data.id),3000);
   }catch(_){mostrar("Sin conexión. Intenta de nuevo.");detener();}
