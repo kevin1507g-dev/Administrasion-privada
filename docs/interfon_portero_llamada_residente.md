@@ -19,6 +19,9 @@ La duración es la de Paquetería (`access_window_durations.parcel_minutes`). La
 2. Pulsa **📞 Activar llamadas del Portero Virtual**.
 3. Se llama solo a teléfonos de esa casa con `verificado_at` y `consentimiento_at` registrados.
 
+## Casas sin teléfono → Sistema Admin
+Si la casa no tiene un teléfono verificado (o sus llamadas están desactivadas), la llamada se **transfiere al celular verificado de Sistema Admin**. El aviso empieza con «Aviso para Sistema Admin: la casa N no tiene un teléfono registrado…» y Sistema Admin puede abrir (1 + 9) o rechazar (2) con las mismas reglas (incluye bloqueo/adeudo de esa casa). El visitante ve «Esta casa no tiene teléfono registrado. Llamando a Administración…». Si Sistema Admin tampoco tiene teléfono verificado, el visitante ve el mensaje anterior. Migración: `database/interfon_portero_llamada_admin_20261207.sql`.
+
 ## Registro del celular por el residente (ventana automática)
 Al entrar a la plataforma, cada residente aprobado ve la ventana **📞 Registra tu celular** hasta que su propio celular quede verificado (o hasta que su casa ya tenga principal y respaldo ocupados por otros).
 1. Escribe su celular (10 dígitos) y acepta el aviso de privacidad → se guarda cifrado en el lugar libre (principal, luego respaldo).

@@ -1,5 +1,5 @@
 // Portero Virtual → aviso por llamada de Twilio al residente de la casa seleccionada.
-// Público (QR): verify_jwt=false. Solo casas habilitadas por Sistema Admin; principal y luego respaldo.
+// Público (QR): verify_jwt=false. Principal y luego respaldo; si la casa no tiene teléfono verificado, Sistema Admin.
 // Aviso por voz; el residente marca 1 para abrir (confirmando con 9) o 2 para rechazar.
 // La apertura usa la ventana de Paquetería con todas sus reglas (SQL). Nunca devuelve números al navegador.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -214,7 +214,7 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
    if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Solicitud inválida."},400);
    const {data,error}=await db.rpc("interfon_portero_llamada_estado",{p_id:id});
    if(error||!data?.ok)return json({error:"Solicitud no encontrada."},404);
-   return json({ok:true,estado:data.estado,intento:data.intento});
+   return json({ok:true,estado:data.estado,intento:data.intento,para_admin:data.para_admin===true});
   }
   if(accion!=="iniciar")return json({error:"Acción no permitida."},400);
   if(!twilioListo())return json({error:"Las llamadas del portero aún no están configuradas. Usa «Verificar y continuar»."},503);
@@ -237,7 +237,7 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
   }
   const ok=await llamarConRespaldo(db,data.id,{numero:data.numero,intento:data.intento,espera:data.espera,mensaje:data.mensaje});
   if(!ok)return json({error:"No se pudo conectar la llamada con el residente. Usa «Verificar y continuar».",id:data.id},502);
-  return json({ok:true,id:data.id,estado:data.intento===1?"llamando_principal":"llamando_respaldo"});
+  return json({ok:true,id:data.id,estado:data.intento===1?"llamando_principal":"llamando_respaldo",para_admin:data.para_admin===true});
  }catch(_){
   return url.searchParams.get("evento")?twimlEmpty(500):json({error:"No se pudo completar la solicitud."},500);
  }

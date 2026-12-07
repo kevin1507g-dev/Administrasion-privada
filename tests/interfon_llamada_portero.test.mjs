@@ -66,7 +66,7 @@ test("La base de datos exige casa habilitada, teléfono verificado y límites",(
 
 test("La interfaz del QR agrega el botón y consulta el estado sin números",()=>{
  new Function(client);new Function(owner);
- assert.match(html,/interfon-llamada-portero\.js\?v=3/);
+ assert.match(html,/interfon-llamada-portero\.js\?v=4/);
  assert.match(client,/accion:"iniciar"/);
  assert.match(client,/accion:"estado"/);
  assert.match(client,/simulacion"\)==="voz"/);
@@ -111,4 +111,15 @@ test("La apertura respeta las reglas de Paquetería y de la casa",()=>{
  assert.doesNotMatch(sqlAbrir,/auth\.uid\(\)\s*:=|set_config\('request\.jwt/);
  for(const f of ["tecla(uuid,text,text)","abrir(uuid,text,text)"])
   assert.match(sqlAbrir,new RegExp("revoke all on function public\\.interfon_portero_llamada_"+f.replace(/[()]/g,"\\$&")+" from public,anon,authenticated"));
+});
+
+test("Casa sin teléfono verificado: la llamada se transfiere a Sistema Admin",()=>{
+ const sqlAdmin=readFileSync(new URL("../database/interfon_portero_llamada_admin_20261207.sql",import.meta.url),"utf8");
+ assert.match(sqlAdmin,/t\.destino='sistema_admin' and t\.slot='sistema_admin'\s+and t\.verificado_at is not null and t\.consentimiento_at is not null/);
+ assert.match(sqlAdmin,/Aviso para Sistema Admin: la casa /);
+ assert.match(sqlAdmin,/t\.destino in \('casa','sistema_admin'\)/);
+ assert.match(sqlAdmin,/'para_admin',para_admin/);
+ assert.match(sqlAdmin,/grant execute on function public\.interfon_portero_llamada_iniciar\(text,text,text\) to service_role/);
+ assert.match(fn,/para_admin:data\.para_admin===true/);
+ assert.match(client,/Llamando a Administración/);
 });
