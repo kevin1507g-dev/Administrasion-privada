@@ -1,6 +1,6 @@
 // Portero Virtual → aviso por llamada de Twilio al residente de la casa seleccionada.
 // Público (QR): verify_jwt=false. Principal y luego respaldo; si la casa no tiene teléfono verificado, Sistema Admin.
-// Aviso por voz; el residente marca 1 para abrir (confirmando con 9) o 2 para rechazar.
+// Aviso por voz; el residente marca 1 para abrir (confirmando con 9) o 2 para rechazar. El visitante confirma su salida (notifica a la casa).
 // La apertura usa la ventana de Paquetería con todas sus reglas (SQL). Nunca devuelve números al navegador.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -160,11 +160,11 @@ const MOTIVOS:Record<string,[number,string]>={
  origen_invalido:[400,"No se pudo identificar la solicitud."],
  fuera_servicio:[503,"El portero virtual está fuera de servicio."],
  casa_no_disponible:[404,"Esa casa no está disponible."],
- casa_sin_llamadas:[409,"Esta casa todavía no recibe avisos por llamada. Usa «Verificar y continuar»."],
- casa_sin_telefono:[409,"Esta casa no tiene un teléfono disponible para avisos. Usa «Verificar y continuar»."],
+ casa_sin_llamadas:[409,"Esta casa todavía no recibe avisos por llamada. Intenta de nuevo en un par de minutos."],
+ casa_sin_telefono:[409,"Esta casa no tiene un teléfono disponible para avisos. Intenta de nuevo en un par de minutos."],
  casa_ocupada:[429,"Ya se está avisando a esta casa. Espera un par de minutos."],
  limite_origen:[429,"Demasiadas llamadas desde este dispositivo. Intenta en 15 minutos."],
- limite_diario:[429,"Se alcanzó el límite diario de llamadas. Usa «Verificar y continuar»."],
+ limite_diario:[429,"Se alcanzó el límite diario de llamadas. Intenta de nuevo en un par de minutos."],
 };
 
 if(import.meta.main)Deno.serve(async(req:Request)=>{
@@ -216,8 +216,16 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
    if(error||!data?.ok)return json({error:"Solicitud no encontrada."},404);
    return json({ok:true,estado:data.estado,intento:data.intento,para_admin:data.para_admin===true});
   }
+  if(accion==="salida"){
+   const id=String(body?.id||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"Solicitud inválida."},400);
+   const {data,error}=await db.rpc("interfon_portero_llamada_salida",{p_id:id});
+   if(error)return json({error:"No se pudo registrar tu salida."},500);
+   if(!data?.ok)return json({error:String(data?.mensaje||"No se pudo registrar tu salida.")},409);
+   return json({ok:true,salida_at:data.salida_at});
+  }
   if(accion!=="iniciar")return json({error:"Acción no permitida."},400);
-  if(!twilioListo())return json({error:"Las llamadas del portero aún no están configuradas. Usa «Verificar y continuar»."},503);
+  if(!twilioListo())return json({error:"Las llamadas del portero aún no están configuradas. Intenta de nuevo en un par de minutos."},503);
 
   const casa=String(body?.casa??"").trim();
   const tipo=String(body?.tipo??"");
@@ -236,7 +244,7 @@ if(import.meta.main)Deno.serve(async(req:Request)=>{
    return json({error:texto,motivo:data?.motivo},status);
   }
   const ok=await llamarConRespaldo(db,data.id,{numero:data.numero,intento:data.intento,espera:data.espera,mensaje:data.mensaje});
-  if(!ok)return json({error:"No se pudo conectar la llamada con el residente. Usa «Verificar y continuar».",id:data.id},502);
+  if(!ok)return json({error:"No se pudo conectar la llamada con el residente. Intenta de nuevo en un par de minutos.",id:data.id},502);
   return json({ok:true,id:data.id,estado:data.intento===1?"llamando_principal":"llamando_respaldo",para_admin:data.para_admin===true});
  }catch(_){
   return url.searchParams.get("evento")?twimlEmpty(500):json({error:"No se pudo completar la solicitud."},500);

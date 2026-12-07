@@ -19,6 +19,11 @@ La duración es la de Paquetería (`access_window_durations.parcel_minutes`). La
 2. Pulsa **📞 Activar llamadas del Portero Virtual**.
 3. Se llama solo a teléfonos de esa casa con `verificado_at` y `consentimiento_at` registrados.
 
+## Pantalla del visitante (solo llamada)
+- En *Portero Inteligente* ya no aparece «Verificar y continuar» ni la pregunta de código (las visitas con código usan «Soy visita con código»). Solo queda **📞 Llamar al residente** (Enter también llama).
+- Al iniciar la llamada el formulario se vacía y el resultado aparece en grande: Llamando… / ✅ ACCESO AUTORIZADO / ❌ ACCESO NEGADO / sin respuesta.
+- Si se abrió, aparece **✅ Ya estoy fuera de la privada** (15 min). Al pulsarlo se envía una notificación push a los residentes de la casa (y a Sistema Admin si fue quien abrió). Es una declaración del visitante; no comprueba ubicación. Migración: `database/interfon_portero_llamada_salida_20261207.sql`.
+
 ## Casas sin teléfono → Sistema Admin
 Si la casa no tiene un teléfono verificado (o sus llamadas están desactivadas), la llamada se **transfiere al celular verificado de Sistema Admin**. El aviso empieza con «Aviso para Sistema Admin: la casa N no tiene un teléfono registrado…» y Sistema Admin puede abrir (1 + 9) o rechazar (2) con las mismas reglas (incluye bloqueo/adeudo de esa casa). El visitante ve «Esta casa no tiene teléfono registrado. Llamando a Administración…». Si Sistema Admin tampoco tiene teléfono verificado, el visitante ve el mensaje anterior. Migración: `database/interfon_portero_llamada_admin_20261207.sql`.
 
