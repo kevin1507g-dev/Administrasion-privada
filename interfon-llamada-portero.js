@@ -13,7 +13,7 @@
  const [casa,tipo,empresa,nombre,motivo]=campos;
 
  const boton=document.createElement("button");
- boton.type="button";boton.id="porteroLlamarResidente";
+ boton.type="button";boton.id="porteroLlamarResidente";boton.className="primary";
  boton.textContent="📞 Llamar al residente";
  boton.style.marginTop="10px";
  const estado=document.createElement("p");
@@ -23,21 +23,24 @@
  nota.className="muted portero-small";
  nota.textContent="El residente recibirá una llamada y podrá abrirte el portón o rechazar la visita desde su teléfono.";
  enviar.after(boton,estado,nota);
+ // El flujo telefónico conserva sus controles en el servidor; los códigos tienen su propio formulario.
+ enviar.hidden=true;enviar.style.display="none";
+ form.addEventListener("submit",event=>{event.preventDefault();event.stopImmediatePropagation();if(!boton.disabled)boton.click();},true);
 
  const TEXTOS={
   llamando_principal:"📞 Llamando al residente…",
   llamando_respaldo:"📞 No contestó el primer teléfono. Llamando al segundo número…",
-  entregado:"✅ El residente recibió el aviso por teléfono. Espera su respuesta o usa «Verificar y continuar».",
-  confirmado:"✅ El residente confirmó que recibió el aviso. Espera su respuesta o usa «Verificar y continuar».",
+  entregado:"✅ El residente recibió el aviso por teléfono. Espera la decisión de acceso.",
+  confirmado:"✅ El residente confirmó que recibió el aviso. Espera la decisión de acceso.",
   rechazado:"❌ El residente rechazó la visita por teléfono. No se dará acceso con esta solicitud.",
-  abierto:"✅ El residente autorizó tu acceso. El portón se abrirá en modo paquetería por unos minutos. Pasa con precaución y espera a que abra por completo.",
-  apertura_fallida:"El residente autorizó tu acceso, pero el portón no está disponible en este momento. Usa «Verificar y continuar».",
-  sin_respuesta:"No fue posible contactar al residente por teléfono. Usa «Verificar y continuar» para solicitar acceso.",
-  error:"No se pudo completar la llamada. Usa «Verificar y continuar».",
+  abierto:"SÍ TIENE ACCESO — autorización registrada. Espera a que el acceso esté libre.",
+  apertura_fallida:"El residente autorizó tu solicitud, pero el acceso no está disponible. Contacta a Administración.",
+  sin_respuesta:"No fue posible contactar al residente por teléfono. Contacta a Administración.",
+  error:"No se pudo completar la llamada. Intenta nuevamente.",
   fuera_servicio:"El portero virtual está fuera de servicio."
  };
  let ocupado=false,timer=null,vence=0,admin=false;
- const mostrar=t=>{estado.hidden=false;estado.textContent=t;};
+ const mostrar=(t,resultado="")=>{estado.hidden=false;estado.textContent=t;estado.classList.toggle("portero-llamada-autorizada",resultado==="abierto");estado.classList.toggle("portero-llamada-rechazada",resultado==="rechazado");};
  // Si la casa no tiene teléfono registrado, la llamada se transfiere a Sistema Admin.
  const texto=e=>{
   if(!admin)return TEXTOS[e];
@@ -48,13 +51,13 @@
 
  async function consultar(id){
   timer=null;
-  if(Date.now()>vence){mostrar("La llamada sigue en proceso. Si nadie responde, usa «Verificar y continuar».");detener();return;}
+  if(Date.now()>vence){mostrar("No se recibió una decisión de acceso. Contacta a Administración.");detener();return;}
   try{
    const {data}=await sb.functions.invoke("interfon-llamar-residente",{body:{accion:"estado",id}});
    if(data?.ok&&TEXTOS[data.estado]){
     if(data.para_admin===true)admin=true;
-    mostrar(texto(data.estado));
-    if(!String(data.estado).startsWith("llamando")){detener();return;}
+    mostrar(texto(data.estado),data.estado);
+    if(!String(data.estado).startsWith("llamando")&&!["entregado","confirmado"].includes(data.estado)){detener();return;}
    }
   }catch(_){}
   timer=setTimeout(()=>consultar(id),3000);
@@ -63,11 +66,12 @@
  async function errorDe(error,data){
   if(data?.error)return data.error;
   try{const b=await error?.context?.json?.();if(b?.error)return b.error;}catch(_){}
-  return "No se pudo llamar al residente. Usa «Verificar y continuar».";
+  return "No se pudo llamar al residente. Intenta nuevamente.";
  }
 
  boton.addEventListener("click",async()=>{
   if(ocupado)return;
+  if(!form.reportValidity())return;
   for(const c of campos){if(!c.checkValidity()){c.reportValidity();return;}}
   if(!/^(4[0-9]|5[0-9]|6[0-6])$/.test(casa.value.trim())){casa.reportValidity();return;}
   ocupado=true;boton.disabled=true;admin=false;
@@ -79,7 +83,10 @@
    }});
    if(error||!data?.ok||!data.id){mostrar(await errorDe(error,data));detener();return;}
    admin=data.para_admin===true;
-   mostrar(texto(data.estado)||texto("llamando_principal"));
+   // Limpiar únicamente cuando el servidor acepta la solicitud; conservar datos ante errores.
+   form.reset();
+   if(typeof porteroAlternarCodigo==="function")porteroAlternarCodigo();
+   mostrar(texto(data.estado)||texto("llamando_principal"),data.estado);
    vence=Date.now()+300000;
    timer=setTimeout(()=>consultar(data.id),3000);
   }catch(_){mostrar("Sin conexión. Intenta de nuevo.");detener();}

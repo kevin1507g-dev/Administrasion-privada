@@ -66,7 +66,7 @@ test("La base de datos exige casa habilitada, teléfono verificado y límites",(
 
 test("La interfaz del QR agrega el botón y consulta el estado sin números",()=>{
  new Function(client);new Function(owner);
- assert.match(html,/interfon-llamada-portero\.js\?v=4/);
+ assert.match(html,/interfon-llamada-portero\.js\?v=5/);
  assert.match(client,/accion:"iniciar"/);
  assert.match(client,/accion:"estado"/);
  assert.match(client,/simulacion"\)==="voz"/);
@@ -123,3 +123,9 @@ test("Casa sin teléfono verificado: la llamada se transfiere a Sistema Admin",(
  assert.match(fn,/para_admin:data\.para_admin===true/);
  assert.match(client,/Llamando a Administración/);
 });
+
+ test("El formulario se limpia después de recibir una solicitud aceptada y el éxito depende del estado del servidor",()=>{
+ assert.match(client,/if\(error\|\|!data\?\.ok\|\|!data\.id\)[\s\S]*?form\.reset\(\)/);
+ assert.match(client,/resultado==="abierto"/);
+ assert.match(client,/enviar\.hidden=true/);
+ });

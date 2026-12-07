@@ -18,6 +18,8 @@ textarea{min-height:90px;resize:vertical}button{width:100%;border:0;border-radiu
 .footer{text-align:center;color:var(--muted);font-size:.9rem;margin:20px 0}.loader{display:inline-block;width:18px;height:18px;border:3px solid #475569;border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
 .portero-status{margin-top:15px;padding:12px;border:1px solid #334155;border-radius:12px;line-height:1.55}
 .portero-status[hidden]{display:none}
+.portero-llamada-autorizada{font-size:clamp(21px,5vw,30px);font-weight:800;text-align:center;border:2px solid #22c55e;background:#103725;color:#dcfce7;padding:20px 12px}
+.portero-llamada-rechazada{font-size:21px;font-weight:700;text-align:center;border-color:#f87171;color:#fecaca}
 .portero-choice{border-color:#22c55e;background:#123021}
 .portero-choice strong{color:#b7f7cf}
 .portero-small{font-size:.9rem;line-height:1.45}
@@ -1152,7 +1154,7 @@ window.addEventListener('beforeunload',detenerConsulta);
 })();
 </script>
 <script src="./qr-fuera-servicio.js?v=1"></script>
-<script src="./interfon-llamada-portero.js?v=4"></script>
+<script src="./interfon-llamada-portero.js?v=5"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 </body>
 </html>
