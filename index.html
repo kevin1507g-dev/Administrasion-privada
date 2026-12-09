@@ -722,7 +722,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <h3>Administración del lector y solicitudes</h3>
     <p id="bioEstado" class="muted" role="status">Lector R503 Pro conectado al ESP32 (GPIO16/17). Desde aquí registras y borras huellas a distancia; la persona debe estar frente al lector.</p>
     <div id="huellaLectorPanel" aria-live="polite"></div>
-    <label for="bioResidente">Residente y casa</label>
+    <label for="bioResidente">Persona (residente, Administración o Sistema Admin)</label>
     <select id="bioResidente" onchange="actualizarSeleccionBiometrica()"></select>
     <p id="bioSeleccion" class="muted" aria-live="polite"></p>
     <div class="form">
@@ -3556,6 +3556,12 @@ function renderRegistroBiometrico(){
     document.getElementById('bioSeleccion').textContent='';
     return;
   }
+  // Sistema Admin y Administración también pueden tener huella. Solo Sistema Admin registra las de otras
+  // cuentas administrativas; cada admin ve su propia cuenta (el servidor lo vuelve a comprobar).
+  const administrativas=profiles.filter(p=>['owner','admin'].includes(p.rol) && p.activo!==false && p.estado_registro==='aprobado' &&
+    (profile?.rol==='owner' || p.id===profile?.id));
+  administrativas.sort((a,b)=>(a.rol===b.rol?0:a.rol==='owner'?-1:1)||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+  administrativas.forEach(p=>select.add(new Option((p.rol==='owner'?'Sistema Admin':'Administración')+' — '+(p.nombre||'Sin nombre')+(p.id===profile?.id?' (yo)':''),String(p.id))));
   const lista=profiles.filter(p=>p.rol==='residente' && p.activo!==false &&
     p.estado_registro==='aprobado' && p.casa_id && casaPorId(p.casa_id)?.activo!==false && casaPorId(p.casa_id));
   lista.sort((a,b)=>String(casaNumero(a.casa_id)).localeCompare(String(casaNumero(b.casa_id)),'es',{numeric:true}) ||
@@ -3569,7 +3575,7 @@ function actualizarSeleccionBiometrica(){
   if(!isAdminProfileRole(profile?.rol)){mensaje.textContent='';return;}
   const residente=profiles.find(p=>String(p.id)===document.getElementById('bioResidente').value);
   mensaje.textContent=residente
-    ? 'Seleccionado: '+(residente.nombre||'Residente')+' · Casa '+casaNumero(residente.casa_id)+'. Con la persona frente al lector, pulsa el dedo a registrar.'
+    ? 'Seleccionado: '+(residente.nombre||'Residente')+' · '+(residente.rol==='owner'?'Sistema Admin':residente.rol==='admin'?'Administración':'Casa '+casaNumero(residente.casa_id))+'. Con la persona frente al lector, pulsa el dedo a registrar.'
     : 'Selecciona un residente aprobado con casa activa para preparar su registro.';
 }
 
@@ -8828,8 +8834,8 @@ async function actualizarVistaActiva(){
 
 </script>
 <script src="./disciplina.js?v=11"></script>
-<script src="./biometrico.js?v=3"></script>
-<script src="./huellas-lector.js?v=1"></script>
+<script src="./biometrico.js?v=4"></script>
+<script src="./huellas-lector.js?v=2"></script>
 <script src="./solicitudes-unificadas.js?v=3"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>

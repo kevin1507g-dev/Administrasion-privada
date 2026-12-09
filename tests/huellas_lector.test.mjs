@@ -13,7 +13,7 @@ const fw=leer("firmware/ESP32_Residencial_V6_HUELLA.ino.txt");
 test("La interfaz carga el control remoto del lector",()=>{
  new Function(js);new Function(bio);
  assert.match(html,/huellas-lector\.js\?v=\d+/);
- assert.match(html,/biometrico\.js\?v=3/);
+ assert.match(html,/biometrico\.js\?v=4/);
  assert.match(html,/huellaAdminRegistrar\('indice_izquierdo'\)/);
  assert.match(bio,/huellaCapturar\('\$\{id\}'\)/);
  assert.match(bio,/huellaBorrar\('\$\{id\}'\)/);
@@ -47,4 +47,13 @@ test("Firmware V6: pines 16/17, sin secretos y sin bloquear el loop",()=>{
  assert.match(fw,/beginPulse\(cmdId,cmdTarget\.c_str\(\)\)/);
  assert.match(fw,/fingerJob\.state==JOB_NONE &&/);
  assert.doesNotMatch(fw,/\.setInsecure\(/);
+});
+
+test("Huellas también para Sistema Admin y Administración",()=>{
+ const sqlAdm=leer("database/huellas_admin_owner_20261209.sql");
+ assert.match(sqlAdm,/alter column casa_id drop not null/);
+ assert.match(sqlAdm,/Solo Sistema Admin puede registrar huellas de otras cuentas administrativas/);
+ assert.match(sqlAdm,/when not v_admin and not d\.residents_enabled/);
+ assert.match(sqlAdm,/e:=access_private\.eligibility\(s\.residente_id\)/);
+ assert.match(html,/\['owner','admin'\]\.includes\(p\.rol\)/);
 });

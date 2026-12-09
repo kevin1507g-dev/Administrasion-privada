@@ -58,7 +58,7 @@ async function cargarSolicitudesHuellas(){
              <button type="button" class="danger mini" onclick="eliminarSolicitudHuellaSistemaAdmin('${x.id}')">🗑️ Eliminar solicitud</button>
            </div>`:''}
          </td>
-         <td>${esc(casaNumero(x.casa_id))}</td>
+         <td>${esc(x.casa_id?casaNumero(x.casa_id):(residente?.rol==='owner'?'Sistema Admin':residente?.rol==='admin'?'Administración':'—'))}</td>
          <td>${esc(bioNombresDedo[x.dedo]||x.dedo)}</td>
          <td>${esc(bioNombreEstado(x.estado))}</td>
          <td>${esc(new Date(x.created_at).toLocaleString('es-MX'))}</td>

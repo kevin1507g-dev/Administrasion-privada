@@ -24,6 +24,7 @@ No usar 5 V en los cables del lector. Si el monitor serie dice `Huella: lector N
 
 - **Registrar**: en la plataforma (*Lector de huellas* o la solicitud del residente) se pulsa «🖐️ Capturar en el lector». El anillo se pone **azul** → poner el dedo; **morado** → retirarlo; **azul** otra vez → ponerlo de nuevo; **verde** = guardada, **rojo** = error. La página muestra cada paso.
 - **Abrir**: al poner una huella registrada el ESP32 manda solo su número de posición. La plataforma revisa cuenta y casa activas, control suspendido, adeudo de 10 días sin prórroga, Modo Evento y equipo habilitado. Si autoriza, el ESP32 da el pulso de 1 s en GPIO26 (verde); si no, rojo.
+- **Sistema Admin y Administración** también pueden tener huella: en *Lector de huellas* aparecen al inicio de la lista. Sistema Admin registra las de cualquier cuenta; cada admin solo la suya. Abren sin depender de adeudos ni de «habilitar para residentes» (igual que en el Control digital).
 - **Borrar**: «🗑️ Borrar huella» la desactiva en la plataforma al instante y la borra del lector.
 - 5 huellas no reconocidas en 1 minuto bloquean el lector 60 s (anillo rojo fijo).
 - Sin internet **no abre** (la decisión es de la plataforma).

@@ -125,7 +125,7 @@
    const eventos=Array.isArray(data.eventos)?data.eventos:[];
    for(const ev of eventos){
     const tr=document.createElement("tr");
-    const celdas=[new Date(ev.creado_at).toLocaleString("es-MX"),ev.nombre||"—",ev.casa||"—",
+    const celdas=[new Date(ev.creado_at).toLocaleString("es-MX"),ev.nombre||"—",ev.casa||(ev.rol==="owner"?"Sistema Admin":ev.rol==="admin"?"Administración":"—"),
      ev.resultado==="abierto"?"✅ Abrió":ev.resultado==="denegado"?"⛔ "+(ev.motivo||"Denegado"):"❓ Huella sin registro (posición "+ev.slot+")"];
     for(const c of celdas){const td=document.createElement("td");td.textContent=c;tr.append(td);}
     body.append(tr);
