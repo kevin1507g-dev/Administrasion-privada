@@ -699,16 +699,16 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <div class="card residentOnly">
     <h3>Solicitar registro de mis huellas</h3>
     <p id="bioMiCasa" class="muted" role="status">Consultando casa...</p>
-    <p>Puedes solicitar registrar <strong>tus propias huellas</strong> para tu casa. El lector R503Pro deberá capturarlas físicamente; el teléfono no puede escanearlas.</p>
+    <p>Registra <strong>tus propias huellas</strong> para abrir el portón: <strong>1)</strong> solicita el dedo; <strong>2)</strong> párate frente al lector y pulsa <strong>«🖐️ Capturar en el lector»</strong> en tu solicitud; <strong>3)</strong> sigue las indicaciones (pon el dedo, retíralo y ponlo otra vez). El teléfono no escanea huellas: la captura la hace el lector R503 Pro.</p>
     <div class="form">
       <div class="card">
-        <h3>🚶 Acceso peatonal</h3>
-        <p>Índice de la mano izquierda</p>
+        <h3>🖐️ Índice izquierdo</h3>
+        <p>Abre el portón</p>
         <button id="bioSolicitarIndice" class="primary" type="button" disabled onclick="solicitarHuellaResidente('indice_izquierdo')">Solicitar índice izquierdo</button>
       </div>
       <div class="card">
-        <h3>🚗 Portón vehicular</h3>
-        <p>Pulgar de la mano derecha</p>
+        <h3>🖐️ Pulgar derecho</h3>
+        <p>Abre el portón</p>
         <button id="bioSolicitarPulgar" class="primary" type="button" disabled onclick="solicitarHuellaResidente('pulgar_derecho')">Solicitar pulgar derecho</button>
       </div>
     </div>
@@ -716,24 +716,25 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <p id="bioResidenteMensaje" class="muted" role="status" aria-live="polite">Marca la casilla para habilitar las solicitudes.</p>
     <h3>Mis solicitudes de huella</h3>
     <div class="table"><table><thead><tr><th>Dedo / acceso</th><th>Estado</th><th>Fecha</th><th>Acción</th></tr></thead><tbody id="bioMisSolicitudes"><tr><td colspan="4" class="muted">Cargando solicitudes...</td></tr></tbody></table></div>
-    <p class="fileHint">La solicitud no habilita el portón ni registra tu huella todavía. La captura real requiere conectar el lector R503Pro. No se almacenan imágenes ni plantillas biométricas en esta plataforma.</p>
+    <p class="fileHint">Tu huella se guarda solo dentro del lector; la plataforma guarda únicamente su número de posición. Cada apertura se revisa en la plataforma (adeudo, control suspendido, Modo Evento). No se almacenan imágenes ni plantillas biométricas en esta plataforma.</p>
   </div>
   <div class="card adminOnly">
     <h3>Administración del lector y solicitudes</h3>
-    <p id="bioEstado" class="muted" role="status">Pendiente de integrar el lector R503Pro al ESP32. Aún no se pueden capturar huellas desde esta página.</p>
+    <p id="bioEstado" class="muted" role="status">Lector R503 Pro conectado al ESP32 (GPIO16/17). Desde aquí registras y borras huellas a distancia; la persona debe estar frente al lector.</p>
+    <div id="huellaLectorPanel" aria-live="polite"></div>
     <label for="bioResidente">Residente y casa</label>
     <select id="bioResidente" onchange="actualizarSeleccionBiometrica()"></select>
     <p id="bioSeleccion" class="muted" aria-live="polite"></p>
     <div class="form">
       <div class="card">
-        <h3>🚶 Puerta peatonal</h3>
-        <p>Índice de la mano izquierda</p>
-        <button type="button" disabled aria-describedby="bioEstado">Captura pendiente de integración</button>
+        <h3>🖐️ Índice izquierdo</h3>
+        <p>Abre el portón</p>
+        <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_izquierdo')">Registrar índice izquierdo</button>
       </div>
       <div class="card">
-        <h3>🚗 Portón</h3>
-        <p>Pulgar de la mano derecha</p>
-        <button type="button" disabled aria-describedby="bioEstado">Captura pendiente de integración</button>
+        <h3>🖐️ Pulgar derecho</h3>
+        <p>Abre el portón</p>
+        <button type="button" class="primary" onclick="huellaAdminRegistrar('pulgar_derecho')">Registrar pulgar derecho</button>
       </div>
     </div>
     <h3>Solicitudes recibidas</h3>
@@ -745,8 +746,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <div class="card" style="margin-top:10px">
         <p><strong>Paso 1.</strong> El residente entra con su cuenta y abre <strong>Huellas de mi casa</strong>.</p>
         <p><strong>Paso 2.</strong> Solicita el índice izquierdo o el pulgar derecho. La solicitud se vincula automáticamente con su casa.</p>
-        <p><strong>Paso 3.</strong> Cuando el lector R503Pro esté integrado, deberá presentarse para capturar voluntariamente su dedo.</p>
-        <p><strong>Paso 4.</strong> Se requerirá la confirmación real del lector antes de habilitar cualquier acceso. Una solicitud pendiente no es una huella capturada.</p>
+        <p><strong>Paso 3.</strong> Frente al lector, pulsa <strong>«🖐️ Capturar en el lector»</strong>. El anillo se pone azul: pon el dedo, retíralo cuando se ponga morado y ponlo otra vez.</p>
+        <p><strong>Paso 4.</strong> Al terminar, la huella queda <strong>Registrada</strong> y abre el portón (si la casa no tiene adeudo ni control suspendido). Se puede borrar en cualquier momento con <strong>«🗑️ Borrar huella»</strong>.</p>
       </div>
     </details>
   </div>
@@ -3568,7 +3569,7 @@ function actualizarSeleccionBiometrica(){
   if(!isAdminProfileRole(profile?.rol)){mensaje.textContent='';return;}
   const residente=profiles.find(p=>String(p.id)===document.getElementById('bioResidente').value);
   mensaje.textContent=residente
-    ? 'Seleccionado: '+(residente.nombre||'Residente')+' · Casa '+casaNumero(residente.casa_id)+'. Captura pendiente de conexión.'
+    ? 'Seleccionado: '+(residente.nombre||'Residente')+' · Casa '+casaNumero(residente.casa_id)+'. Con la persona frente al lector, pulsa el dedo a registrar.'
     : 'Selecciona un residente aprobado con casa activa para preparar su registro.';
 }
 
@@ -8827,7 +8828,8 @@ async function actualizarVistaActiva(){
 
 </script>
 <script src="./disciplina.js?v=11"></script>
-<script src="./biometrico.js?v=2"></script>
+<script src="./biometrico.js?v=3"></script>
+<script src="./huellas-lector.js?v=1"></script>
 <script src="./solicitudes-unificadas.js?v=3"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>
