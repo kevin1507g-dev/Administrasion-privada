@@ -45,3 +45,12 @@ test("Firmware V7: relevador peatonal en GPIO33, sin secretos",()=>{
  for(const k of ["WIFI_SSID","WIFI_PASSWORD","PUBLISHABLE_KEY","DEVICE_TOKEN","OTA_DEVICE_TOKEN"])
   assert.match(fw,new RegExp(k+' = "CAMBIA_'));
 });
+
+test("Mantenimiento: aviso encima del panel y Camión de basura deshabilitado",()=>{
+ const basura=leer("database/basura_mantenimiento_20261209.sql");
+ assert.match(basura,/and not coalesce\(mantenimiento,false\)/);
+ assert.match(basura,/Camión de basura deshabilitado/);
+ assert.ok(html.indexOf('id="digitalMantenimientoNotice"')<html.indexOf("<h2>📲 Control digital</h2>"));
+ assert.match(html,/#controlDigital\.digitalEnMantenimiento > :not\(\.digitalMantenimientoNotice\)/);
+ assert.match(html,/\['digitalPortonBtn','digitalPeatonalProximamenteBtn','basuraStartBtn','paqueteriaStartBtn'\]/);
+});
