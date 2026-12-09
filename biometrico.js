@@ -33,6 +33,7 @@ async function cargarSolicitudesHuellas(){
  try{
    const {data,error}=await sb.from('solicitudes_huella')
       .select('id,residente_id,casa_id,dedo,estado,created_at,ultimo_uso_at')
+      .is('persona_id',null) // Las personas sin cuenta tienen su propia tabla (huellas-personas.js)
       .order('created_at',{ascending:false}).limit(250);
    if(error)throw error;
    bioSolicitudesActuales=data||[];

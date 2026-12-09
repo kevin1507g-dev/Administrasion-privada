@@ -748,6 +748,22 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
         <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_izquierdo')">Registrar índice izquierdo</button>
       </div>
     </div>
+    <div id="huellaPersonasCard" class="card" style="margin:16px 0">
+      <h3>👥 Personas sin cuenta en la plataforma</h3>
+      <p class="muted">Agrega a personas que no tienen cuenta (familiares, trabajadoras del hogar, etc.) y vincúlalas a la casa que elijas. Sus huellas abren con las mismas reglas de esa casa: si la casa tiene adeudo, control suspendido o el panel está en mantenimiento, no abren.</p>
+      <form id="huellaPersonaForm" class="form" onsubmit="event.preventDefault();huellaPersonaGuardar()">
+        <label for="huellaPersonaCasa">Casa</label>
+        <select id="huellaPersonaCasa" required></select>
+        <label for="huellaPersonaNombre">Nombre completo</label>
+        <input id="huellaPersonaNombre" maxlength="80" required placeholder="Ej. María López">
+        <label for="huellaPersonaNota">Nota (opcional)</label>
+        <input id="huellaPersonaNota" maxlength="120" placeholder="Ej. Familiar, trabajadora del hogar…">
+        <button type="submit" class="primary" id="huellaPersonaGuardarBtn">➕ Agregar persona</button>
+        <button type="button" id="huellaPersonaCancelarBtn" class="hidden" onclick="huellaPersonaEditar(null)">Cancelar edición</button>
+      </form>
+      <p id="huellaPersonaMensaje" class="muted" role="status" aria-live="polite"></p>
+      <div class="table" style="margin-top:12px"><table><thead><tr><th>Persona</th><th>Casa</th><th>🖐️ Índice derecho · Portón</th><th>🖐️ Índice izquierdo · Peatonal</th><th>Acciones</th></tr></thead><tbody id="huellaPersonasTabla"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
+    </div>
     <h3>Solicitudes recibidas</h3>
     <p class="muted">Cada residente solicita sus huellas desde su panel. La captura debe realizarse presencialmente con su consentimiento cuando esté conectado el lector.</p>
     <button type="button" onclick="cargarSolicitudesHuellas()">↻ Actualizar solicitudes</button>
@@ -8930,8 +8946,9 @@ async function actualizarVistaActiva(){
 
 </script>
 <script src="./disciplina.js?v=11"></script>
-<script src="./biometrico.js?v=5"></script>
-<script src="./huellas-lector.js?v=3"></script>
+<script src="./biometrico.js?v=6"></script>
+<script src="./huellas-lector.js?v=4"></script>
+<script src="./huellas-personas.js?v=1"></script>
 <script src="./solicitudes-unificadas.js?v=3"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>

@@ -38,6 +38,7 @@
  }
  async function refrescar(){
   try{await window.cargarSolicitudesHuellas?.();}catch(_){}
+  try{await window.huellaPersonasCargar?.();}catch(_){}
   if(esAdmin())cargarPanel();
  }
 
@@ -89,6 +90,16 @@
   seguir(data.orden,"registrar");
  };
 
+ // Personas sin cuenta en la plataforma (vinculadas a una casa por Administración).
+ window.huellaPersonaRegistrar=async(persona,dedo)=>{
+  if(siguiendo||!esAdmin())return;
+  if(!confirm("¿La persona está frente al lector?\n\nEl anillo se pondrá azul: que ponga el dedo, lo retire y lo ponga otra vez."))return;
+  mostrar("⏳ Preparando el lector…","");
+  const {data,error}=await sb.rpc("huella_persona_registrar",{p_persona:persona,p_dedo:dedo});
+  if(error||!data?.ok){mostrar("❌ No se pudo iniciar",await errorDe(error));return;}
+  seguir(data.orden,"registrar");
+ };
+
  // Panel del lector para Administración / Sistema Admin.
  let cargando=false;
  async function cargarPanel(){
@@ -125,7 +136,7 @@
    const eventos=Array.isArray(data.eventos)?data.eventos:[];
    for(const ev of eventos){
     const tr=document.createElement("tr");
-    const celdas=[new Date(ev.creado_at).toLocaleString("es-MX"),ev.nombre||"—",ev.casa||(ev.rol==="owner"?"Sistema Admin":ev.rol==="admin"?"Administración":"—"),
+    const celdas=[new Date(ev.creado_at).toLocaleString("es-MX"),ev.nombre||"—",(ev.casa&&ev.rol==="persona"?ev.casa+" (sin cuenta)":ev.casa)||(ev.rol==="owner"?"Sistema Admin":ev.rol==="admin"?"Administración":"—"),
      ev.resultado==="abierto"?"✅ Abrió":ev.resultado==="denegado"?"⛔ "+(ev.motivo||"Denegado"):"❓ Huella sin registro (posición "+ev.slot+")"];
     for(const c of celdas){const td=document.createElement("td");td.textContent=c;tr.append(td);}
     body.append(tr);
