@@ -50,7 +50,7 @@
    if(data?.ok){
     if(data.estado==="ok"){
      mostrar(accion==="borrar"?"✅ Huella borrada":"✅ Huella registrada",
-      accion==="borrar"?"Se borró del lector y ya no abre el portón.":"Listo. Esta huella ya abre el portón.");
+      accion==="borrar"?"Se borró del lector y ya no abre.":"Listo. Huella registrada: el índice derecho abre el portón y el izquierdo la puerta peatonal (cuando esté habilitada).");
      detener();refrescar();return;
     }
     if(data.estado==="error"){mostrar("❌ No se pudo "+(accion==="borrar"?"borrar":"registrar"),data.mensaje||"Intenta de nuevo.");detener();refrescar();return;}
@@ -72,7 +72,7 @@
  };
  window.huellaBorrar=async id=>{
   if(siguiendo)return;
-  if(!confirm("¿Borrar esta huella? Dejará de abrir el portón de inmediato."))return;
+  if(!confirm("¿Borrar esta huella? Dejará de abrir de inmediato."))return;
   mostrar("🗑️ Borrando…","");
   const {data,error}=await sb.rpc("huella_borrar",{p_solicitud:id});
   if(error||!data?.ok){mostrar("❌ No se pudo borrar",await errorDe(error));return;}

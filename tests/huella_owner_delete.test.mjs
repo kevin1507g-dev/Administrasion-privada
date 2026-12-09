@@ -22,7 +22,7 @@ async function escenario(rol,estado){
  const user={id:'actor'};
  const fila={innerHTML:''};
  const rows=[{id:'request',residente_id:'resident',casa_id:'house',
-    dedo:'pulgar_derecho',estado,created_at:'2026-11-13T00:00:00.000Z'}];
+    dedo:'indice_derecho',estado,created_at:'2026-11-13T00:00:00.000Z'}];
  const sb={from(tabla){
   assert.equal(tabla,'solicitudes_huella');
   return {
