@@ -174,7 +174,11 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 #controlDigital .digitalTemporaryLockNotice p{font-size:15px;color:#e2e8f0;line-height:1.55}
 #controlDigital .digitalTemporaryLockNotice button{margin:14px auto 0;max-width:340px;width:100%}
 #controlDigital .digitalTemporaryLockNotice.hidden{display:none!important}
-#controlDigital .digitalMantenimientoNotice{margin:0 0 16px;padding:22px 18px;border-radius:18px;text-align:center;
+/* Mantenimiento: el aviso queda encima del Control digital y, para residentes, el panel se ve gris y sin interacción. */
+#controlDigital.digitalEnMantenimiento > :not(.digitalMantenimientoNotice){
+  filter:grayscale(1);opacity:.35;pointer-events:none;user-select:none
+}
+#controlDigital .digitalMantenimientoNotice{position:sticky;top:70px;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.35);margin:0 0 16px;padding:22px 18px;border-radius:18px;text-align:center;
   background:linear-gradient(135deg,#b45309,#92400e);color:#fff7ed}
 #controlDigital .digitalMantenimientoNotice h3{font-size:clamp(21px,4vw,30px);margin:8px 0}
 #controlDigital .digitalMantenimientoNotice p{font-size:15px;line-height:1.55;margin:0}
@@ -761,17 +765,17 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 </section>
 
 <section id="controlDigital" class="controlAccessOnly">
+  <div id="digitalMantenimientoNotice" class="digitalMantenimientoNotice hidden" role="alert" aria-live="polite">
+    <span aria-hidden="true" style="font-size:40px">🛠️</span>
+    <h3>Control digital en mantenimiento</h3>
+    <p id="digitalMantenimientoTexto">Administración está dando mantenimiento al equipo de acceso. Los botones volverán a funcionar al terminar.</p>
+  </div>
   <h2>📲 Control digital</h2>
   <div id="digitalTemporaryLockNotice" class="digitalTemporaryLockNotice hidden" role="alert" aria-live="polite">
     <span aria-hidden="true" style="font-size:40px">🔒</span>
     <h3>Bloqueo temporal</h3>
     <p>Los controles de acceso de tu casa están suspendidos temporalmente. Contacta directamente a Sistema Admin para solicitar la revisión de tu acceso. Si lo necesitas, puedes elegir Administración en el chat.</p>
     <button class="primary" type="button" onclick="contactarPorBloqueoTemporal()">💬 Contactar directamente a Sistema Admin</button>
-  </div>
-  <div id="digitalMantenimientoNotice" class="digitalMantenimientoNotice hidden" role="alert" aria-live="polite">
-    <span aria-hidden="true" style="font-size:40px">🛠️</span>
-    <h3>Control digital en mantenimiento</h3>
-    <p id="digitalMantenimientoTexto">Administración está dando mantenimiento al equipo de acceso. Los botones volverán a funcionar al terminar.</p>
   </div>
   <div class="card">
     <h3>Accesos de la privada</h3>
@@ -8559,6 +8563,17 @@ function actualizarControlDigitalExtras(data){
   }
   const aviso=document.getElementById('digitalMantenimientoNotice');
   if(aviso)aviso.classList.toggle('hidden',!mant);
+  // Residentes: todo el panel (portón, peatonal, basura y paquetería) queda gris y deshabilitado.
+  const seccion=document.getElementById('controlDigital');
+  const bloquear=mant && profile?.rol==='residente' && !digitalTemporaryLockActive;
+  if(seccion && aviso && seccion.classList.contains('digitalEnMantenimiento')!==bloquear){
+    seccion.classList.toggle('digitalEnMantenimiento',bloquear);
+    // Si hay bloqueo temporal, ese aviso controla la interacción del panel.
+    if(!digitalTemporaryLockActive)for(const hijo of seccion.children)if(hijo!==aviso)hijo.inert=bloquear;
+  }
+  if(bloquear)for(const id of ['digitalPortonBtn','digitalPeatonalProximamenteBtn','basuraStartBtn','paqueteriaStartBtn']){
+    const b=document.getElementById(id);if(b)b.disabled=true;
+  }
   const texto=document.getElementById('digitalMantenimientoTexto');
   if(texto)texto.textContent=isAdminProfileRole(profile?.rol)
     ?'Mantenimiento activo'+(data?.mantenimiento_motivo?': '+data.mantenimiento_motivo:'')+'. Los residentes no pueden abrir; tú sí puedes probar el equipo.'
