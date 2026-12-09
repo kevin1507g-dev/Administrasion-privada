@@ -66,7 +66,7 @@ test("La base de datos exige casa habilitada, teléfono verificado y límites",(
 
 test("La interfaz del QR agrega el botón y consulta el estado sin números",()=>{
  new Function(client);new Function(owner);
- assert.match(html,/interfon-llamada-portero\.js\?v=4/);
+ assert.match(html,/interfon-llamada-portero\.js\?v=5/);
  assert.match(client,/accion:"iniciar"/);
  assert.match(client,/accion:"estado"/);
  assert.match(client,/simulacion"\)==="voz"/);
@@ -122,4 +122,21 @@ test("Casa sin teléfono verificado: la llamada se transfiere a Sistema Admin",(
  assert.match(sqlAdmin,/grant execute on function public\.interfon_portero_llamada_iniciar\(text,text,text\) to service_role/);
  assert.match(fn,/para_admin:data\.para_admin===true/);
  assert.match(client,/Llamando a Administración/);
+});
+
+test("Solo queda el botón de llamada, el formulario se vacía y se avisa la salida",()=>{
+ const sqlSalida=readFileSync(new URL("../database/interfon_portero_llamada_salida_20261207.sql",import.meta.url),"utf8");
+ assert.match(client,/"porteroEnviar","porteroCodigoGrupo","porteroPedirConfirmacion"/);
+ assert.match(client,/form\.onsubmit=/);
+ assert.match(client,/vaciarFormulario\(\);/);
+ assert.match(client,/ACCESO AUTORIZADO/);
+ assert.match(client,/ACCESO NEGADO/);
+ assert.match(client,/accion:"salida"/);
+ assert.doesNotMatch(client+fn,/Usa «Verificar y continuar»/);
+ assert.match(fn,/interfon_portero_llamada_salida/);
+ assert.match(sqlSalida,/v\.estado<>'abierto'/);
+ assert.match(sqlSalida,/interval '15 minutes'/);
+ assert.match(sqlSalida,/insert into public\.notificaciones_push/);
+ assert.match(sqlSalida,/p\.rol='residente' and p\.casa_id=v\.casa_id\) or \(v\.para_admin and p\.rol='owner'\)/);
+ assert.match(sqlSalida,/grant execute on function public\.interfon_portero_llamada_salida\(uuid\) to service_role/);
 });

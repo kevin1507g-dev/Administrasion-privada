@@ -1,6 +1,6 @@
-/* Prerregistro de huellas por cuenta. La captura real requiere R503Pro y no se simula. */
+/* Huellas por cuenta. La captura la hace el lector R503 Pro (ESP32) por orden remota: ver huellas-lector.js. */
 let bioSolicitudesEnCarga=false, bioSolicitudGuardando=false, bioSolicitudesActuales=[];
-const bioNombresDedo={indice_izquierdo:'Índice izquierdo · Peatonal',pulgar_derecho:'Pulgar derecho · Portón'};
+const bioNombresDedo={indice_izquierdo:'Índice izquierdo',pulgar_derecho:'Pulgar derecho'};
 function actualizarBotonesHuella(){
  const residente=profile?.rol==='residente';
  const casa=profile?.casa_id?casaPorId(profile.casa_id):null;
@@ -21,9 +21,9 @@ function actualizarBotonesHuella(){
  }
 }
 function bioNombreEstado(estado){
- return estado==='pendiente_captura'?'Pendiente de lector físico':
-        estado==='registrada'?'Registrada en el lector':
-        estado==='cancelada'?'Cancelada':estado==='error'?'Error de captura':estado;
+ return estado==='pendiente_captura'?'Pendiente: captúrala en el lector':
+        estado==='registrada'?'✅ Registrada (abre el portón)':
+        estado==='cancelada'?'Cancelada / borrada':estado==='error'?'Error en la captura: intenta de nuevo':estado;
 }
 async function cargarSolicitudesHuellas(){
  if(bioSolicitudesEnCarga || !profile || !user || !['owner','admin','residente'].includes(profile.rol))return;
@@ -31,7 +31,7 @@ async function cargarSolicitudesHuellas(){
  actualizarBotonesHuella();
  try{
    const {data,error}=await sb.from('solicitudes_huella')
-      .select('id,residente_id,casa_id,dedo,estado,created_at')
+      .select('id,residente_id,casa_id,dedo,estado,created_at,ultimo_uso_at')
       .order('created_at',{ascending:false}).limit(250);
    if(error)throw error;
    bioSolicitudesActuales=data||[];
@@ -42,8 +42,7 @@ async function cargarSolicitudesHuellas(){
        <td>${esc(bioNombresDedo[x.dedo]||x.dedo)}</td>
        <td>${esc(bioNombreEstado(x.estado))}</td>
        <td>${esc(new Date(x.created_at).toLocaleString('es-MX'))}</td>
-       <td>${x.estado==='pendiente_captura'
-          ?`<button type="button" onclick="cancelarSolicitudHuella('${x.id}')">Cancelar solicitud</button>`:'—'}</td>
+       <td>${bioAccionesHuella(x,true)}</td>
      </tr>`).join('')||'<tr><td colspan="4" class="muted">Aún no has solicitado huellas.</td></tr>';
    }
    const adminBody=document.getElementById('bioAdminSolicitudes');
@@ -54,11 +53,12 @@ async function cargarSolicitudesHuellas(){
          profile.estado_registro==='aprobado' && x.estado==='pendiente_captura';
        return `<tr>
          <td>${esc(residente?.nombre||'Residente')}
+           <div style="margin-top:9px">${bioAccionesHuella(x,false)}</div>
            ${puedeEliminar?`<div style="margin-top:9px">
              <button type="button" class="danger mini" onclick="eliminarSolicitudHuellaSistemaAdmin('${x.id}')">🗑️ Eliminar solicitud</button>
            </div>`:''}
          </td>
-         <td>${esc(casaNumero(x.casa_id))}</td>
+         <td>${esc(x.casa_id?casaNumero(x.casa_id):(residente?.rol==='owner'?'Sistema Admin':residente?.rol==='admin'?'Administración':'—'))}</td>
          <td>${esc(bioNombresDedo[x.dedo]||x.dedo)}</td>
          <td>${esc(bioNombreEstado(x.estado))}</td>
          <td>${esc(new Date(x.created_at).toLocaleString('es-MX'))}</td>
@@ -73,6 +73,20 @@ async function cargarSolicitudesHuellas(){
    if(adminBody && isAdminProfileRole(profile.rol))adminBody.innerHTML='<tr><td colspan="5" class="muted">'+esc(msg)+'</td></tr>';
    bioSolicitudesActuales=[];
  }finally{bioSolicitudesEnCarga=false;actualizarBotonesHuella();window.solicitudesUnificadasActualizar?.();}
+}
+// Botones por huella: capturar en el lector (pendiente o con error), borrar (registrada) y cancelar la solicitud.
+function bioAccionesHuella(x,propia){
+ const id=String(x.id).replace(/[^0-9a-f-]/gi,'');
+ const botones=[];
+ if(['pendiente_captura','error'].includes(x.estado))
+  botones.push(`<button type="button" class="primary mini" onclick="huellaCapturar('${id}')">🖐️ Capturar en el lector</button>`);
+ if(x.estado==='registrada'){
+  botones.push(`<button type="button" class="danger mini" onclick="huellaBorrar('${id}')">🗑️ Borrar huella</button>`);
+  if(x.ultimo_uso_at)botones.push(`<div class="muted" style="font-size:12px">Último uso: ${esc(new Date(x.ultimo_uso_at).toLocaleString('es-MX'))}</div>`);
+ }
+ if(propia&&x.estado==='pendiente_captura')
+  botones.push(`<button type="button" class="mini" onclick="cancelarSolicitudHuella('${id}')">Cancelar solicitud</button>`);
+ return botones.join(' ')||'—';
 }
 async function solicitarHuellaResidente(dedo){
  if(profile?.rol!=='residente'||!user?.id||bioSolicitudGuardando||bioSolicitudesEnCarga)return;
