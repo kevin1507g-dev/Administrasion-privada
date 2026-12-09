@@ -174,6 +174,13 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 #controlDigital .digitalTemporaryLockNotice p{font-size:15px;color:#e2e8f0;line-height:1.55}
 #controlDigital .digitalTemporaryLockNotice button{margin:14px auto 0;max-width:340px;width:100%}
 #controlDigital .digitalTemporaryLockNotice.hidden{display:none!important}
+#controlDigital .digitalMantenimientoNotice{margin:0 0 16px;padding:22px 18px;border-radius:18px;text-align:center;
+  background:linear-gradient(135deg,#b45309,#92400e);color:#fff7ed}
+#controlDigital .digitalMantenimientoNotice h3{font-size:clamp(21px,4vw,30px);margin:8px 0}
+#controlDigital .digitalMantenimientoNotice p{font-size:15px;line-height:1.55;margin:0}
+#controlDigital .digitalMantenimientoNotice.hidden{display:none!important}
+#controlDigital .digitalMantenimientoAdmin{margin:14px 0;padding:12px;border:1px dashed #d97706;border-radius:12px}
+#digitalPeatonalToggleBtn.hidden{display:none!important}
 /* Orden visual para todos los roles: Portón | Peatonal (próximamente) / Camión de basura | Paquetería. */
 .digitalAccessButtons #digitalPortonBtn{grid-column:1;grid-row:1}
 .digitalAccessButtons #digitalPeatonalProximamenteBtn{grid-column:2;grid-row:1}
@@ -699,17 +706,17 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <div class="card residentOnly">
     <h3>Solicitar registro de mis huellas</h3>
     <p id="bioMiCasa" class="muted" role="status">Consultando casa...</p>
-    <p>Registra <strong>tus propias huellas</strong> para abrir el portón: <strong>1)</strong> solicita el dedo; <strong>2)</strong> párate frente al lector y pulsa <strong>«🖐️ Capturar en el lector»</strong> en tu solicitud; <strong>3)</strong> sigue las indicaciones (pon el dedo, retíralo y ponlo otra vez). El teléfono no escanea huellas: la captura la hace el lector R503 Pro.</p>
+    <p>Registra <strong>tus propias huellas</strong>: el <strong>índice derecho abre el portón</strong> y el <strong>índice izquierdo la puerta peatonal</strong> (próximamente). <strong>1)</strong> solicita el dedo; <strong>2)</strong> párate frente al lector y pulsa <strong>«🖐️ Capturar en el lector»</strong> en tu solicitud; <strong>3)</strong> sigue las indicaciones (pon el dedo, retíralo y ponlo otra vez). El teléfono no escanea huellas: la captura la hace el lector R503 Pro.</p>
     <div class="form">
       <div class="card">
-        <h3>🖐️ Índice izquierdo</h3>
-        <p>Abre el portón</p>
-        <button id="bioSolicitarIndice" class="primary" type="button" disabled onclick="solicitarHuellaResidente('indice_izquierdo')">Solicitar índice izquierdo</button>
+        <h3>🖐️ Índice derecho</h3>
+        <p>🚗 Abre el portón</p>
+        <button id="bioSolicitarDerecho" class="primary" type="button" disabled onclick="solicitarHuellaResidente('indice_derecho')">Solicitar índice derecho</button>
       </div>
       <div class="card">
-        <h3>🖐️ Pulgar derecho</h3>
-        <p>Abre el portón</p>
-        <button id="bioSolicitarPulgar" class="primary" type="button" disabled onclick="solicitarHuellaResidente('pulgar_derecho')">Solicitar pulgar derecho</button>
+        <h3>🖐️ Índice izquierdo</h3>
+        <p>🚶 Abre la puerta peatonal <small class="muted">(próximamente)</small></p>
+        <button id="bioSolicitarIndice" class="primary" type="button" disabled onclick="solicitarHuellaResidente('indice_izquierdo')">Solicitar índice izquierdo</button>
       </div>
     </div>
     <label style="display:block;margin:14px 0"><input type="checkbox" id="bioConsentimiento" onchange="actualizarBotonesHuella()"> Solicito voluntariamente registrar mis propias huellas y entiendo que deben capturarse con el lector físico.</label>
@@ -727,14 +734,14 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <p id="bioSeleccion" class="muted" aria-live="polite"></p>
     <div class="form">
       <div class="card">
-        <h3>🖐️ Índice izquierdo</h3>
-        <p>Abre el portón</p>
-        <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_izquierdo')">Registrar índice izquierdo</button>
+        <h3>🖐️ Índice derecho</h3>
+        <p>🚗 Abre el portón</p>
+        <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_derecho')">Registrar índice derecho</button>
       </div>
       <div class="card">
-        <h3>🖐️ Pulgar derecho</h3>
-        <p>Abre el portón</p>
-        <button type="button" class="primary" onclick="huellaAdminRegistrar('pulgar_derecho')">Registrar pulgar derecho</button>
+        <h3>🖐️ Índice izquierdo</h3>
+        <p>🚶 Abre la puerta peatonal <small class="muted">(próximamente)</small></p>
+        <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_izquierdo')">Registrar índice izquierdo</button>
       </div>
     </div>
     <h3>Solicitudes recibidas</h3>
@@ -745,7 +752,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <summary style="font-weight:700;cursor:pointer">📱 Instrucciones para registrar huellas desde el teléfono</summary>
       <div class="card" style="margin-top:10px">
         <p><strong>Paso 1.</strong> El residente entra con su cuenta y abre <strong>Huellas de mi casa</strong>.</p>
-        <p><strong>Paso 2.</strong> Solicita el índice izquierdo o el pulgar derecho. La solicitud se vincula automáticamente con su casa.</p>
+        <p><strong>Paso 2.</strong> Solicita el índice derecho (portón) o el índice izquierdo (puerta peatonal, próximamente). La solicitud se vincula automáticamente con su casa.</p>
         <p><strong>Paso 3.</strong> Frente al lector, pulsa <strong>«🖐️ Capturar en el lector»</strong>. El anillo se pone azul: pon el dedo, retíralo cuando se ponga morado y ponlo otra vez.</p>
         <p><strong>Paso 4.</strong> Al terminar, la huella queda <strong>Registrada</strong> y abre el portón (si la casa no tiene adeudo ni control suspendido). Se puede borrar en cualquier momento con <strong>«🗑️ Borrar huella»</strong>.</p>
       </div>
@@ -761,6 +768,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <p>Los controles de acceso de tu casa están suspendidos temporalmente. Contacta directamente a Sistema Admin para solicitar la revisión de tu acceso. Si lo necesitas, puedes elegir Administración en el chat.</p>
     <button class="primary" type="button" onclick="contactarPorBloqueoTemporal()">💬 Contactar directamente a Sistema Admin</button>
   </div>
+  <div id="digitalMantenimientoNotice" class="digitalMantenimientoNotice hidden" role="alert" aria-live="polite">
+    <span aria-hidden="true" style="font-size:40px">🛠️</span>
+    <h3>Control digital en mantenimiento</h3>
+    <p id="digitalMantenimientoTexto">Administración está dando mantenimiento al equipo de acceso. Los botones volverán a funcionar al terminar.</p>
+  </div>
   <div class="card">
     <h3>Accesos de la privada</h3>
     <p class="muted" id="digitalControlStatus" role="status">Pendiente de conexión. Los botones estarán disponibles cuando la administración conecte el equipo de apertura.</p>
@@ -768,8 +780,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <button id="digitalPortonBtn" onclick="requestDigitalAccess('porton')" class="digitalAccessButton" type="button" disabled aria-describedby="digitalControlStatus">
         <span aria-hidden="true">🚗</span><span>Portón</span>
       </button>
-      <button id="digitalPeatonalProximamenteBtn" class="digitalAccessButton" type="button" disabled aria-label="Puerta peatonal. Próximamente. Función no disponible." title="Próximamente: función todavía no disponible">
-        <span aria-hidden="true">🚶</span><span>Puerta peatonal</span><small style="font-size:14px">Próximamente</small>
+      <button id="digitalPeatonalProximamenteBtn" onclick="requestDigitalAccess('peatonal')" class="digitalAccessButton" type="button" disabled aria-label="Puerta peatonal. Próximamente. Función no disponible." title="Próximamente: función todavía no disponible">
+        <span aria-hidden="true">🚶</span><span>Puerta peatonal</span><small id="digitalPeatonalEtiqueta" style="font-size:14px">Próximamente</small>
       </button>
       <button id="basuraStartBtn" type="button" class="digitalAccessButton" onclick="basuraAlternar('tap')" disabled aria-describedby="basuraStatus" aria-label="Camión de basura. Pulsar para activar durante 20 minutos.">
         <span aria-hidden="true">🚛</span><span>Camión de basura</span><small id="basuraContador" aria-live="off">20:00</small><small class="digitalHoldHint" aria-hidden="true">Mantén 1.5 s para cancelar</small>
@@ -811,7 +823,13 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <div class="adminOnly card">
     <h3>Equipo de acceso</h3>
     <p id="digitalAdminStatus" class="muted">Pendiente de conexión.</p>
-    <p>El relevador del portón (GPIO 26) funciona por pulsos. El relevador Evento (GPIO 25) se gestiona desde Reservaciones y no está disponible como botón de apertura.</p>
+    <p>El relevador del portón (GPIO 26) y el de la puerta peatonal (GPIO 33, firmware V7) funcionan por pulsos. El relevador Evento (GPIO 25) se gestiona desde Reservaciones y no está disponible como botón de apertura.</p>
+    <div class="digitalMantenimientoAdmin">
+      <p id="digitalMantenimientoAdminEstado" class="muted" role="status" aria-live="polite">Mantenimiento: consultando…</p>
+      <button id="digitalMantenimientoBtn" type="button" disabled onclick="configurarControlDigital('mantenimiento')">🛠️ Poner en mantenimiento</button>
+      <button id="digitalPeatonalToggleBtn" class="ownerOnly hidden" type="button" disabled onclick="configurarControlDigital('peatonal')">🚶 Habilitar puerta peatonal</button>
+      <p class="muted" style="font-size:13px">En mantenimiento, residentes, huellas de residentes, Paquetería, Camión de basura y códigos de visita quedan bloqueados; Administración y Sistema Admin pueden seguir probando. La puerta peatonal se mantiene como «Próximamente» hasta que Sistema Admin la habilite (requiere el relevador del firmware V7).</p>
+    </div>
     <button id="digitalPairBtn" type="button" onclick="pairDigitalESP32()">Vincular ESP32</button>
     <button id="digitalPauseBtn" type="button" disabled onclick="configureDigitalAccess('pause')">Pausar control digital</button>
     <button id="digitalResidentsBtn" type="button" disabled onclick="configureDigitalAccess('residents')">Habilitar para residentes</button>
@@ -8524,9 +8542,71 @@ function contactarPorBloqueoTemporal(){
 
 
 function digitalButtonsDisabled(value){
-  for(const id of ['digitalPeatonalBtn','digitalPortonBtn']){
-    const el=document.getElementById(id);if(el)el.disabled=value;
+  const porton=document.getElementById('digitalPortonBtn');
+  if(porton)porton.disabled=value;
+  // La puerta peatonal sigue como «Próximamente» hasta que Sistema Admin la habilite.
+  const peatonal=document.getElementById('digitalPeatonalProximamenteBtn');
+  if(peatonal)peatonal.disabled=value || digitalLastStatus?.peatonal_habilitado!==true;
+}
+function actualizarControlDigitalExtras(data){
+  const peatonalOn=data?.peatonal_habilitado===true, mant=data?.mantenimiento===true;
+  const peatonal=document.getElementById('digitalPeatonalProximamenteBtn');
+  const etiqueta=document.getElementById('digitalPeatonalEtiqueta');
+  if(etiqueta)etiqueta.textContent=peatonalOn?'Abrir':'Próximamente';
+  if(peatonal){
+    peatonal.setAttribute('aria-label',peatonalOn?'Puerta peatonal. Enviar pulso de apertura.':'Puerta peatonal. Próximamente. Función no disponible.');
+    peatonal.title=peatonalOn?'Abrir la puerta peatonal':'Próximamente: función todavía no disponible';
   }
+  const aviso=document.getElementById('digitalMantenimientoNotice');
+  if(aviso)aviso.classList.toggle('hidden',!mant);
+  const texto=document.getElementById('digitalMantenimientoTexto');
+  if(texto)texto.textContent=isAdminProfileRole(profile?.rol)
+    ?'Mantenimiento activo'+(data?.mantenimiento_motivo?': '+data.mantenimiento_motivo:'')+'. Los residentes no pueden abrir; tú sí puedes probar el equipo.'
+    :'Administración está dando mantenimiento al equipo de acceso'+(data?.mantenimiento_motivo?' ('+data.mantenimiento_motivo+')':'')+'. Los botones volverán a funcionar al terminar.';
+  const btn=document.getElementById('digitalMantenimientoBtn');
+  if(btn){btn.disabled=!data||digitalBusy;btn.textContent=mant?'✅ Terminar mantenimiento':'🛠️ Poner en mantenimiento';}
+  const estado=document.getElementById('digitalMantenimientoAdminEstado');
+  if(estado)estado.textContent=mant
+    ?'🛠️ Mantenimiento ACTIVO desde '+(data.mantenimiento_desde?new Date(data.mantenimiento_desde).toLocaleString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'hace un momento')+(data.mantenimiento_motivo?' · '+data.mantenimiento_motivo:'')
+    :'Mantenimiento: inactivo. Puerta peatonal: '+(peatonalOn?'habilitada':'próximamente')+'.';
+  const toggle=document.getElementById('digitalPeatonalToggleBtn');
+  if(toggle){
+    toggle.classList.toggle('hidden',profile?.rol!=='owner');
+    toggle.disabled=!data||digitalBusy;
+    toggle.textContent=peatonalOn?'🚶 Regresar peatonal a «Próximamente»':'🚶 Habilitar puerta peatonal';
+  }
+}
+async function configurarControlDigital(tipo){
+  if(!isAdminProfileRole(profile?.rol) || digitalBusy || !digitalLastStatus)return;
+  if(tipo==='peatonal' && profile?.rol!=='owner')return alert('Solo Sistema Admin puede habilitar la puerta peatonal.');
+  let accion, motivo=null;
+  if(tipo==='mantenimiento'){
+    if(digitalLastStatus.mantenimiento){
+      if(!confirm('¿Terminar el mantenimiento? Los residentes autorizados podrán volver a abrir.'))return;
+      accion='mantenimiento_off';
+    }else{
+      motivo=prompt('Poner el Control digital en mantenimiento. Los residentes no podrán abrir hasta que lo termines.\n\nMotivo (opcional, lo verán los residentes):','');
+      if(motivo===null)return;
+      accion='mantenimiento_on';
+    }
+  }else{
+    if(digitalLastStatus.peatonal_habilitado){
+      if(!confirm('¿Regresar la puerta peatonal a «Próximamente»? Se desactivan el botón y la huella del índice izquierdo.'))return;
+      accion='peatonal_off';
+    }else{
+      if(!confirm('¿Ya instalaste el relevador peatonal (GPIO 33) y cargaste el firmware V7 en el ESP32? Al habilitarla funcionarán el botón «Puerta peatonal» y la huella del índice izquierdo.'))return;
+      accion='peatonal_on';
+    }
+  }
+  digitalBusy=true;digitalButtonsDisabled(true);
+  const msg=document.getElementById('digitalCommandStatus');
+  try{
+    const {error}=await sb.rpc('control_digital_configurar',{p_accion:accion,p_motivo:motivo});
+    if(error)throw error;
+    msg.textContent={mantenimiento_on:'🛠️ Control digital en mantenimiento.',mantenimiento_off:'✅ Mantenimiento terminado.',
+      peatonal_on:'🚶 Puerta peatonal habilitada.',peatonal_off:'Puerta peatonal regresó a «Próximamente».'}[accion];
+  }catch(e){msg.textContent=e.message||'No se pudo actualizar.';}
+  finally{digitalBusy=false;await refreshDigitalAccess();}
 }
 
 async function refreshDigitalAccess(){
@@ -8541,6 +8621,7 @@ async function refreshDigitalAccess(){
     actualizarBloqueoTemporalPanel(data.temporary_locked===true);
     document.getElementById('digitalControlStatus').textContent=data.reason;
     digitalButtonsDisabled(digitalBusy || !data.allowed);
+    actualizarControlDigitalExtras(data);
     document.getElementById('digitalPairBtn').textContent=data.registered?'Volver a vincular ESP32':'Vincular ESP32';
     const pause=document.getElementById('digitalPauseBtn');
     pause.disabled=!data.registered;
@@ -8596,8 +8677,8 @@ async function configureDigitalAccess(kind){
 }
 
 async function requestDigitalAccess(target){
-  // Los residentes únicamente pueden usar el portón desde esta interfaz.
-  if(profile?.rol==='residente' && target==='peatonal')return;
+  // La puerta peatonal solo funciona cuando Sistema Admin la habilita (relevador V7).
+  if(target==='peatonal' && digitalLastStatus?.peatonal_habilitado!==true)return;
   if(digitalBusy || digitalTemporaryLockActive || !digitalLastStatus?.allowed)return;
   digitalBusy=true;digitalButtonsDisabled(true);
   const msg=document.getElementById('digitalCommandStatus');
@@ -8834,8 +8915,8 @@ async function actualizarVistaActiva(){
 
 </script>
 <script src="./disciplina.js?v=11"></script>
-<script src="./biometrico.js?v=4"></script>
-<script src="./huellas-lector.js?v=2"></script>
+<script src="./biometrico.js?v=5"></script>
+<script src="./huellas-lector.js?v=3"></script>
 <script src="./solicitudes-unificadas.js?v=3"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>

@@ -1,6 +1,7 @@
 /* Huellas por cuenta. La captura la hace el lector R503 Pro (ESP32) por orden remota: ver huellas-lector.js. */
 let bioSolicitudesEnCarga=false, bioSolicitudGuardando=false, bioSolicitudesActuales=[];
-const bioNombresDedo={indice_izquierdo:'Índice izquierdo',pulgar_derecho:'Pulgar derecho'};
+// Índice derecho → portón; índice izquierdo → puerta peatonal (próximamente hasta que Sistema Admin la habilite).
+const bioNombresDedo={indice_derecho:'Índice derecho · Portón',indice_izquierdo:'Índice izquierdo · Puerta peatonal'};
 function actualizarBotonesHuella(){
  const residente=profile?.rol==='residente';
  const casa=profile?.casa_id?casaPorId(profile.casa_id):null;
@@ -11,18 +12,18 @@ function actualizarBotonesHuella(){
  if(info && residente)info.textContent=autorizada
     ?'Casa '+casaNumero(profile.casa_id)+' · '+(profile.nombre||'Residente')
     :'Tu cuenta debe estar aprobada y vinculada a una casa activa.';
- for(const [dedo,id] of [['indice_izquierdo','bioSolicitarIndice'],['pulgar_derecho','bioSolicitarPulgar']]){
+ for(const [dedo,id] of [['indice_derecho','bioSolicitarDerecho'],['indice_izquierdo','bioSolicitarIndice']]){
    const btn=document.getElementById(id);
    if(!btn)continue;
    const existente=bioSolicitudesActuales.some(x=>x.residente_id===user?.id && x.dedo===dedo
      && ['pendiente_captura','registrada'].includes(x.estado));
    btn.disabled=!autorizada||!consentimiento||bioSolicitudGuardando||bioSolicitudesEnCarga||existente;
-   btn.textContent=existente?'Solicitud existente':('Solicitar '+(dedo==='indice_izquierdo'?'índice izquierdo':'pulgar derecho'));
+   btn.textContent=existente?'Solicitud existente':('Solicitar '+(dedo==='indice_izquierdo'?'índice izquierdo':'índice derecho'));
  }
 }
 function bioNombreEstado(estado){
  return estado==='pendiente_captura'?'Pendiente: captúrala en el lector':
-        estado==='registrada'?'✅ Registrada (abre el portón)':
+        estado==='registrada'?'✅ Registrada':
         estado==='cancelada'?'Cancelada / borrada':estado==='error'?'Error en la captura: intenta de nuevo':estado;
 }
 async function cargarSolicitudesHuellas(){
