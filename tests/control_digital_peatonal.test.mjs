@@ -39,9 +39,10 @@ test("Mantenimiento bloquea a residentes y deja operar a Administración",()=>{
 test("Firmware V7: relevador peatonal en GPIO33, sin secretos",()=>{
  assert.match(fw,/const int PEATONAL = 33;/);
  assert.match(fw,/FIRMWARE_VERSION_CODE = 7;/);
- assert.match(fw,/gpio_set_level\(GPIO_NUM_33, 1\)/);
+ assert.match(fw,/gpio_set_level\(GPIO_NUM_33, PEATONAL_OFF\)/);
+ assert.match(fw,/const bool PEATONAL_ACTIVO_EN_ALTO = false;/);
  assert.match(fw,/strcmp\(target,"peatonal"\)==0\) pin=PEATONAL/);
- assert.ok(fw.indexOf("digitalWrite(PEATONAL,HIGH);")<fw.indexOf("pinMode(PEATONAL,OUTPUT);"));
+ assert.ok(fw.indexOf("digitalWrite(PEATONAL,PEATONAL_OFF);")<fw.indexOf("pinMode(PEATONAL,OUTPUT);"));
  for(const k of ["WIFI_SSID","WIFI_PASSWORD","PUBLISHABLE_KEY","DEVICE_TOKEN","OTA_DEVICE_TOKEN"])
   assert.match(fw,new RegExp(k+' = "CAMBIA_'));
 });

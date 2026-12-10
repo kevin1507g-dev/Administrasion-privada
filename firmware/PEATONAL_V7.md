@@ -10,7 +10,11 @@ V7 = V6 (lector de huellas R503 Pro) + un relevador más para la **puerta peaton
 | VCC | 5V (VIN) o 3.3V según el módulo (igual que el del portón) |
 | GND | GND |
 
-* Activo en **LOW**, igual que los relevadores de GPIO25 (Evento) y GPIO26 (Portón).
+* Por defecto se activa en **LOW**, igual que los relevadores de GPIO25 (Evento) y GPIO26 (Portón).
+* **Si al encender el ESP32 el relevador se queda prendido (LED rojo y verde)**, tu módulo se activa en HIGH:
+  cambia `PEATONAL_ACTIVO_EN_ALTO = true;` al inicio del programa y vuelve a cargarlo.
+  Prueba rápida: con IN desconectado del ESP32, toca IN a **GND** (¿clic?) y luego a **3.3V** (¿clic?).
+  El que haga clic es el nivel que lo activa. (LED rojo = alimentación, siempre prendido; LED verde = relevador activado.)
 * Cada apertura es un **pulso de 1 segundo**; el mismo temporizador apaga portón y peatonal.
 * Contactos **COM / NO** del relevador → botón o cerradura eléctrica de la puerta peatonal.
 * Haz las pruebas con los tornillos de carga **desconectados** hasta comprobar el pulso.
