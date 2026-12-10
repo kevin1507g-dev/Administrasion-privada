@@ -188,11 +188,14 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 /* Orden visual para todos los roles: Portón | Peatonal (próximamente) / Camión de basura | Paquetería. */
 .digitalAccessButtons #digitalPortonBtn{grid-column:1;grid-row:1}
 .digitalAccessButtons #digitalPeatonalProximamenteBtn{grid-column:2;grid-row:1}
+.digitalAccessButtons #digitalPortonOpciones{grid-column:1;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+.digitalAccessButtons #digitalPortonOpciones .digitalAccessButton{min-width:0;padding-left:4px;padding-right:4px;border-color:#f59e0b}
 .digitalAccessButtons #basuraStartBtn{grid-column:1;grid-row:2}
 .digitalAccessButtons #paqueteriaStartBtn{grid-column:2;grid-row:2}
 @media(max-width:360px){
   .digitalAccessButtons{grid-template-columns:1fr}
   .digitalAccessButtons #digitalPortonBtn,
+  .digitalAccessButtons #digitalPortonOpciones,
   .digitalAccessButtons #digitalPeatonalProximamenteBtn,
   .digitalAccessButtons #basuraStartBtn,
   .digitalAccessButtons #paqueteriaStartBtn{grid-column:1;grid-row:auto}
@@ -797,9 +800,18 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <h3>Accesos de la privada</h3>
     <p class="muted" id="digitalControlStatus" role="status">Pendiente de conexión. Los botones estarán disponibles cuando la administración conecte el equipo de apertura.</p>
     <div class="digitalAccessButtons">
-      <button id="digitalPortonBtn" onclick="requestDigitalAccess('porton')" class="digitalAccessButton" type="button" disabled aria-describedby="digitalControlStatus">
+      <button id="digitalPortonBtn" onclick="digitalPortonTocar()" class="digitalAccessButton" type="button" disabled aria-describedby="digitalControlStatus">
         <span aria-hidden="true">🚗</span><span>Portón</span>
       </button>
+      <!-- Solo Administración / Sistema Admin: al tocar «Portón» el botón se divide en 1 hoja | 2 hojas. -->
+      <div id="digitalPortonOpciones" class="digitalPortonOpciones hidden" role="group" aria-label="¿Cuántas hojas abrir?">
+        <button id="digitalPorton1Btn" type="button" class="digitalAccessButton" onclick="digitalPortonElegir('porton')" aria-label="Abrir una hoja del portón">
+          <span aria-hidden="true">🚗</span><span>1 hoja</span>
+        </button>
+        <button id="digitalPorton2Btn" type="button" class="digitalAccessButton" onclick="digitalPortonElegir('porton_2hojas')" aria-label="Abrir las dos hojas del portón">
+          <span aria-hidden="true">🚛</span><span>2 hojas</span>
+        </button>
+      </div>
       <button id="digitalPeatonalProximamenteBtn" onclick="requestDigitalAccess('peatonal')" class="digitalAccessButton" type="button" disabled aria-label="Puerta peatonal. Próximamente. Función no disponible." title="Próximamente: función todavía no disponible">
         <span aria-hidden="true">🚶</span><span>Puerta peatonal</span><small id="digitalPeatonalEtiqueta" style="font-size:14px">Próximamente</small>
       </button>
@@ -843,7 +855,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <div class="adminOnly card">
     <h3>Equipo de acceso</h3>
     <p id="digitalAdminStatus" class="muted">Pendiente de conexión.</p>
-    <p>El relevador del portón (GPIO 26) y el de la puerta peatonal (GPIO 33, firmware V7) funcionan por pulsos. El relevador Evento (GPIO 25) se gestiona desde Reservaciones y no está disponible como botón de apertura.</p>
+    <p>El relevador del portón (GPIO 26, 1 hoja), el de 2 hojas (GPIO 18, firmware V8; solo Administración y Camión de basura) y el de la puerta peatonal (GPIO 33) funcionan por pulsos. El relevador Evento (GPIO 25) se gestiona desde Reservaciones y no está disponible como botón de apertura.</p>
     <div class="digitalMantenimientoAdmin">
       <p id="digitalMantenimientoAdminEstado" class="muted" role="status" aria-live="polite">Mantenimiento: consultando…</p>
       <button id="digitalMantenimientoBtn" type="button" disabled onclick="configurarControlDigital('mantenimiento')">🛠️ Poner en mantenimiento</button>
@@ -8561,9 +8573,37 @@ function contactarPorBloqueoTemporal(){
 }
 
 
+// Portón dinámico: residentes abren 1 hoja directo; Administración elige 1 o 2 hojas.
+let digitalPortonOpcionesTimer=null;
+function digitalPortonOpciones(mostrar){
+  const btn=document.getElementById('digitalPortonBtn'), opciones=document.getElementById('digitalPortonOpciones');
+  if(!btn||!opciones)return;
+  clearTimeout(digitalPortonOpcionesTimer);
+  btn.classList.toggle('hidden',mostrar);
+  opciones.classList.toggle('hidden',!mostrar);
+  if(mostrar){
+    document.getElementById('digitalPorton1Btn')?.focus();
+    // Si no elige en 8 segundos, vuelve al botón normal.
+    digitalPortonOpcionesTimer=setTimeout(()=>digitalPortonOpciones(false),8000);
+  }
+}
+function digitalPortonTocar(){
+  if(!isAdminProfileRole(profile?.rol))return requestDigitalAccess('porton');
+  if(document.getElementById('digitalPortonBtn')?.disabled)return;
+  digitalPortonOpciones(true);
+}
+function digitalPortonElegir(target){
+  digitalPortonOpciones(false);
+  if(target==='porton_2hojas' && !isAdminProfileRole(profile?.rol))return;
+  requestDigitalAccess(target);
+}
 function digitalButtonsDisabled(value){
   const porton=document.getElementById('digitalPortonBtn');
   if(porton)porton.disabled=value;
+  for(const id of ['digitalPorton1Btn','digitalPorton2Btn']){
+    const b=document.getElementById(id);if(b)b.disabled=value;
+  }
+  if(value)digitalPortonOpciones(false);
   // La puerta peatonal sigue como «Próximamente» hasta que Sistema Admin la habilite.
   const peatonal=document.getElementById('digitalPeatonalProximamenteBtn');
   if(peatonal)peatonal.disabled=value || digitalLastStatus?.peatonal_habilitado!==true;
@@ -8725,7 +8765,7 @@ async function requestDigitalAccess(target){
       if(statusError)throw statusError;
       const state=data.command_state;
       if(state==='pulse_confirmed'){
-        msg.textContent='El ESP32 confirmó el pulso de '+(target==='peatonal'?'peatonal':'portón')+'. Esto no confirma la posición de la puerta.';
+        msg.textContent='El ESP32 confirmó el pulso de '+({peatonal:'peatonal',porton_2hojas:'portón (2 hojas)',porton:'portón'}[target]||'portón')+'. Esto no confirma la posición de la puerta.';
         finished=true;break;
       }
       if(['expired','cancelled','unconfirmed'].includes(state)){
@@ -8825,7 +8865,7 @@ async function refreshEsp32Panel(){
     esp32PanelWrite('esp32OtaState',candidate?'V'+candidate.version_code+' disponible':'Sin pendiente');
     esp32PanelWrite('esp32OtaLatest',latest?'Última versión registrada: V'+latest.version_code+(latest.enabled?' · publicada':' · en pausa'):'Sin versiones registradas');
     const stateLabels={pending:'Pendiente',dispatched:'Enviada',pulse_confirmed:'Pulso confirmado',expired:'Vencida',cancelled:'Cancelada',unconfirmed:'Sin confirmación'};
-    const targetLabels={peatonal:'Peatonal (histórico)',porton:'Portón'};
+    const targetLabels={peatonal:'Peatonal',porton:'Portón',porton_2hojas:'Portón (2 hojas)'};
     for(const target of ['peatonal','porton']){
       const recent=cmds.find(c=>c.target===target&&c.state==='pulse_confirmed');
       if(target==='porton')esp32PanelWrite('esp32PortonLast',
@@ -8903,7 +8943,7 @@ async function refreshEsp32History(){
   if(error)throw error;
   const commands=Array.isArray(data?.commands)?data.commands:[];
   const stateLabels={pending:'Pendiente',dispatched:'Enviada',pulse_confirmed:'Pulso confirmado',expired:'Vencida',cancelled:'Cancelada',unconfirmed:'Sin confirmación'};
-  const targetLabels={peatonal:'Peatonal (histórico)',porton:'Portón'};
+  const targetLabels={peatonal:'Peatonal',porton:'Portón',porton_2hojas:'Portón (2 hojas)'};
   rows.replaceChildren();
   if(!commands.length){
    const row=rows.insertRow();const cell=row.insertCell();cell.colSpan=6;cell.textContent='Todavía no hay órdenes registradas.';

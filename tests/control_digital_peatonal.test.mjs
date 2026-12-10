@@ -39,9 +39,10 @@ test("Mantenimiento bloquea a residentes y deja operar a Administración",()=>{
 test("Firmware V7: relevador peatonal en GPIO33, sin secretos",()=>{
  assert.match(fw,/const int PEATONAL = 33;/);
  assert.match(fw,/FIRMWARE_VERSION_CODE = 7;/);
- assert.match(fw,/gpio_set_level\(GPIO_NUM_33, 1\)/);
+ assert.match(fw,/gpio_set_level\(GPIO_NUM_33, PEATONAL_OFF\)/);
+ assert.match(fw,/const bool PEATONAL_ACTIVO_EN_ALTO = false;/);
  assert.match(fw,/strcmp\(target,"peatonal"\)==0\) pin=PEATONAL/);
- assert.ok(fw.indexOf("digitalWrite(PEATONAL,HIGH);")<fw.indexOf("pinMode(PEATONAL,OUTPUT);"));
+ assert.ok(fw.indexOf("digitalWrite(PEATONAL,PEATONAL_OFF);")<fw.indexOf("pinMode(PEATONAL,OUTPUT);"));
  for(const k of ["WIFI_SSID","WIFI_PASSWORD","PUBLISHABLE_KEY","DEVICE_TOKEN","OTA_DEVICE_TOKEN"])
   assert.match(fw,new RegExp(k+' = "CAMBIA_'));
 });
@@ -53,4 +54,24 @@ test("Mantenimiento: aviso encima del panel y Camión de basura deshabilitado",(
  assert.ok(html.indexOf('id="digitalMantenimientoNotice"')<html.indexOf("<h2>📲 Control digital</h2>"));
  assert.match(html,/#controlDigital\.digitalEnMantenimiento > :not\(\.digitalMantenimientoNotice\)/);
  assert.match(html,/\['digitalPortonBtn','digitalPeatonalProximamenteBtn','basuraStartBtn','paqueteriaStartBtn'\]/);
+});
+
+test("Portón de 2 hojas: solo Administración, basura abre 2 hojas y firmware V8 en GPIO18",()=>{
+ const sql2=leer("database/porton_dos_hojas_20261210.sql");
+ const fw8=leer("firmware/ESP32_Residencial_V8_DOS_HOJAS.ino.txt");
+ assert.match(sql2,/check \(target in \('peatonal','porton','porton_2hojas'\)\)/);
+ assert.match(sql2,/Abrir las 2 hojas es solo para Administración/);
+ assert.match(sql2,/c\.target='porton_2hojas' and not coalesce\(\(e->>'admin'\)::boolean,false\)/);
+ assert.match(sql2,/'hojas',case when v_garbage is not null then 2 else 1 end/);
+ assert.match(html,/id="digitalPortonOpciones"/);
+ assert.match(html,/digitalPortonElegir\('porton_2hojas'\)/);
+ assert.match(html,/if\(!isAdminProfileRole\(profile\?\.rol\)\)return requestDigitalAccess\('porton'\);/);
+ assert.match(fw8,/const int PORTON2 = 18;/);
+ assert.match(fw8,/FIRMWARE_VERSION_CODE = 8;/);
+ assert.match(fw8,/strcmp\(target,"porton_2hojas"\)==0\) pin=PORTON2/);
+ assert.match(fw8,/gpio_set_level\(GPIO_NUM_18, PORTON2_OFF\)/);
+ assert.match(fw8,/startEventOpening\(key, cJSON_IsNumber\(hojas\) && hojas->valueint==2\)/);
+ assert.ok(fw8.indexOf("digitalWrite(PORTON2,PORTON2_OFF);\n  pinMode(PORTON2,OUTPUT);")>0);
+ for(const k of ["WIFI_SSID","WIFI_PASSWORD","PUBLISHABLE_KEY","DEVICE_TOKEN","OTA_DEVICE_TOKEN"])
+  assert.match(fw8,new RegExp(k+' = "CAMBIA_'));
 });

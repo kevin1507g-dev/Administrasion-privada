@@ -1,5 +1,5 @@
 // ESP32 Dev Module. Requires esp32 by Espressif Systems 3.3.12.
-// V7: V6 + relevador de PUERTA PEATONAL en GPIO33 (activo LOW, pulso de 1 s).
+// V7: V6 + relevador de PUERTA PEATONAL en GPIO33 (pulso de 1 s; nivel configurable en PEATONAL_ACTIVO_EN_ALTO).
 //     Indice derecho -> porton (GPIO26); indice izquierdo -> peatonal (GPIO33).
 //     La plataforma solo manda pulsos peatonales cuando Sistema Admin la habilita.
 // V6: V5 + lector de huellas R503 Pro (UART2: cable TX del lector -> GPIO16, cable RX del lector -> GPIO17).
@@ -33,7 +33,7 @@ const char* DEVICE_TOKEN = "CAMBIA_CREDENCIAL_DEL_EQUIPO";
 const char* OTA_DEVICE_ID = "porton-principal";
 const char* OTA_DEVICE_TOKEN = "CAMBIA_TOKEN_OTA";
 const int FIRMWARE_VERSION_CODE = 7;
-const char* FIRMWARE_VERSION = "7.0.0-peatonal-gpio33";
+const char* FIRMWARE_VERSION = "7.0.1-peatonal-gpio33";
 const unsigned long OTA_CHECK_INTERVAL_MS = 600000UL; // 10 minutos
 const unsigned long OTA_FIRST_CHECK_MS = 60000UL; // Espera 1 minuto tras arrancar
 unsigned long lastOtaCheck = 0;
@@ -41,7 +41,13 @@ bool otaCheckedOnce = false;
 
 const int EVENTO = 25; // Relevador activo en LOW: modo evento mantenido
 const int PORTON = 26;
-const int PEATONAL = 33; // V7: relevador de la puerta peatonal (activo en LOW)
+const int PEATONAL = 33; // V7: relevador de la puerta peatonal
+// Tipo de modulo del relevador peatonal:
+//   false = se activa con LOW (como los de GPIO25/26).
+//   true  = se activa con HIGH (modulos con transistor NPN: si al encender se queda prendido el LED verde).
+const bool PEATONAL_ACTIVO_EN_ALTO = false;
+const int PEATONAL_ON  = PEATONAL_ACTIVO_EN_ALTO ? HIGH : LOW;
+const int PEATONAL_OFF = PEATONAL_ACTIVO_EN_ALTO ? LOW : HIGH;
 const int BUZZER = 27;
 const int DHT11_PIN = 32;
 DHT dht(DHT11_PIN, DHT11);
@@ -96,7 +102,7 @@ struct FingerJob {
 void finishPulse(void*) {
   // GPIO25 no se toca aqui: queda reservado al Modo Evento.
   gpio_set_level(GPIO_NUM_26, 1);
-  gpio_set_level(GPIO_NUM_33, 1); // V7: tambien suelta el relevador peatonal
+  gpio_set_level(GPIO_NUM_33, PEATONAL_OFF); // V7: tambien suelta el relevador peatonal
   gpio_set_level(GPIO_NUM_27, 0);
   pulseFinished.store(true);
 }
@@ -125,7 +131,7 @@ bool beginPulse(const String& id, const char* target) {
     return false;
   }
   pulsing=true;
-  digitalWrite(pin,LOW);
+  digitalWrite(pin,pin==PEATONAL?PEATONAL_ON:LOW);
   // Silencio total mientras EVENTO este activo o iniciando.
   if (eventHold.load() || eventOpening) digitalWrite(BUZZER, LOW);
   else digitalWrite(BUZZER, HIGH);
@@ -635,7 +641,7 @@ static bool otaDownloadAndFlash(const String& url, int length, const char* sha25
   Serial.println("OTA: SHA256 validado. Instalacion correcta. Reiniciando...");
   digitalWrite(EVENTO,HIGH);
   digitalWrite(PORTON,HIGH);
-  digitalWrite(PEATONAL,HIGH);
+  digitalWrite(PEATONAL,PEATONAL_OFF);
   digitalWrite(BUZZER,LOW);
   delay(250);
   ESP.restart();
@@ -729,10 +735,10 @@ digitalWrite(BUZZER, LOW);
   digitalWrite(EVENTO,HIGH);
   pinMode(PORTON,OUTPUT);
   digitalWrite(PORTON,HIGH);
-  // V7: nivel HIGH antes de configurar la salida para que el relevador peatonal no pulse al arrancar.
-  digitalWrite(PEATONAL,HIGH);
+  // V7: nivel de reposo antes de configurar la salida para que el relevador peatonal no pulse al arrancar.
+  digitalWrite(PEATONAL,PEATONAL_OFF);
   pinMode(PEATONAL,OUTPUT);
-  digitalWrite(PEATONAL,HIGH);
+  digitalWrite(PEATONAL,PEATONAL_OFF);
   Serial.begin(115200);
   Serial.printf("Firmware: %s | OTA version: %d\n", FIRMWARE_VERSION, FIRMWARE_VERSION_CODE);
   Serial.println("Firmware V7: pulso PORTON/PEATONAL 1s, EVENTO sostenido, OTA + DHT11 + huellas R503.");
