@@ -13,7 +13,7 @@ const fw=leer("firmware/ESP32_Residencial_V6_HUELLA.ino.txt");
 test("La interfaz carga el control remoto del lector",()=>{
  new Function(js);new Function(bio);
  assert.match(html,/huellas-lector\.js\?v=\d+/);
- assert.match(html,/biometrico\.js\?v=6/);
+ assert.match(html,/biometrico\.js\?v=7/);
  assert.match(html,/huellaAdminRegistrar\('indice_izquierdo'\)/);
  assert.match(bio,/huellaCapturar\('\$\{id\}'\)/);
  assert.match(bio,/huellaBorrar\('\$\{id\}'\)/);

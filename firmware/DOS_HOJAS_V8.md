@@ -30,3 +30,10 @@ Igual que el peatonal: si al encender el ESP32 se queda prendido el LED verde de
   Si no eligen en 8 segundos, vuelve a la normalidad. El servidor rechaza «2 hojas» para cualquier otra cuenta.
 * **Camión de basura**: al iniciar su ventana, el pulso inicial del Modo Evento va a **2 hojas** (GPIO18); luego GPIO25 se mantiene como antes.
   Reservaciones y Paquetería siguen abriendo 1 hoja.
+
+## Huella para abrir las 2 hojas
+
+* **Pulgar derecho** → abre las **2 hojas** (GPIO18). Solo se puede registrar en cuentas de **Administración y Sistema Admin**
+  (Huellas → «Registrar pulgar derecho»). El servidor rechaza el pulgar en residentes y personas sin cuenta,
+  y si la cuenta deja de ser administrativa, su pulgar deja de abrir.
+* Índice derecho → portón 1 hoja · Índice izquierdo → puerta peatonal.

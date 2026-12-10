@@ -14,7 +14,7 @@ test("Índice derecho abre el portón e índice izquierdo la puerta peatonal",()
  assert.match(sql,/v_target:=case when s\.dedo='indice_izquierdo' then 'peatonal' else 'porton' end/);
  assert.match(html,/huellaAdminRegistrar\('indice_derecho'\)/);
  assert.match(html,/solicitarHuellaResidente\('indice_derecho'\)/);
- assert.doesNotMatch(html+bio,/pulgar_derecho/);
+ assert.doesNotMatch(html,/solicitarHuellaResidente\(.pulgar_derecho.\)/);
 });
 
 test("La puerta peatonal queda como «Próximamente» hasta que Sistema Admin la habilite",()=>{
@@ -74,4 +74,15 @@ test("Portón de 2 hojas: solo Administración, basura abre 2 hojas y firmware V
  assert.ok(fw8.indexOf("digitalWrite(PORTON2,PORTON2_OFF);\n  pinMode(PORTON2,OUTPUT);")>0);
  for(const k of ["WIFI_SSID","WIFI_PASSWORD","PUBLISHABLE_KEY","DEVICE_TOKEN","OTA_DEVICE_TOKEN"])
   assert.match(fw8,new RegExp(k+' = "CAMBIA_'));
+});
+
+test("Pulgar derecho abre las 2 hojas y solo es para Administración",()=>{
+ const p=leer("database/huella_pulgar_dos_hojas_20261210.sql");
+ const lector=leer("huellas-lector.js");
+ assert.match(p,/when 'pulgar_derecho' then 'porton_2hojas'/);
+ assert.match(p,/when v_target='porton_2hojas' and not v_admin then/);
+ assert.match(p,/create trigger huella_pulgar_solo_admin before insert or update/);
+ assert.match(html,/huellaAdminRegistrar\('pulgar_derecho'\)/);
+ assert.match(bio,/dedo==='pulgar_derecho'\)return;/);
+ assert.match(lector,/El pulgar derecho \(2 hojas\) es solo para cuentas de Administración/);
 });

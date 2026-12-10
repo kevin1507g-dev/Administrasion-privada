@@ -83,6 +83,10 @@
   if(siguiendo||!esAdmin())return;
   const residente=document.getElementById("bioResidente")?.value;
   if(!residente){alert("Selecciona primero al residente.");return;}
+  if(dedo==="pulgar_derecho"){
+   const persona=(typeof profiles!=="undefined"&&Array.isArray(profiles)?profiles:[]).find(p=>p.id===residente);
+   if(persona&&!["admin","owner"].includes(persona.rol)){alert("El pulgar derecho (2 hojas) es solo para cuentas de Administración y Sistema Admin.");return;}
+  }
   if(!confirm("¿La persona está frente al lector?\n\nEl anillo se pondrá azul: que ponga el dedo, lo retire y lo ponga otra vez."))return;
   mostrar("⏳ Preparando el lector…","");
   const {data,error}=await sb.rpc("huella_admin_registrar",{p_residente:residente,p_dedo:dedo});
