@@ -1,7 +1,8 @@
 /* Huellas por cuenta. La captura la hace el lector R503 Pro (ESP32) por orden remota: ver huellas-lector.js. */
 let bioSolicitudesEnCarga=false, bioSolicitudGuardando=false, bioSolicitudesActuales=[];
 // Índice derecho → portón; índice izquierdo → puerta peatonal (próximamente hasta que Sistema Admin la habilite).
-const bioNombresDedo={indice_derecho:'Índice derecho · Portón',indice_izquierdo:'Índice izquierdo · Puerta peatonal'};
+// Pulgar derecho → portón 2 hojas: solo cuentas de Administración y Sistema Admin.
+const bioNombresDedo={indice_derecho:'Índice derecho · Portón',indice_izquierdo:'Índice izquierdo · Puerta peatonal',pulgar_derecho:'Pulgar derecho · Portón 2 hojas'};
 function actualizarBotonesHuella(){
  const residente=profile?.rol==='residente';
  const casa=profile?.casa_id?casaPorId(profile.casa_id):null;
@@ -92,7 +93,7 @@ function bioAccionesHuella(x,propia){
 }
 async function solicitarHuellaResidente(dedo){
  if(profile?.rol!=='residente'||!user?.id||bioSolicitudGuardando||bioSolicitudesEnCarga)return;
- if(!Object.prototype.hasOwnProperty.call(bioNombresDedo,dedo))return;
+ if(!Object.prototype.hasOwnProperty.call(bioNombresDedo,dedo)||dedo==='pulgar_derecho')return;
  const casa=profile.casa_id?casaPorId(profile.casa_id):null;
  const msg=document.getElementById('bioResidenteMensaje');
  if(!casa || casa.activo===false || profile.activo===false || profile.estado_registro!=='aprobado'){
