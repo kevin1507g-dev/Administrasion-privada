@@ -399,8 +399,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <button class="controlAccessOnly" onclick="show('porton')">🚧 Controles de portón</button>
 <button class="controlAccessOnly" onclick="show('controlDigital')">📲 Control digital</button>
 <button class="adminOnly" type="button" onclick="show('esp32Panel')">🖥️ Panel ESP32</button>
-<button class="adminOnly" type="button" onclick="show('biometrico')">🖐️ Lector de huellas</button>
-<button class="residentOnly" type="button" onclick="solicitudesIr('huellas')">🖐️ Solicitar mis huellas</button>
+<button class="adminOnly" type="button" onclick="show('biometrico')">🖐️ Huellas digitales</button>
+<button class="residentOnly" type="button" onclick="show('biometrico')">🖐️ Huellas digitales</button>
 <div class="navSectionLabel">Cobros y pagos</div>
 <button onclick="show('cuotas')">🧾 Cuotas</button>
 <button onclick="show('pagos')">💳 Pagos</button>
@@ -709,7 +709,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 
 
 <section id="biometrico" class="residentAdminOnly">
-  <h2>🖐️ Huellas de mi casa</h2>
+  <h2>🖐️ Huellas digitales</h2>
   <div class="card residentOnly">
     <h3>Solicitar registro de mis huellas</h3>
     <p id="bioMiCasa" class="muted" role="status">Consultando casa...</p>
@@ -732,54 +732,96 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div class="table"><table><thead><tr><th>Dedo / acceso</th><th>Estado</th><th>Fecha</th><th>Acción</th></tr></thead><tbody id="bioMisSolicitudes"><tr><td colspan="4" class="muted">Cargando solicitudes...</td></tr></tbody></table></div>
     <p class="fileHint">Tu huella se guarda solo dentro del lector; la plataforma guarda únicamente su número de posición. Cada apertura se revisa en la plataforma (adeudo, control suspendido, Modo Evento). No se almacenan imágenes ni plantillas biométricas en esta plataforma.</p>
   </div>
-  <div class="card adminOnly">
-    <h3>Administración del lector y solicitudes</h3>
-    <p id="bioEstado" class="muted" role="status">Lector R503 Pro conectado al ESP32 (GPIO16/17). Desde aquí registras y borras huellas a distancia; la persona debe estar frente al lector.</p>
-    <div id="huellaLectorPanel" aria-live="polite"></div>
-    <label for="bioResidente">Persona (residente, Administración o Sistema Admin)</label>
-    <select id="bioResidente" onchange="actualizarSeleccionBiometrica()"></select>
-    <p id="bioSeleccion" class="muted" aria-live="polite"></p>
-    <div class="form">
-      <div class="card">
-        <h3>🖐️ Índice derecho</h3>
-        <p>🚗 Abre el portón</p>
-        <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_derecho')">Registrar índice derecho</button>
-      </div>
-      <div class="card">
-        <h3>🖐️ Índice izquierdo</h3>
-        <p>🚶 Abre la puerta peatonal <small class="muted">(próximamente)</small></p>
-        <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_izquierdo')">Registrar índice izquierdo</button>
-      </div>
-      <div class="card" style="border-color:#f59e0b">
-        <h3>🖐️ Pulgar derecho</h3>
-        <p>🚛 Abre las <strong>2 hojas</strong> del portón <small class="muted">(solo cuentas de Administración y Sistema Admin)</small></p>
-        <button type="button" class="primary" onclick="huellaAdminRegistrar('pulgar_derecho')">Registrar pulgar derecho</button>
+  <div class="adminOnly">
+    <div class="card">
+      <h3>📟 Estado del lector</h3>
+      <p id="bioEstado" class="muted" role="status">Lector R503 Pro conectado al ESP32 (GPIO16/17). Desde aquí registras y borras huellas a distancia; la persona debe estar frente al lector.</p>
+      <div id="huellaLectorPanel" aria-live="polite"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>➕ Registrar huella a una cuenta</h3>
+      <p class="muted">Residentes, Administración o Sistema Admin. Con la persona frente al lector, pulsa el dedo a registrar.</p>
+      <label for="bioResidente">Persona</label>
+      <select id="bioResidente" onchange="actualizarSeleccionBiometrica()"></select>
+      <p id="bioSeleccion" class="muted" aria-live="polite"></p>
+      <div class="form">
+        <div class="card">
+          <h3>🖐️ Índice derecho</h3>
+          <p>🚗 Abre el portón</p>
+          <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_derecho')">Registrar índice derecho</button>
+        </div>
+        <div class="card">
+          <h3>🖐️ Índice izquierdo</h3>
+          <p>🚶 Abre la puerta peatonal <small class="muted">(próximamente)</small></p>
+          <button type="button" class="primary" onclick="huellaAdminRegistrar('indice_izquierdo')">Registrar índice izquierdo</button>
+        </div>
+        <div class="card" style="border-color:#f59e0b">
+          <h3>🖐️ Pulgar derecho</h3>
+          <p>🚛 Abre las <strong>2 hojas</strong> del portón <small class="muted">(solo cuentas de Administración y Sistema Admin)</small></p>
+          <button type="button" class="primary" onclick="huellaAdminRegistrar('pulgar_derecho')">Registrar pulgar derecho</button>
+        </div>
       </div>
     </div>
-    <div id="huellaPersonasCard" class="card" style="margin:16px 0">
-      <h3>👥 Personas sin cuenta en la plataforma</h3>
-      <p class="muted">Agrega a personas que no tienen cuenta (familiares, trabajadoras del hogar, etc.) y vincúlalas a la casa que elijas. Sus huellas abren con las mismas reglas de esa casa: si la casa tiene adeudo, control suspendido o el panel está en mantenimiento, no abren.</p>
+
+    <div id="huellaPersonasCard" class="card" style="margin-top:14px">
+      <h3>👥 Agregar persona sin cuenta</h3>
+      <p class="muted">Familiares, trabajadoras del hogar, etc., vinculados a la casa que elijas. Sus huellas siguen las reglas de esa casa: con adeudo, control suspendido o panel en mantenimiento no abren.</p>
       <form id="huellaPersonaForm" class="form" onsubmit="event.preventDefault();huellaPersonaGuardar()">
-        <label for="huellaPersonaCasa">Casa</label>
-        <select id="huellaPersonaCasa" required></select>
-        <label for="huellaPersonaNombre">Nombre completo</label>
-        <input id="huellaPersonaNombre" maxlength="80" required placeholder="Ej. María López">
-        <label for="huellaPersonaNota">Nota (opcional)</label>
-        <input id="huellaPersonaNota" maxlength="120" placeholder="Ej. Familiar, trabajadora del hogar…">
+        <div><label for="huellaPersonaCasa">Casa</label>
+        <select id="huellaPersonaCasa" required></select></div>
+        <div><label for="huellaPersonaNombre">Nombre completo</label>
+        <input id="huellaPersonaNombre" maxlength="80" required placeholder="Ej. María López"></div>
+        <div><label for="huellaPersonaNota">Nota (opcional)</label>
+        <input id="huellaPersonaNota" maxlength="120" placeholder="Ej. Familiar, trabajadora del hogar…"></div>
+        <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap">
         <button type="submit" class="primary" id="huellaPersonaGuardarBtn">➕ Agregar persona</button>
-        <button type="button" id="huellaPersonaCancelarBtn" class="hidden" onclick="huellaPersonaEditar(null)">Cancelar edición</button>
+        <button type="button" id="huellaPersonaCancelarBtn" class="hidden" onclick="huellaPersonaEditar(null)">Cancelar edición</button></div>
       </form>
       <p id="huellaPersonaMensaje" class="muted" role="status" aria-live="polite"></p>
-      <div class="table" style="margin-top:12px"><table><thead><tr><th>Persona</th><th>Casa</th><th>🖐️ Índice derecho · Portón</th><th>🖐️ Índice izquierdo · Peatonal</th><th>Acciones</th></tr></thead><tbody id="huellaPersonasTabla"><tr><td colspan="5" class="muted">Cargando…</td></tr></tbody></table></div>
     </div>
-    <h3>Solicitudes recibidas</h3>
-    <p class="muted">Cada residente solicita sus huellas desde su panel. La captura debe realizarse presencialmente con su consentimiento cuando esté conectado el lector.</p>
-    <button type="button" onclick="cargarSolicitudesHuellas()">↻ Actualizar solicitudes</button>
-    <div class="table" style="margin-top:12px"><table><thead><tr><th>Residente</th><th>Casa</th><th>Dedo</th><th>Estado</th><th>Fecha</th></tr></thead><tbody id="bioAdminSolicitudes"><tr><td colspan="5" class="muted">Cargando solicitudes...</td></tr></tbody></table></div>
-    <details style="margin-top:14px">
+
+    <div class="card" style="margin-top:14px">
+      <div class="form">
+        <div>
+          <label for="ordenHuellas">Ordenar huellas por casa</label>
+          <select id="ordenHuellas" onchange="huellasPanelRender()">
+            <option value="asc">🏠 Casa menor → mayor</option>
+            <option value="desc">🏠 Casa mayor → menor</option>
+          </select>
+        </div>
+        <div>
+          <label for="buscarHuellas">Buscar casa o persona</label>
+          <input id="buscarHuellas" type="search" placeholder="Ej. 12 o María" oninput="huellasPanelRender()">
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <h3 style="margin:0">🏠 Huellas por casa</h3>
+        <button type="button" class="mini" onclick="cargarSolicitudesHuellas()">↻ Actualizar</button>
+      </div>
+      <p class="muted">Toca una casa para ver a sus residentes y personas sin cuenta con huella, capturar, borrar o dar de baja.</p>
+      <p id="huellasPanelEstado" class="muted" role="status" aria-live="polite"></p>
+      <div id="huellasPorCasa"><p class="muted">Cargando huellas…</p></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>⏳ Pendientes de captura</h3>
+      <p class="muted">Solicitudes que todavía no se capturan en el lector o que tuvieron error.</p>
+      <div id="huellasPendientes"><p class="muted">Cargando…</p></div>
+    </div>
+
+    <details class="card" style="margin-top:14px">
+      <summary style="font-weight:700;cursor:pointer">📜 Últimos usos del lector</summary>
+      <div id="huellaUsosLector" style="margin-top:10px"><p class="muted">Cargando…</p></div>
+    </details>
+
+    <details class="card" style="margin-top:14px">
       <summary style="font-weight:700;cursor:pointer">📱 Instrucciones para registrar huellas desde el teléfono</summary>
-      <div class="card" style="margin-top:10px">
-        <p><strong>Paso 1.</strong> El residente entra con su cuenta y abre <strong>Huellas de mi casa</strong>.</p>
+      <div style="margin-top:10px">
+        <p><strong>Paso 1.</strong> El residente entra con su cuenta y abre <strong>🖐️ Huellas digitales</strong>.</p>
         <p><strong>Paso 2.</strong> Solicita el índice derecho (portón) o el índice izquierdo (puerta peatonal, próximamente). La solicitud se vincula automáticamente con su casa.</p>
         <p><strong>Paso 3.</strong> Frente al lector, pulsa <strong>«🖐️ Capturar en el lector»</strong>. El anillo se pone azul: pon el dedo, retíralo cuando se ponga morado y ponlo otra vez.</p>
         <p><strong>Paso 4.</strong> Al terminar, la huella queda <strong>Registrada</strong> y abre el portón (si la casa no tiene adeudo ni control suspendido). Se puede borrar en cualquier momento con <strong>«🗑️ Borrar huella»</strong>.</p>
@@ -831,7 +873,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <p id="paqueteriaStatus" class="muted" style="margin:10px 0 0;font-size:.9rem" role="status" aria-live="polite" hidden></p>
     </div>
     <p id="basuraStatus" class="muted" style="margin:10px 0 0;font-size:.9rem" role="status" aria-live="polite" hidden></p>
-    <button type="button" class="residentOnly" style="margin-top:14px" onclick="solicitudesIr('huellas')">🖐️ Solicitar registro de mis huellas</button>
+    <button type="button" class="residentOnly" style="margin-top:14px" onclick="show('biometrico')">🖐️ Solicitar registro de mis huellas</button>
     <button id="interfonRegistroBtn" type="button" class="hidden" style="margin-top:14px" onclick="interfonRegistroResidenteAbrir?.()">📞 Registrar mi celular</button>
     <button id="digitalDurationSettingsBtn" class="ownerOnly hidden" type="button" onclick="abrirDuracionesControlDigital()">⚙️ Configurar tiempos de acceso</button>
   </div>
@@ -3641,7 +3683,7 @@ function renderRegistroBiometrico(){
   lista.sort((a,b)=>String(casaNumero(a.casa_id)).localeCompare(String(casaNumero(b.casa_id)),'es',{numeric:true}) ||
     String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
   lista.forEach(p=>select.add(new Option('Casa '+casaNumero(p.casa_id)+' — '+(p.nombre||'Sin nombre'),String(p.id))));
-  if(lista.some(p=>String(p.id)===previo))select.value=previo;
+  if([...select.options].some(o=>o.value===String(previo)))select.value=previo;
   actualizarSeleccionBiometrica();
 }
 function actualizarSeleccionBiometrica(){
@@ -9010,11 +9052,12 @@ async function actualizarVistaActiva(){
 
 </script>
 <script src="./disciplina.js?v=11"></script>
-<script src="./biometrico.js?v=7"></script>
-<script src="./huellas-lector.js?v=5"></script>
-<script src="./huellas-personas.js?v=1"></script>
+<script src="./biometrico.js?v=8"></script>
+<script src="./huellas-lector.js?v=6"></script>
+<script src="./huellas-personas.js?v=2"></script>
+<script src="./huellas-panel.js?v=1"></script>
 <script src="./esp32-ota.js?v=1"></script>
-<script src="./solicitudes-unificadas.js?v=3"></script>
+<script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>
 <script src="./panel-admin-secciones.js?v=6"></script>

@@ -6,13 +6,13 @@
  const panels=new Map(),buttons=new Map();
  const roles={
   registros:["owner","admin"],cuotas:["owner","admin"],reservaciones:["owner","admin","residente"],
-  permanentes:["owner","residente"],huellas:["owner","admin","residente"],
+  permanentes:["owner","residente"],
   entradas:["owner","residente"],comunicacion:["residente"],
   empresas:["owner"]
  };
  const labels={
   registros:"👥 Registros",cuotas:"🧾 Eliminar cuotas",reservaciones:"📅 Reservaciones",
-  permanentes:"🔑 Códigos permanentes",huellas:"🖐️ Huellas",
+  permanentes:"🔑 Códigos permanentes",
   entradas:"🚪 Acceso y repartidores",comunicacion:"💬 Comunicación",
   empresas:"🛵 Permisos de empresas"
  };
@@ -84,20 +84,7 @@
   move("permanentes",document.getElementById("vpPermanentAdminList")?.closest(".card"));
   link(visita,"📝 Ver solicitudes de códigos permanentes","permanentes");
 
-  // El residente mantiene su consentimiento y la captura real sigue pendiente de R503Pro.
-  move("huellas",document.getElementById("bioMisSolicitudes")?.closest(".card.residentOnly"));
-  const bioTabla=document.getElementById("bioAdminSolicitudes")?.closest(".table");
-  if(bioTabla){
-   const bioCard=card("Solicitudes de huellas recibidas","Solo se registra la petición. Una huella no se activa sin captura física y comprobación del lector R503Pro.");
-   bioCard.classList.add("adminOnly");
-   // Huellas se actualiza sola cada 5 segundos; no mostrar botón manual.
-   bioCard.appendChild(bioTabla);move("huellas",bioCard);
-   const old=document.querySelector("#biometrico .card.adminOnly");
-   if(old){const title=[...old.querySelectorAll("h3")].find(x=>x.textContent?.trim()==="Solicitudes recibidas");title?.remove();
-    [...old.querySelectorAll("p")].find(x=>x.textContent?.includes("Cada residente solicita sus huellas"))?.remove();
-    [...old.querySelectorAll("button")].find(x=>x.getAttribute("onclick")==="cargarSolicitudesHuellas()")?.remove();}
-  }
-  link(document.getElementById("biometrico"),"📝 Solicitar o revisar huellas","huellas");
+  // Las huellas digitales (solicitudes, lector y personas sin cuenta) viven en su propio panel: #biometrico.
 
   // Accesos solicitados desde el QR: responder es una acción del residente.
   move("entradas",document.getElementById("entregasPendientes")?.closest(".card"));
@@ -135,7 +122,6 @@
    if(id==="registros")return profiles.filter(x=>x.rol==="residente"&&x.estado_registro==="pendiente").length;
    if(id==="cuotas")return (window.solicitudesBajaCuotasDatos||[]).filter(x=>x.estado==="pendiente").length;
    if(id==="reservaciones")return reservas.filter(x=>x.estado==="pendiente"&&(profile?.rol!=="residente" || String(x.creado_por)===String(user?.id))).length;
-   if(id==="huellas")return bioSolicitudesActuales.filter(x=>x.estado==="pendiente_captura").length;
    if(id==="permanentes"){
     const box=document.getElementById(profile?.rol==="owner"?"vpPermanentAdminList":"vpPermanentList");
     return box?.querySelectorAll('.vpPermanentEntry[data-status="pending"]').length||0;
@@ -178,8 +164,6 @@
    const tasks=[];
    if(["owner","admin"].includes(profile.rol) && typeof window.cargarSolicitudesBajaCuotas==="function")
     tasks.push(window.cargarSolicitudesBajaCuotas());
-   if(["owner","admin","residente"].includes(profile.rol) && typeof cargarSolicitudesHuellas==="function")
-    tasks.push(cargarSolicitudesHuellas());
    if(["owner","residente"].includes(profile.rol) && (profile.rol!=="owner"||ownerPanelMode==="owner") && typeof cargarCodigosPermanentes==="function")
     tasks.push(cargarCodigosPermanentes());
    if(profile.rol==="residente"){
@@ -207,6 +191,7 @@
  };
  window.solicitudesIr=function(tab){
   if(!profile||!["owner","admin","residente"].includes(profile.rol))return;
+  if(tab==="huellas"){show("biometrico");return;} // Huellas tiene su propio panel
   show("solicitudes");
   if(tab&&allowed(tab))choose(tab);
  };
