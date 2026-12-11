@@ -12,7 +12,7 @@ const html=leer("index.html");
 
 test("Tabla de personas sin cuenta en el panel de huellas",()=>{
  new Function(js);new Function(lector);
- assert.match(html,/id="huellaPersonasTabla"/);
+ assert.match(html,/id="huellasPorCasa"/);
  assert.match(html,/id="huellaPersonaCasa"/);
  assert.match(html,/huellas-personas\.js\?v=\d+/);
  for(const f of ["huella_personas_listar","huella_persona_guardar","huella_persona_baja"])assert.match(js,new RegExp('"'+f+'"'));

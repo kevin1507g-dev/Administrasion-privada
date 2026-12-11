@@ -113,7 +113,7 @@
   try{
    const {data,error}=await sb.rpc("huella_lector_estado");
    if(error||!data?.ok)throw error||Error("Sin datos");
-   const card=document.createElement("div");card.className="card";card.style.margin="10px 0";
+   const card=document.createElement("div");
    const linea=(etq,val)=>{const p=document.createElement("p");p.style.margin="4px 0";const b=document.createElement("strong");b.textContent=etq+": ";p.append(b,val);return p;};
    card.append(
     linea("ESP32",data.esp32_conectado?"🟢 Conectado":"🔴 Desconectado"),
@@ -146,7 +146,9 @@
     body.append(tr);
    }
    if(!eventos.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=4;td.className="muted";td.textContent="Todavía no hay usos del lector.";tr.append(td);body.append(tr);}
-   t.append(head,body);tabla.append(t);card.append(h,tabla);
+   t.append(head,body);tabla.append(t);
+   const usos=document.getElementById("huellaUsosLector");
+   if(usos)usos.replaceChildren(tabla);else card.append(h,tabla);
    panel.replaceChildren(card);
   }catch(e){
    panel.textContent="No se pudo consultar el lector: "+(e?.message||"intenta de nuevo");

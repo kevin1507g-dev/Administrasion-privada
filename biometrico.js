@@ -48,34 +48,15 @@ async function cargarSolicitudesHuellas(){
        <td>${bioAccionesHuella(x,true)}</td>
      </tr>`).join('')||'<tr><td colspan="4" class="muted">Aún no has solicitado huellas.</td></tr>';
    }
-   const adminBody=document.getElementById('bioAdminSolicitudes');
-   if(adminBody && isAdminProfileRole(profile.rol)){
-     adminBody.innerHTML=bioSolicitudesActuales.map(x=>{
-       const residente=profiles.find(p=>p.id===x.residente_id);
-       const puedeEliminar=profile?.rol==='owner' && profile.activo===true &&
-         profile.estado_registro==='aprobado' && x.estado==='pendiente_captura';
-       return `<tr>
-         <td>${esc(residente?.nombre||'Residente')}
-           <div style="margin-top:9px">${bioAccionesHuella(x,false)}</div>
-           ${puedeEliminar?`<div style="margin-top:9px">
-             <button type="button" class="danger mini" onclick="eliminarSolicitudHuellaSistemaAdmin('${x.id}')">🗑️ Eliminar solicitud</button>
-           </div>`:''}
-         </td>
-         <td>${esc(x.casa_id?casaNumero(x.casa_id):(residente?.rol==='owner'?'Sistema Admin':residente?.rol==='admin'?'Administración':'—'))}</td>
-         <td>${esc(bioNombresDedo[x.dedo]||x.dedo)}</td>
-         <td>${esc(bioNombreEstado(x.estado))}</td>
-         <td>${esc(new Date(x.created_at).toLocaleString('es-MX'))}</td>
-       </tr>`;
-     }).join('')||'<tr><td colspan="5" class="muted">Todavía no hay solicitudes de huellas.</td></tr>';
-   }
+   window.huellasPanelError='';
  }catch(e){
    const msg='No se pudieron consultar las solicitudes: '+(e?.message||'verifica Supabase');
    const propia=document.getElementById('bioResidenteMensaje');
    if(propia && profile.rol==='residente')propia.textContent=msg;
-   const adminBody=document.getElementById('bioAdminSolicitudes');
-   if(adminBody && isAdminProfileRole(profile.rol))adminBody.innerHTML='<tr><td colspan="5" class="muted">'+esc(msg)+'</td></tr>';
+   window.huellasPanelError=msg;
    bioSolicitudesActuales=[];
- }finally{bioSolicitudesEnCarga=false;actualizarBotonesHuella();window.solicitudesUnificadasActualizar?.();}
+ }finally{bioSolicitudesEnCarga=false;actualizarBotonesHuella();window.solicitudesUnificadasActualizar?.();
+   if(isAdminProfileRole(profile?.rol))window.huellasPanelRender?.();}
 }
 // Botones por huella: capturar en el lector (pendiente o con error), borrar (registrada) y cancelar la solicitud.
 function bioAccionesHuella(x,propia){

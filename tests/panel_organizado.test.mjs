@@ -39,6 +39,6 @@ assert.match(html,/🏘️ Casas registradas/);
 assert.match(css,/input\[type="checkbox"\]/);
 assert.match(modern,/#ownerPanel \.ownerAnalyticsRing svg\.ownerChartSvg/);
 assert.match(html,/onclick="solicitudesIr\('entradas'\)">🛵 Responder a repartidores/);
-assert.match(html,/onclick="solicitudesIr\('huellas'\)">🖐️ Solicitar registro de mis huellas/);
+assert.match(html,/onclick="show\('biometrico'\)">🖐️ Solicitar registro de mis huellas/);
 assert.doesNotMatch(css,/digital_access_request|sb\.rpc|service_role/);
 console.log('PASS: todos los módulos organizados; formularios, tablas y permisos conservados.');
