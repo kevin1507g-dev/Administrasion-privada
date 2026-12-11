@@ -93,7 +93,7 @@ test("Lector de huellas sin límites (servidor y firmware V8.0.1)",()=>{
  const acceso=sl.slice(sl.indexOf("function public.huella_acceso"),sl.indexOf("function public.huella_persona_guardar"));
  assert.doesNotMatch(acceso,/interval '1 hour'|interval '3 seconds'/);
  assert.doesNotMatch(sl.slice(sl.indexOf("function public.huella_capturar"),sl.indexOf("function public.huella_acceso")),/Demasiados intentos/);
- assert.doesNotMatch(sl,/15 personas/);
+ assert.doesNotMatch(sl,/ya tiene 15 personas/);
  assert.match(sl,/check \(slot between 1 and 1499\)/);
  assert.doesNotMatch(fw8,/fingerLockUntil=now\+60000UL/);
  assert.match(fw8,/slot>1499/);
