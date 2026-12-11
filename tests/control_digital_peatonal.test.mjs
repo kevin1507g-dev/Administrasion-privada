@@ -86,3 +86,15 @@ test("Pulgar derecho abre las 2 hojas y solo es para Administración",()=>{
  assert.match(bio,/dedo==='pulgar_derecho'\)return;/);
  assert.match(lector,/El pulgar derecho \(2 hojas\) es solo para cuentas de Administración/);
 });
+
+test("Lector de huellas sin límites (servidor y firmware V8.0.1)",()=>{
+ const sl=leer("database/huellas_sin_limites_20261211.sql");
+ const fw8=leer("firmware/ESP32_Residencial_V8_DOS_HOJAS.ino.txt");
+ const acceso=sl.slice(sl.indexOf("function public.huella_acceso"),sl.indexOf("function public.huella_persona_guardar"));
+ assert.doesNotMatch(acceso,/interval '1 hour'|interval '3 seconds'/);
+ assert.doesNotMatch(sl.slice(sl.indexOf("function public.huella_capturar"),sl.indexOf("function public.huella_acceso")),/Demasiados intentos/);
+ assert.doesNotMatch(sl,/15 personas/);
+ assert.match(sl,/check \(slot between 1 and 1499\)/);
+ assert.doesNotMatch(fw8,/fingerLockUntil=now\+60000UL/);
+ assert.match(fw8,/slot>1499/);
+});
