@@ -35,7 +35,7 @@ const char* DEVICE_TOKEN = "CAMBIA_CREDENCIAL_DEL_EQUIPO";
 const char* OTA_DEVICE_ID = "porton-principal";
 const char* OTA_DEVICE_TOKEN = "CAMBIA_TOKEN_OTA";
 const int FIRMWARE_VERSION_CODE = 8;
-const char* FIRMWARE_VERSION = "8.0.0-porton-2-hojas";
+const char* FIRMWARE_VERSION = "8.0.1-porton-2-hojas-sin-limites";
 const unsigned long OTA_CHECK_INTERVAL_MS = 600000UL; // 10 minutos
 const unsigned long OTA_FIRST_CHECK_MS = 60000UL; // Espera 1 minuto tras arrancar
 unsigned long lastOtaCheck = 0;
@@ -381,7 +381,7 @@ void fingerTakeOrder(cJSON* resp) {
   fingerJob.id=id;
   fingerJob.slot=slot;
   if (!fingerOk) { fingerJobEnd(false,"Lector de huellas no detectado en el ESP32."); return; }
-  if (slot<1 || slot>200) { fingerJobEnd(false,"Posicion invalida."); return; }
+  if (slot<1 || slot>1499) { fingerJobEnd(false,"Posicion invalida."); return; } // toda la memoria del R503 Pro
   if (accion=="borrar") {
     fingerJob.state=JOB_WAIT1; // ocupado mientras se borra
     const uint8_t r=finger.deleteModel(slot);
@@ -437,12 +437,7 @@ void fingerRejected() {
   fingerLed(LED_PARPADEAR,LED_ROJO,3);
   fingerCooldownUntil=now+1500;
   Serial.println("Huella: no reconocida.");
-  if (fingerFails>=5) {
-    fingerLockUntil=now+60000UL;
-    fingerFails=0;
-    fingerLed(LED_ENCENDIDO,LED_ROJO,0);
-    Serial.println("Huella: demasiados intentos. Lector bloqueado 60 segundos.");
-  }
+  // V8.0.1: sin bloqueo por intentos fallidos (pedido de Sistema Admin).
 }
 
 // Huella puesta en el lector: reconocer localmente y preguntar a la plataforma si abre.
