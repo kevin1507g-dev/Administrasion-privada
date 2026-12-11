@@ -908,6 +908,25 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div class="card"><h3>🔊 Buzzer · GPIO 27</h3><div class="esp32PanelNote">Configurado en el firmware; no hay sensor ni confirmación remota de sonido.</div></div>
   </div>
 
+  <div id="esp32OtaCard" class="card ownerOnly hidden" style="margin-top:14px">
+    <h3>📡 Actualizar firmware por OTA (sin USB)</h3>
+    <p class="esp32PanelNote">El ESP32 revisa cada 10 minutos si hay una versión publicada mayor a la suya, la descarga por internet, comprueba su huella SHA-256 y se reinicia solo. Exclusivo de Sistema Admin.</p>
+    <ol class="esp32PanelNote" style="padding-left:18px;margin:6px 0 10px">
+      <li>En el firmware sube <code>FW_CODE</code> (y <code>FW_VERSION</code>) — debe ser mayor que la versión instalada.</li>
+      <li>Arduino IDE → Partition Scheme <b>Default 4MB with spiffs</b> → <b>Programa › Exportar binario compilado</b>.</li>
+      <li>Elige aquí el archivo <code>.ino.bin</code> (no el <code>.merged.bin</code> ni el <code>.bootloader.bin</code>).</li>
+    </ol>
+    <div id="esp32OtaDevice" class="esp32PanelMeta" role="status">Instalada: —</div>
+    <input id="esp32OtaFile" type="file" accept=".bin,application/octet-stream" style="margin-top:8px">
+    <div id="esp32OtaInfo" class="esp32PanelNote" aria-live="polite"></div>
+    <button id="esp32OtaPublicarBtn" class="primary" type="button" disabled style="margin-top:8px">🚀 Publicar actualización</button>
+    <span id="esp32OtaStatus" class="muted" role="status" aria-live="polite"></span>
+    <div style="overflow:auto;margin-top:12px">
+      <table><thead><tr><th>Versión</th><th>Nombre</th><th>Tamaño</th><th>Subida</th><th>Estado</th><th></th></tr></thead>
+      <tbody id="esp32OtaTabla"><tr><td colspan="6" class="muted">Sin datos</td></tr></tbody></table>
+    </div>
+  </div>
+
 </section>
 
 <section id="porton" class="controlAccessOnly">
@@ -8994,6 +9013,7 @@ async function actualizarVistaActiva(){
 <script src="./biometrico.js?v=7"></script>
 <script src="./huellas-lector.js?v=5"></script>
 <script src="./huellas-personas.js?v=1"></script>
+<script src="./esp32-ota.js?v=1"></script>
 <script src="./solicitudes-unificadas.js?v=3"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>
