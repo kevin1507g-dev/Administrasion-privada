@@ -33,3 +33,15 @@ No usar 5 V en los cables del lector. Si el monitor serie dice `Huella: lector N
 ## Seguridad
 
 La credencial del equipo (`DEVICE_TOKEN`) ahora también permite pedir aperturas por huella para posiciones registradas. Si el archivo personalizado se filtra, volver a **Vincular ESP32** para rotarla. Administración puede pausar las aperturas con huella desde el panel del lector.
+
+## Colores del anillo (firmware V11)
+
+| Color | Significado |
+|---|---|
+| 🔵 Azul | Leyendo la huella / consultando la plataforma (registro: pon el dedo) |
+| 🟣 Morado | Registro: retira el dedo |
+| 🟢 Verde | Abrió (o huella registrada/borrada) |
+| 🔴 Rojo | Huella no reconocida (o ya no existe en la plataforma) |
+| 🩵 Cian | Huella leída, pero la casa no tiene acceso: adeudo, control suspendido, mantenimiento o aperturas pausadas |
+| ⚪ Blanco | Huella leída, pero Modo Evento está activo |
+| 🟡 Amarillo | Sin respuesta de la plataforma (revisa internet) |
