@@ -142,6 +142,8 @@
    ||`<p class="muted">${q?"No hay casas ni personas que coincidan con la búsqueda.":"Todavía no hay huellas registradas ni solicitudes."}</p>`;
   const pend=$("huellasPendientes");
   if(pend)pend.innerHTML=pendientes(grupos);
+  let nPend=0;for(const g of grupos)for(const p of g.gente.values())for(const h of Object.values(p.huellas))if(h.estado!=="registrada")nPend++;
+  window.huellasSeccionesContador?.(nPend);
   const estado=$("huellasPanelEstado");
   if(estado){
    let reg=0;for(const g of grupos)for(const p of g.gente.values())for(const h of Object.values(p.huellas))if(h.estado==="registrada")reg++;

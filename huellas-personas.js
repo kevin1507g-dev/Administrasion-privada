@@ -47,7 +47,7 @@
   $("huellaPersonaNota").value=p?(p.nota||""):"";
   $("huellaPersonaGuardarBtn").textContent=p?"💾 Guardar cambios":"➕ Agregar persona";
   $("huellaPersonaCancelarBtn").classList.toggle("hidden",!p);
-  if(p){$("huellaPersonasCard")?.scrollIntoView({behavior:"smooth",block:"start"});$("huellaPersonaNombre").focus();}
+  if(p){window.huellasSeccionesAbrir?.("personas");$("huellaPersonaNombre").focus();}
   mensaje(p?"Editando a "+p.nombre+". Si cambias la casa, sus huellas pasan a la nueva casa.":"");
  };
  window.huellaPersonaGuardar=async()=>{
@@ -61,7 +61,7 @@
    if(error)throw error;
    const eraEdicion=!!editando;
    window.huellaPersonaEditar(null);
-   mensaje(eraEdicion?"✅ Cambios guardados.":"✅ Persona agregada. Búscala en «Huellas por casa» y pulsa «🖐️ Capturar» con la persona frente al lector.");
+   mensaje(eraEdicion?"✅ Cambios guardados.":"✅ Persona agregada. Búscala en la pestaña «🏠 Huellas por casa» y pulsa «🖐️ Capturar» con la persona frente al lector.");
    await cargar();
   }catch(e){mensaje("No se pudo guardar: "+String(e?.message||"").replace(/^.*?ERROR:\s*/,""));}
   finally{btn.disabled=false;}

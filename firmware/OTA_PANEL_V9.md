@@ -44,3 +44,10 @@ anterior con un `FW_CODE` nuevo y mayor.
 > Haz las actualizaciones cuando no se esté usando el portón: el reinicio tarda unos segundos.
 > Si cambias el token OTA o el WiFi dentro del firmware y te equivocas, el equipo ya no podrá
 > conectarse y tendrás que volver a cargarlo por USB.
+
+## V10 · Lector con reintentos
+
+`ESP32_Residencial_V10_HUELLA_REINTENTOS.ino.txt` (FW_CODE 10): al poner el dedo el anillo
+queda azul y el lector hace hasta 6 lecturas (~2.5 s) antes de marcar rojo, porque el primer
+toque suele ser parcial. En el registro, una lectura borrosa ya no parpadea en rojo; solo
+espera otra. Se publica por OTA desde el Panel ESP32 como cualquier versión.
