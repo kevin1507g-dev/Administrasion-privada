@@ -933,6 +933,21 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div class="card"><h3>🔊 Buzzer · GPIO 27</h3><div class="esp32PanelNote">Configurado en el firmware; no hay sensor ni confirmación remota de sonido.</div></div>
   </div>
 
+  <div id="esp32RedCard" class="card" style="margin-top:14px">
+    <h3>📶 Conexión WiFi del ESP32</h3>
+    <p class="muted" style="margin:4px 0 10px">Requiere firmware V12. El ESP32 informa la señal cada minuto y guarda cada caída (WiFi o internet) aunque esté desconectado; la reporta al volver.</p>
+    <div class="grid esp32PanelKpis">
+      <div class="card"><div class="muted">Señal WiFi</div><div class="kpi" id="esp32RedSenal">—</div><div class="esp32PanelMeta" id="esp32RedSenalMeta">Sin datos</div></div>
+      <div class="card"><div class="muted">Caídas (24 h)</div><div class="kpi" id="esp32RedCaidas">—</div><div class="esp32PanelMeta" id="esp32RedCaidasMeta">Sin datos</div></div>
+      <div class="card"><div class="muted">Último reinicio</div><div class="kpi" id="esp32RedReinicio">—</div><div class="esp32PanelMeta" id="esp32RedReinicioMeta">Sin datos</div></div>
+    </div>
+    <div style="overflow:auto;margin-top:10px"><table>
+      <thead><tr><th>Cuándo</th><th>Qué pasó</th><th>Duración</th><th>Causa</th><th>Señal</th></tr></thead>
+      <tbody id="esp32RedTabla"><tr><td colspan="5" class="muted">Sin datos</td></tr></tbody>
+    </table></div>
+    <div id="esp32RedStatus" class="muted" role="status" aria-live="polite"></div>
+  </div>
+
   <div id="esp32OtaCard" class="card ownerOnly hidden" style="margin-top:14px">
     <h3>📡 Actualizar firmware por OTA (sin USB)</h3>
     <p class="esp32PanelNote">El ESP32 revisa cada 10 minutos si hay una versión publicada mayor a la suya, la descarga por internet, comprueba su huella SHA-256 y se reinicia solo. Exclusivo de Sistema Admin.</p>
@@ -9042,6 +9057,7 @@ async function actualizarVistaActiva(){
 <script src="./huellas-panel.js?v=2"></script>
 <script src="./huellas-secciones.js?v=1"></script>
 <script src="./esp32-ota.js?v=1"></script>
+<script src="./esp32-red.js?v=1"></script>
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>
