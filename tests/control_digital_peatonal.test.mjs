@@ -13,8 +13,8 @@ test("Índice derecho abre el portón e índice izquierdo la puerta peatonal",()
  assert.match(sql,/check \(dedo in \('indice_derecho','indice_izquierdo'\)\)/);
  assert.match(sql,/v_target:=case when s\.dedo='indice_izquierdo' then 'peatonal' else 'porton' end/);
  assert.match(html,/huellaAdminRegistrar\('indice_derecho'\)/);
- assert.match(html,/solicitarHuellaResidente\('indice_derecho'\)/);
- assert.doesNotMatch(html,/solicitarHuellaResidente\(.pulgar_derecho.\)/);
+ // Los residentes ya no solicitan huellas: solo Administración las registra.
+ assert.doesNotMatch(html,/solicitarHuellaResidente\(/);
 });
 
 test("La puerta peatonal queda como «Próximamente» hasta que Sistema Admin la habilite",()=>{
@@ -83,7 +83,7 @@ test("Pulgar derecho abre las 2 hojas y solo es para Administración",()=>{
  assert.match(p,/when v_target='porton_2hojas' and not v_admin then/);
  assert.match(p,/create trigger huella_pulgar_solo_admin before insert or update/);
  assert.match(html,/huellaAdminRegistrar\('pulgar_derecho'\)/);
- assert.match(bio,/dedo==='pulgar_derecho'\)return;/);
+ assert.doesNotMatch(bio,/\.from\('solicitudes_huella'\)\.insert/);
  assert.match(lector,/El pulgar derecho \(2 hojas\) es solo para cuentas de Administración/);
 });
 

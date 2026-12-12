@@ -3,24 +3,12 @@ let bioSolicitudesEnCarga=false, bioSolicitudGuardando=false, bioSolicitudesActu
 // Índice derecho → portón; índice izquierdo → puerta peatonal (próximamente hasta que Sistema Admin la habilite).
 // Pulgar derecho → portón 2 hojas: solo cuentas de Administración y Sistema Admin.
 const bioNombresDedo={indice_derecho:'Índice derecho · Portón',indice_izquierdo:'Índice izquierdo · Puerta peatonal',pulgar_derecho:'Pulgar derecho · Portón 2 hojas'};
+// Los residentes ya no solicitan huellas: la administración las registra en persona. Solo se muestra su casa.
 function actualizarBotonesHuella(){
- const residente=profile?.rol==='residente';
+ if(profile?.rol!=='residente')return;
  const casa=profile?.casa_id?casaPorId(profile.casa_id):null;
- const autorizada=!!(residente && user?.id && casa && casa.activo!==false
-    && profile.activo!==false && profile.estado_registro==='aprobado');
- const consentimiento=!!document.getElementById('bioConsentimiento')?.checked;
  const info=document.getElementById('bioMiCasa');
- if(info && residente)info.textContent=autorizada
-    ?'Casa '+casaNumero(profile.casa_id)+' · '+(profile.nombre||'Residente')
-    :'Tu cuenta debe estar aprobada y vinculada a una casa activa.';
- for(const [dedo,id] of [['indice_derecho','bioSolicitarDerecho'],['indice_izquierdo','bioSolicitarIndice']]){
-   const btn=document.getElementById(id);
-   if(!btn)continue;
-   const existente=bioSolicitudesActuales.some(x=>x.residente_id===user?.id && x.dedo===dedo
-     && ['pendiente_captura','registrada'].includes(x.estado));
-   btn.disabled=!autorizada||!consentimiento||bioSolicitudGuardando||bioSolicitudesEnCarga||existente;
-   btn.textContent=existente?'Solicitud existente':('Solicitar '+(dedo==='indice_izquierdo'?'índice izquierdo':'índice derecho'));
- }
+ if(info)info.textContent=casa?'Casa '+casaNumero(profile.casa_id)+' · '+(profile.nombre||'Residente'):'Tu cuenta no está vinculada a una casa activa.';
 }
 function bioNombreEstado(estado){
  return estado==='pendiente_captura'?'Pendiente: captúrala en el lector':
@@ -38,7 +26,7 @@ async function cargarSolicitudesHuellas(){
       .order('created_at',{ascending:false}).limit(250);
    if(error)throw error;
    bioSolicitudesActuales=data||[];
-   const propias=bioSolicitudesActuales.filter(x=>x.residente_id===user?.id);
+   const propias=bioSolicitudesActuales.filter(x=>x.residente_id===user?.id && x.estado!=='cancelada');
    const body=document.getElementById('bioMisSolicitudes');
    if(body && profile.rol==='residente'){
      body.innerHTML=propias.map(x=>`<tr>
@@ -46,7 +34,7 @@ async function cargarSolicitudesHuellas(){
        <td>${esc(bioNombreEstado(x.estado))}</td>
        <td>${esc(new Date(x.created_at).toLocaleString('es-MX'))}</td>
        <td>${bioAccionesHuella(x,true)}</td>
-     </tr>`).join('')||'<tr><td colspan="4" class="muted">Aún no has solicitado huellas.</td></tr>';
+     </tr>`).join('')||'<tr><td colspan="4" class="muted">Aún no tienes huellas registradas. Pide el registro a la administración.</td></tr>';
    }
    window.huellasPanelError='';
  }catch(e){
@@ -62,56 +50,18 @@ async function cargarSolicitudesHuellas(){
 function bioAccionesHuella(x,propia){
  const id=String(x.id).replace(/[^0-9a-f-]/gi,'');
  const botones=[];
- if(['pendiente_captura','error'].includes(x.estado))
+ if(!propia&&['pendiente_captura','error'].includes(x.estado))
   botones.push(`<button type="button" class="primary mini" onclick="huellaCapturar('${id}')">🖐️ Capturar en el lector</button>`);
  if(x.estado==='registrada'){
   botones.push(`<button type="button" class="danger mini" onclick="huellaBorrar('${id}')">🗑️ Borrar huella</button>`);
   if(x.ultimo_uso_at)botones.push(`<div class="muted" style="font-size:12px">Último uso: ${esc(new Date(x.ultimo_uso_at).toLocaleString('es-MX'))}</div>`);
  }
- if(propia&&x.estado==='pendiente_captura')
-  botones.push(`<button type="button" class="mini" onclick="cancelarSolicitudHuella('${id}')">Cancelar solicitud</button>`);
  return botones.join(' ')||'—';
 }
-async function solicitarHuellaResidente(dedo){
- if(profile?.rol!=='residente'||!user?.id||bioSolicitudGuardando||bioSolicitudesEnCarga)return;
- if(!Object.prototype.hasOwnProperty.call(bioNombresDedo,dedo)||dedo==='pulgar_derecho')return;
- const casa=profile.casa_id?casaPorId(profile.casa_id):null;
+// Los residentes ya no pueden solicitar ni cancelar solicitudes de huella (el servidor también lo bloquea).
+async function solicitarHuellaResidente(){
  const msg=document.getElementById('bioResidenteMensaje');
- if(!casa || casa.activo===false || profile.activo===false || profile.estado_registro!=='aprobado'){
-   if(msg)msg.textContent='Necesitas una cuenta aprobada y una casa activa.';return;
- }
- if(!document.getElementById('bioConsentimiento')?.checked){
-   if(msg)msg.textContent='Confirma que solicitas registrar tu propia huella.';return;
- }
- bioSolicitudGuardando=true;actualizarBotonesHuella();
- try{
-   const {error}=await sb.from('solicitudes_huella').insert({
-     residente_id:user.id,casa_id:profile.casa_id,dedo,estado:'pendiente_captura'
-   });
-   if(error)throw error;
-   if(msg)msg.textContent='Solicitud guardada para tu casa. Tu huella queda pendiente de capturarse en el lector físico R503Pro.';
-   await cargarSolicitudesHuellas();
- }catch(e){
-   if(msg)msg.textContent=e?.code==='23505'?'Ya existe una solicitud vigente para ese dedo.':
-     'No se pudo registrar: '+(e?.message||'intenta de nuevo');
- }finally{bioSolicitudGuardando=false;actualizarBotonesHuella();}
-}
-async function cancelarSolicitudHuella(id){
- if(profile?.rol!=='residente'||!user?.id||bioSolicitudGuardando)return;
- const item=bioSolicitudesActuales.find(x=>x.id===id && x.residente_id===user.id);
- if(!item||item.estado!=='pendiente_captura')return;
- if(!confirm('¿Cancelar esta solicitud que todavía no ha sido capturada?'))return;
- bioSolicitudGuardando=true;actualizarBotonesHuella();
- const msg=document.getElementById('bioResidenteMensaje');
- try{
-   const {data,error}=await sb.from('solicitudes_huella').delete()
-     .eq('id',id).eq('residente_id',user.id).eq('estado','pendiente_captura').select('id');
-   if(error)throw error;
-   if(!data?.length)throw Error('La solicitud ya no está pendiente o no tienes permiso para cancelarla.');
-   if(msg)msg.textContent='Solicitud pendiente cancelada.';
-   await cargarSolicitudesHuellas();
- }catch(e){if(msg)msg.textContent='No se pudo cancelar: '+(e?.message||'intenta de nuevo');}
- finally{bioSolicitudGuardando=false;actualizarBotonesHuella();}
+ if(msg)msg.textContent='El registro de huellas lo hace la administración en persona.';
 }
 
 /* La política RLS existente sólo autoriza al propietario (Sistema Admin)

@@ -109,3 +109,32 @@ test("Residentes no ven el panel administrativo",()=>{
  const {els}=entorno({rol:"residente"});
  assert.equal(els.huellasPorCasa.innerHTML,"");
 });
+
+test("Residentes ya no solicitan huellas (página y servidor)",()=>{
+ const bio=leer("biometrico.js");
+ const sql=leer("database/huellas_sin_solicitud_residente_20261212.sql");
+ assert.doesNotMatch(html,/solicitarHuellaResidente\(|bioConsentimiento|Solicitar índice/);
+ assert.match(html,/El registro de huellas lo hace <strong>la administración en persona<\/strong>/);
+ assert.doesNotMatch(bio,/\.from\('solicitudes_huella'\)\.insert/);
+ assert.doesNotMatch(bio,/cancelarSolicitudHuella\('/);
+ assert.match(sql,/drop policy if exists huella_insert_solo_residente_su_casa/);
+ assert.match(sql,/revoke insert on public\.solicitudes_huella from authenticated, anon;/);
+ assert.match(sql,/p\.rol in \('admin','owner'\)[\s\S]*El registro de huellas lo hace la administración en persona/);
+});
+
+test("Panel de Administración en pestañas como Cuotas",()=>{
+ const sec=leer("huellas-secciones.js");
+ const css=leer("huellas-secciones.css");
+ new Function(sec);
+ assert.match(html,/huellas-secciones\.js\?v=\d+/);
+ assert.match(html,/huellas-secciones\.css\?v=\d+/);
+ for(const a of ["huellasPorCasa","huellasPendientes","bioResidente","huellaPersonaForm","huellaLectorPanel","huellaUsosLector"]){
+  assert.match(sec,new RegExp(`anchor:"${a}"`));
+  assert.match(html,new RegExp(`id="${a}"`));
+ }
+ assert.match(sec,/closest\("#biometrico > \.adminOnly > \.card"\)/);
+ assert.match(html,/window\.huellasSeccionesAbrir\?\.\(\)/);
+ assert.match(css,/#biometrico \.hu-tabs\{/);
+ assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(js,/window\.huellasSeccionesContador\?\.\(nPend\)/);
+});
