@@ -1,0 +1,22 @@
+/* Reporte de pagos con comprobante (residente) y revisión (administración). */
+#cuotas .rp-cuotas{display:grid;gap:8px}
+#cuotas .rp-cuota{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border:1px solid #334155;border-radius:12px;background:#0b1220;cursor:pointer}
+#cuotas .rp-cuota input{width:auto;margin-top:4px;accent-color:#22c55e}
+#cuotas .rp-cuota.rp-bloq{opacity:.6;cursor:not-allowed}
+#cuotas .rp-escaneo{margin-top:10px;font-weight:600}
+#cuotas .rp-img{display:block;max-width:min(100%,360px);max-height:420px;margin-top:10px;border-radius:12px;border:1px solid #334155;object-fit:contain;background:#fff}
+#cuotas .rp-validacion{margin-top:12px;display:grid;gap:4px}
+#cuotas .rp-item{border:1px solid #334155;border-left:5px solid #f59e0b;border-radius:14px;padding:12px 14px;margin-top:10px;background:#0b1220}
+#cuotas .rp-item.rp-aprobado{border-left-color:#22c55e}
+#cuotas .rp-item.rp-rechazado{border-left-color:#ef4444}
+#cuotas .rp-item.rp-cancelado{border-left-color:#64748b;opacity:.8}
+#cuotas .rp-fila{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+#cuotas .rp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}
+#cuotas .rp-grid .full{grid-column:1/-1}
+#cuotas .rp-grid b,#cuotas .rp-grid div{overflow-wrap:anywhere}
+#cuotas .rp-lectura{margin:6px 0;color:#cbd5e1}
+#cuotas .rp-motivo{margin:6px 0;color:#fecaca}
+#cuotas .rp-aviso:not(:empty){margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:#422006;color:#fde68a}
+#cuotas .rp-item .mini{margin-top:6px}
+@media(max-width:800px){#cuotas .rp-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){#cuotas .rp-grid{grid-template-columns:1fr}}
