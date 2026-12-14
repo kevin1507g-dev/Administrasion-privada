@@ -4,7 +4,9 @@
  "use strict";
  const config=[
   {id:"misCuotas",label:"🏠 Mis mensualidades",roles:["residente"],anchor:"residentPaidUntil"},
+  {id:"reportar",label:"📤 Reportar pago",roles:["residente"],anchor:"reportePagoForm"},
   {id:"historial",label:"📋 Cuotas registradas",roles:["residente","admin","owner"],anchor:"cuotasRows"},
+  {id:"reportados",label:"📥 Pagos reportados",roles:["admin","owner"],anchor:"reportesPagoAdmin"},
   {id:"automatico",label:"⚙️ Cobro automático",roles:["admin","owner"],anchor:"autoCobroMonto"},
   {id:"adelantos",label:"⏩ Mensualidades adelantadas",roles:["admin","owner"],anchor:"paidUntilCasa"},
   {id:"crear",label:"➕ Crear cuota",roles:["admin","owner"],anchor:"crearCuotaBtn"},
@@ -104,6 +106,13 @@
   window.cuotasSeccionesAbrir(tab);
  };
  window.cuotasSeccionesActualizar=function(){if(init())render();};
+ // Número de pendientes junto al nombre de la pestaña (ej. pagos reportados por revisar).
+ window.cuotasSeccionesContador=function(tab,n){
+  if(!init())return;
+  const item=config.find(x=>x.id===tab),btn=tabs.get(tab);
+  if(!item||!btn)return;
+  btn.textContent=item.label+(n>0?" ("+n+")":"");
+ };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
  else init();
 })();

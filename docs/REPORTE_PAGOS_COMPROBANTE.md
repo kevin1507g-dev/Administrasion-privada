@@ -1,0 +1,34 @@
+# Reporte de pagos con comprobante
+
+## Residente · Cuotas → 📤 Reportar pago
+1. Marca las cuotas que pagó (con un solo comprobante puede cubrir varias).
+2. Elige la cuenta de la administración a la que pagó. Solo aparecen las que tienen terminación registrada.
+3. Sube la foto, captura o PDF del comprobante. El navegador lo lee:
+   - **Folio**: clave de rastreo, folio, número de operación o autorización.
+   - **Monto**: ignora comisión, saldo e IVA.
+   - **Terminación** de la cuenta destino (prefiere las registradas por la administración).
+   - **Fecha**.
+4. Revisa los datos. Cada campo indica si se leyó o se escribió a mano. Luego envía.
+
+La lectura ocurre en el teléfono: Tesseract.js para imágenes y pdf.js para PDF, cargados desde jsDelivr solo al usarse.
+Solo se guarda una copia del comprobante (JPEG comprimido o el PDF) en `condominio-media/comprobantes/<uid>/`.
+
+## Administración · Cuotas → 📥 Pagos reportados
+- Muestra cada reporte con su casa, residente, folio, cuenta (✅ si la terminación coincide), fecha, cuotas y el comprobante.
+- Si el residente corrigió datos a mano, se muestra qué había leído el sistema.
+- **Aprobar** registra los pagos solo: reparte el monto de la cuota más antigua a la más reciente y la referencia es el folio.
+- **Rechazar** pide un motivo, que el residente ve y recibe por notificación.
+
+## Métodos de pago
+Nuevo campo **Terminación de tarjeta o cuenta**: 4 dígitos, varias separadas por coma.
+Los últimos 4 dígitos de la cuenta, CLABE o tarjeta escrita se agregan solos.
+
+## Validaciones del servidor (`reportar_pago`)
+- Solo residentes activos y con casa. Las cuotas deben ser de su casa, con saldo y sin otro reporte pendiente.
+- El monto no puede superar el saldo de las cuotas.
+- La terminación debe estar registrada en la cuenta elegida.
+- El folio no puede estar en otro reporte pendiente o aprobado, ni en un pago ya registrado. Se compara sin espacios, guiones ni mayúsculas.
+- El comprobante debe existir y haberlo subido el mismo residente.
+- Máximo 10 reportes por día por residente.
+
+Migración: `database/reportes_pago_comprobante_20261214.sql` (aplicada).

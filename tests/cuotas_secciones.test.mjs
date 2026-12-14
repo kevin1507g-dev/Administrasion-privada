@@ -11,7 +11,7 @@ for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
  if(m[1].trim())new Function(m[1]);
 }
 assert.match(html,/cuotas-secciones\.css\?v=1/);
-assert.match(html,/cuotas-secciones\.js\?v=1/);
+assert.match(html,/cuotas-secciones\.js\?v=2/);
 assert.match(html,/window\.cuotasSeccionesAbrir\?\.\(\)/);
 assert.match(html,/window\.cuotasSeccionesActualizar\?\.\(\)/);
 assert.ok(html.indexOf('cuotas-secciones.css?v=1')>html.indexOf('panel-organizado.css?v=2'));
@@ -23,7 +23,8 @@ assert.match(script,/ArrowRight/);
 assert.match(script,/ArrowLeft/);
 for(const [id,anchor] of Object.entries({
  misCuotas:'residentPaidUntil',historial:'cuotasRows',automatico:'autoCobroMonto',
- adelantos:'paidUntilCasa',crear:'crearCuotaBtn',duplicados:'duplicatedDuesWarning'
+ adelantos:'paidUntilCasa',crear:'crearCuotaBtn',duplicados:'duplicatedDuesWarning',
+ reportar:'reportePagoForm',reportados:'reportesPagoAdmin'
 })){
  assert.ok(script.includes('id:"'+id+'"'),id+' no tiene pestaña');
  assert.ok(script.includes('anchor:"'+anchor+'"'),anchor+' no se reutiliza');

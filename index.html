@@ -269,6 +269,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
+<link rel="stylesheet" href="./reporte-pago.css?v=1" />
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
@@ -1576,6 +1577,43 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <tbody id="cuotasRows"></tbody>
     </table>
   </div>
+  <div class="card residentOnly" id="reportePagoCard">
+    <h3>📤 Reportar un pago</h3>
+    <p class="muted">Sube la foto, captura o PDF de tu comprobante. El sistema lee el folio, el monto y la terminación de la cuenta; revisa los datos y envíalo. Cuando la administración lo confirme, tu cuota quedará pagada.</p>
+    <div id="reportePagoForm">
+      <label>1. ¿Qué cuotas pagaste?</label>
+      <div id="rpCuotas" class="rp-cuotas"></div>
+      <label for="rpMetodo">2. ¿A qué cuenta de la administración pagaste?</label>
+      <select id="rpMetodo"></select>
+      <p id="rpSinCuentas" class="muted" hidden>La administración aún no registra la terminación de sus cuentas. Avísale para poder reportar pagos aquí.</p>
+      <label for="rpArchivo">3. Comprobante (foto, captura de pantalla o PDF)</label>
+      <input id="rpArchivo" type="file" accept="image/*,application/pdf">
+      <div class="fileHint">Se lee en tu teléfono; solo se guarda una copia para que la administración la revise.</div>
+      <div id="rpEscaneo" class="rp-escaneo" role="status" aria-live="polite"></div>
+      <div id="rpVista"></div>
+      <div id="rpDatos" class="form" hidden>
+        <div><label for="rpFolio">Folio / clave de rastreo / no. de operación</label><input id="rpFolio" maxlength="50" autocomplete="off"><div id="rpFolioNota" class="fileHint"></div></div>
+        <div><label for="rpMonto">Monto pagado</label><input id="rpMonto" type="number" min="0.01" step="0.01" inputmode="decimal"><div id="rpMontoNota" class="fileHint"></div></div>
+        <div><label for="rpTerminacion">Terminación de la cuenta destino (4 dígitos)</label><input id="rpTerminacion" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off"><div id="rpTerminacionNota" class="fileHint"></div></div>
+        <div><label for="rpFecha">Fecha del pago</label><input id="rpFecha" type="date"><div id="rpFechaNota" class="fileHint"></div></div>
+      </div>
+      <div id="rpValidacion" class="rp-validacion" aria-live="polite"></div>
+      <button id="rpEnviar" class="primary" type="button" disabled style="margin-top:12px">📤 Enviar reporte</button>
+    </div>
+    <h3 style="margin-top:22px">🧾 Mis reportes</h3>
+    <div id="rpMisReportes"><p class="muted">Cargando…</p></div>
+  </div>
+
+  <div class="card adminOnly" id="reportesPagoCard">
+    <h3>📥 Pagos reportados por residentes</h3>
+    <p class="muted">Los residentes suben su comprobante y el sistema lee el folio, el monto y la terminación de la cuenta. Verifica en tu banco que el dinero llegó y aprueba: el pago se registra solo y la cuota queda pagada.</p>
+    <div id="reportesPagoAviso" class="rp-aviso"></div>
+    <div id="reportesPagoAdmin"><p class="muted">Cargando…</p></div>
+    <details style="margin-top:14px"><summary>Reportes revisados <span id="reportesPagoHistorialN"></span></summary>
+      <div id="reportesPagoHistorial"></div>
+    </details>
+  </div>
+
 </section>
 
 <section id="pagos">
@@ -1652,6 +1690,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <div><label>Banco</label><input id="mpBanco" placeholder="Ej. BBVA (opcional)"></div>
     <div><label>Beneficiario</label><input id="mpBeneficiario" placeholder="Nombre del beneficiario (opcional)"></div>
     <div><label>Número de cuenta / CLABE</label><input id="mpCuenta" placeholder="Cuenta o CLABE (opcional)"></div>
+    <div class="full"><label>Terminación de tarjeta o cuenta (últimos 4 dígitos)</label><input id="mpTerminaciones" inputmode="numeric" placeholder="Ej. 4821 (varias separadas por coma: 4821, 1234)"><div class="fileHint">Necesaria para que los residentes reporten pagos con comprobante. La terminación de la cuenta/CLABE escrita arriba se agrega sola.</div></div>
     <div class="full"><label>Descripción</label><input id="mpDescripcion" placeholder="Ej. Pagar directamente en administración"></div>
     <div class="full"><label>Instrucciones</label><input id="mpInstrucciones" placeholder="Ej. Escribir número de casa en el concepto"></div>
   </div>
@@ -3874,6 +3913,7 @@ function show(id){
 
   if(id==='cuotas'){
     window.cuotasSeccionesAbrir?.();
+    window.reportePagoCargar?.();
     if(isAdminProfileRole(profile?.rol))cargarConfigCobroAutomatico();
   }
 
@@ -3938,6 +3978,11 @@ function destinoPorTipoNotificacion(tipo){
 function abrirDestinoNotificacion(destino,referencia,tipo){
   let seccion=destino||(['disciplina','disciplina_aclaracion','disciplina_respuesta'].includes(tipo)?'disciplina':destinoPorTipoNotificacion(tipo));
   if(profile?.rol==='residente'&&(tipo==='entrega_entrada'||String(tipo||'').startsWith('contacto_residente_')))seccion='solicitudes';
+  if(['pago_reportado','pago_reporte_rechazado'].includes(tipo)){
+    show('cuotas');
+    window.cuotasSeccionesAbrir?.(tipo==='pago_reportado'?'reportados':'reportar');
+    return;
+  }
   if(['solicitud_eliminacion_cuota','eliminacion_cuota_resuelta'].includes(tipo)){
     show('solicitudes');
     window.solicitudesUnificadasAbrir?.('cuotas');
@@ -7511,10 +7556,13 @@ async function addMetodoPago(){
  const numero_cuenta=document.getElementById('mpCuenta')?.value.trim()||null;
  const descripcion=document.getElementById('mpDescripcion')?.value.trim()||null;
  const instrucciones=document.getElementById('mpInstrucciones')?.value.trim()||null;
+ const terminacionesTxt=document.getElementById('mpTerminaciones')?.value||'';
+ const terminaciones=[...new Set(terminacionesTxt.split(/[^0-9]+/).filter(x=>x))];
+ if(terminaciones.some(x=>x.length!==4)) return alert('Cada terminación debe tener exactamente 4 dígitos (ej. 4821).');
  if(!nombre) return alert('Escribe el nombre del método de pago.');
- const {error}=await sb.from('metodos_pago').insert({nombre,banco,beneficiario,numero_cuenta,descripcion,instrucciones,activo:true,creado_por:user.id});
+ const {error}=await sb.from('metodos_pago').insert({nombre,banco,beneficiario,numero_cuenta,descripcion,instrucciones,terminaciones,activo:true,creado_por:user.id});
  if(error) return alert('No se pudo guardar: '+error.message);
- ['mpNombre','mpBanco','mpBeneficiario','mpCuenta','mpDescripcion','mpInstrucciones'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+ ['mpNombre','mpBanco','mpBeneficiario','mpCuenta','mpDescripcion','mpInstrucciones','mpTerminaciones'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  await loadAll();
  alert('Método de pago agregado correctamente.');
 }
@@ -7530,11 +7578,14 @@ async function editarMetodoPago(id){
  const beneficiario=prompt('Beneficiario:',m.beneficiario||''); if(beneficiario===null)return;
  const cuenta=prompt('Número de cuenta / CLABE:',m.numero_cuenta||''); if(cuenta===null)return;
  const instrucciones=prompt('Instrucciones:',m.instrucciones||''); if(instrucciones===null)return;
+ const termTxt=prompt('Terminaciones de tarjeta/cuenta (4 dígitos, separadas por coma):',(m.terminaciones||[]).join(', ')); if(termTxt===null)return;
+ const terminaciones=[...new Set(termTxt.split(/[^0-9]+/).filter(x=>x))];
+ if(terminaciones.some(x=>x.length!==4)) return alert('Cada terminación debe tener exactamente 4 dígitos (ej. 4821).');
  if(!nombre.trim()) return alert('El nombre no puede quedar vacío.');
  const {error}=await sb.from('metodos_pago').update({
    nombre:nombre.trim(), descripcion:descripcion.trim()||null, banco:banco.trim()||null,
    beneficiario:beneficiario.trim()||null, numero_cuenta:cuenta.trim()||null,
-   instrucciones:instrucciones.trim()||null
+   instrucciones:instrucciones.trim()||null, terminaciones
  }).eq('id',id);
  if(error) return alert('No se pudo editar: '+error.message);
  await loadAll();
@@ -7578,7 +7629,7 @@ function renderMetodosPago(){
    const cuentaCodificada=encodeURIComponent(m.numero_cuenta||'');
    const cuenta=m.numero_cuenta?`<div style="margin-top:10px"><strong>Cuenta / CLABE:</strong><br><span style="font-size:1.08em">${esc(m.numero_cuenta)}</span><br><button style="margin-top:8px" onclick="copiarCuenta(decodeURIComponent('${cuentaCodificada}'))">📋 Copiar cuenta</button></div>`:'';
    const acciones=isAdminProfileRole(profile.rol)?`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button onclick="editarMetodoPago(${m.id})">✏️ Editar</button>${m.activo!==false?`<button class="danger" onclick="cambiarEstadoMetodoPago(${m.id},false)">Suspender</button>`:`<button class="primary" onclick="cambiarEstadoMetodoPago(${m.id},true)">Activar</button>`}<button class="danger" onclick="eliminarMetodoPago(${m.id})">🗑️ Eliminar</button></div>`:'';
-   return `<div class="card" style="margin-bottom:14px"><h3>💳 ${esc(m.nombre||'Método de pago')}</h3>${isAdminProfileRole(profile.rol)?`<div class="badge">${m.activo!==false?'✅ Activo':'⛔ Suspendido'}</div>`:''}${m.descripcion?`<p>${esc(m.descripcion)}</p>`:''}${m.banco?`<p><strong>Banco:</strong> ${esc(m.banco)}</p>`:''}${m.beneficiario?`<p><strong>Beneficiario:</strong> ${esc(m.beneficiario)}</p>`:''}${cuenta}${m.instrucciones?`<p style="margin-top:12px"><strong>Instrucciones:</strong><br>${esc(m.instrucciones)}</p>`:''}${acciones}</div>`;
+   return `<div class="card" style="margin-bottom:14px"><h3>💳 ${esc(m.nombre||'Método de pago')}</h3>${isAdminProfileRole(profile.rol)?`<div class="badge">${m.activo!==false?'✅ Activo':'⛔ Suspendido'}</div>`:''}${m.descripcion?`<p>${esc(m.descripcion)}</p>`:''}${m.banco?`<p><strong>Banco:</strong> ${esc(m.banco)}</p>`:''}${m.beneficiario?`<p><strong>Beneficiario:</strong> ${esc(m.beneficiario)}</p>`:''}${cuenta}${(m.terminaciones||[]).length?`<p><strong>Terminación:</strong> ${m.terminaciones.map(t=>'•••• '+esc(t)).join(' · ')}</p>`:(isAdminProfileRole(profile.rol)?'<p class="muted">⚠️ Sin terminación registrada: los residentes no podrán reportar pagos a esta cuenta.</p>':'')}${m.instrucciones?`<p style="margin-top:12px"><strong>Instrucciones:</strong><br>${esc(m.instrucciones)}</p>`:''}${acciones}</div>`;
  }).join('')||'<div class="card muted">No hay métodos de pago disponibles.</div>';
 }
 
@@ -9060,7 +9111,9 @@ async function actualizarVistaActiva(){
 <script src="./esp32-red.js?v=2"></script>
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
-<script src="./cuotas-secciones.js?v=1"></script>
+<script src="./comprobante-ocr.js?v=1"></script>
+<script src="./reporte-pago.js?v=1"></script>
+<script src="./cuotas-secciones.js?v=2"></script>
 <script src="./panel-admin-secciones.js?v=6"></script>
 <script src="./accesos-secciones.js?v=2"></script>
 <script src="./historial-paqueteria.js?v=1"></script>
