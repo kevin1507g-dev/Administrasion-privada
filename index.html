@@ -935,7 +935,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 
   <div id="esp32RedCard" class="card" style="margin-top:14px">
     <h3>📶 Conexión WiFi del ESP32</h3>
-    <p class="muted" style="margin:4px 0 10px">Requiere firmware V12. El ESP32 informa la señal cada minuto y guarda cada caída (WiFi o internet) aunque esté desconectado; la reporta al volver.</p>
+    <p class="muted" style="margin:4px 0 10px">Requiere firmware V12 (V13 también indica si está en el router o en el repetidor). El ESP32 informa la señal cada minuto y guarda cada caída (WiFi o internet) aunque esté desconectado; la reporta al volver.</p>
     <div class="grid esp32PanelKpis">
       <div class="card"><div class="muted">Señal WiFi</div><div class="kpi" id="esp32RedSenal">—</div><div class="esp32PanelMeta" id="esp32RedSenalMeta">Sin datos</div></div>
       <div class="card"><div class="muted">Caídas (24 h)</div><div class="kpi" id="esp32RedCaidas">—</div><div class="esp32PanelMeta" id="esp32RedCaidasMeta">Sin datos</div></div>
@@ -9057,7 +9057,7 @@ async function actualizarVistaActiva(){
 <script src="./huellas-panel.js?v=2"></script>
 <script src="./huellas-secciones.js?v=1"></script>
 <script src="./esp32-ota.js?v=1"></script>
-<script src="./esp32-red.js?v=1"></script>
+<script src="./esp32-red.js?v=2"></script>
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./cuotas-secciones.js?v=1"></script>

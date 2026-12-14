@@ -85,3 +85,19 @@ test("escapa HTML de la base",()=>{
  ctx.esp32RedPintar({estado:{rssi:-50},eventos:[{tipo:"reinicio",inicio:null,motivo:"<img src=x>"}]});
  assert.doesNotMatch(els.esp32RedTabla.innerHTML,/<img/);
 });
+
+test("V13: dos redes, red del repetidor ignorada si no se configuró, y panel muestra la red",async()=>{
+ const fw13=leer("firmware/ESP32_Residencial_V13_DOS_REDES.ino.txt");
+ const sql13=leer("database/esp32_red_dos_redes_20261214.sql");
+ assert.match(fw13,/#define FW_CODE 13\b/);
+ assert.match(fw13,/WIFI_SSID_2 = "CAMBIA_NOMBRE_REPETIDOR"/);
+ assert.match(fw13,/strncmp\(WIFI_SSID_2,"CAMBIA_",7\)!=0/);
+ assert.match(fw13,/scanNetworks/);
+ assert.match(fw13,/"p_red"/);
+ assert.match(sql13,/p_red text default null/);
+ assert.match(sql13,/drop function if exists public\.esp32_red_reportar\(text,int,int,bigint,text,jsonb\)/);
+ const {ctx,els}=entorno();
+ ctx.esp32RedPintar({estado:{rssi:-58,red:"repetidor"},eventos:[]});
+ assert.match(els.esp32RedSenalMeta.textContent,/repetidor/);
+ assert.match(els.esp32RedSenal.textContent,/Excelente/);
+});
