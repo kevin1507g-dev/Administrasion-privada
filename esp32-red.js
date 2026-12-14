@@ -30,7 +30,8 @@
   const e=d?.estado||null;
   const rssi=Number.isFinite(e?.rssi)?e.rssi:NaN, q=calidad(rssi);
   $("esp32RedSenal").textContent=e&&Number.isFinite(rssi)?q.ico+" "+q.txt:"Sin reporte";
-  $("esp32RedSenalMeta").textContent=e?(Number.isFinite(rssi)?rssi+" dBm · ":"")+q.nota+" Informe: "+fecha(e.rssi_at||e.updated_at)
+  const red=e?.red==="repetidor"?"Conectado al repetidor · ":e?.red==="principal"?"Conectado al router principal · ":"";
+  $("esp32RedSenalMeta").textContent=e?red+(Number.isFinite(rssi)?rssi+" dBm · ":"")+q.nota+" Informe: "+fecha(e.rssi_at||e.updated_at)
    :"Instala el firmware V12 para ver la señal.";
   const n=Number(d?.caidas_24h)||0;
   $("esp32RedCaidas").textContent=e?String(n):"—";

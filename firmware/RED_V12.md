@@ -31,3 +31,15 @@ Tarjeta **📶 Conexión WiFi del ESP32** en el Panel ESP32 (admin/owner): seña
    Partition Scheme: **Default 4MB with spiffs**.
 2. Sketch → Export Compiled Binary. Usa el archivo `.ino.bin` (no el merged / bootloader / partitions).
 3. Súbelo en el Panel ESP32. El equipo lo instala en hasta 10 min.
+
+# Firmware V13 · Router + repetidor (dos nombres de red)
+
+Para cuando el repetidor tiene **otro nombre de red** (con la misma contraseña).
+
+- En `WIFI_SSID_2` escribe el nombre **exacto** del repetidor. Si la contraseña es otra, ponla en `WIFI_PASSWORD_2`.
+  Si se deja `CAMBIA_NOMBRE_REPETIDOR`, funciona igual que V12 (solo la red principal).
+- Al arrancar, y cada vez que reinicia el WiFi, busca las dos redes y se conecta a la de **mejor señal**. Si no ve ninguna, alterna entre ellas.
+- Cada 10 min, si la señal está débil (menos de −75 dBm), revisa si la otra red está 8 dB o más mejor y se cambia.
+  Nunca durante un pulso, un registro de huella o Modo Evento.
+- El panel muestra "Conectado al repetidor" o "Conectado al router principal".
+- Servidor: `database/esp32_red_dos_redes_20261214.sql` (aplicada) agrega `p_red` opcional, así que V12 sigue funcionando.
