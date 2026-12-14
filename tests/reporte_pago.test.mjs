@@ -91,12 +91,29 @@ test("pantallas: pestañas en Cuotas, scripts y terminación en métodos de pago
  assert.match(html,/'pago_reportado','pago_reporte_rechazado'/);
 });
 
-function entorno({rol="residente",reportes=[]}={}){
+const sqlAuto=leer("database/reportes_pago_auto_20261214.sql");
+
+test("SQL v2: aprobación automática, adelantos, folio repetido y reversión",()=>{
+ assert.match(sqlAuto,/v_estado := case when v_editado then 'pendiente' else 'aprobado' end/);
+ assert.match(sqlAuto,/'Folio repetido: ya se usó en otro pago o reporte\.'/);
+ assert.match(sqlAuto,/rechazo_auto, revisado_el\)/);
+ assert.match(sqlAuto,/coalesce\(array_length\(a_per, 1\), 0\) < 24/);
+ assert.match(sqlAuto,/update public\.casas set pagado_hasta = v_nuevo_ph/);
+ assert.match(sqlAuto,/if v_actor\.rol <> 'owner' then/);
+ assert.match(sqlAuto,/delete from public\.pagos where id = any/);
+ assert.match(sqlAuto,/update public\.casas set pagado_hasta = v_ant/);
+ assert.match(sqlAuto,/app\.reporte_pago_silencio/);
+ assert.match(sqlAuto,/revoke all on function access_private\.reporte_pago_aplicar\([^)]*\) from public, anon, authenticated/);
+ // folio de pagos repartidos "(1/3)" también cuenta como usado
+ assert.match(sqlAuto,/regexp_replace\(coalesce\(referencia,''\), ' \\\(\[0-9\]\+\/\[0-9\]\+\\\)\$', ''\)/);
+});
+
+function entorno({rol="residente",reportes=[],resumen={deuda:1100,cuota_mensual:600,pagado_hasta:null}}={}){
  const els={};
  const el=id=>els[id]??=({id,value:"",textContent:"",innerHTML:"",hidden:false,disabled:false,files:[],addEventListener(){}});
  ["reportePagoForm","rpCuotas","rpMetodo","rpSinCuentas","rpArchivo","rpEscaneo","rpVista","rpDatos","rpFolio","rpMonto","rpTerminacion","rpFecha",
   "rpFolioNota","rpMontoNota","rpTerminacionNota","rpFechaNota","rpValidacion","rpEnviar","rpMisReportes",
-  "reportesPagoAdmin","reportesPagoHistorial","reportesPagoHistorialN","reportesPagoAviso"].forEach(el);
+  "reportesPagoAdmin","reportesPagoAprobados","reportesPagoAprobadosN","reportesPagoHistorial","reportesPagoHistorialN","reportesPagoAviso"].forEach(el);
  const llamadas=[];const contador=[];
  const ctx={console,Intl,Number,String,Math,Date,Array,Set,Map,Promise,JSON,Object,
   profile:{rol,casa_id:"c1"},user:{id:"u1"},casaNumero:()=>"12",
@@ -106,7 +123,7 @@ function entorno({rol="residente",reportes=[]}={}){
   cuotasArchivadas:[],pagos:[{cuota_id:2,monto:100}],profiles:[{id:"u1",nombre:"Ana <b>"}],
   metodosPago:[{id:7,nombre:"BBVA",activo:true,terminaciones:["4821"]},{id:8,nombre:"Efectivo",activo:true,terminaciones:[]}],
   sb:{from:()=>({select(){return this},order(){return this},limit:async()=>({data:reportes,error:null})}),
-   rpc:async(f,a)=>{llamadas.push([f,a]);return{data:{ok:true},error:null};}},
+   rpc:async(f,a)=>{llamadas.push([f,a]);return f==="reporte_pago_resumen"?{data:resumen,error:null}:{data:{ok:true},error:null};}},
   document:{readyState:"complete",getElementById:id=>els[id]??null,querySelectorAll:()=>[],addEventListener(){}},
   cuotasSeccionesContador:(t,n)=>contador.push([t,n])
  };
@@ -116,11 +133,15 @@ function entorno({rol="residente",reportes=[]}={}){
  return {ctx,els,llamadas,contador};
 }
 
-test("residente: cuotas con saldo, cuentas con terminación y reportes propios",async()=>{
- const {ctx,els}=entorno({reportes:[{id:"r1",casa_id:"c1",residente_id:"u1",cuota_ids:[1],metodo_nombre:"BBVA",folio:"F<1>",monto:600,terminacion:"4821",estado:"pendiente",created_at:"2026-12-14T10:00:00Z"}]});
+test("residente: deuda, mensualidad, cuentas con terminación y reportes propios",async()=>{
+ const {ctx,els}=entorno({reportes:[
+  {id:"r1",casa_id:"c1",residente_id:"u1",cuota_ids:[],metodo_nombre:"BBVA",folio:"F<1>",monto:600,terminacion:"4821",estado:"pendiente",created_at:"2026-12-14T10:00:00Z"},
+  {id:"r2",casa_id:"c1",residente_id:"u1",cuota_ids:[],metodo_nombre:"BBVA",folio:"F2",monto:1300,terminacion:"4821",estado:"aprobado",aprobado_auto:true,
+   aplicacion:{pagos_deuda:[{concepto:"Nov",monto:600}],adelantos:[{periodo:"2027-01-01",monto:600,completo:true},{periodo:"2027-02-01",monto:100,completo:false}],pagado_hasta_anterior:null,pagado_hasta_nuevo:"2027-01-31"},created_at:"2026-12-13T10:00:00Z"}]});
  await ctx.reportePagoCargar();
- assert.match(els.rpCuotas.innerHTML,/Nov.*ya reportada, en revisión/s);
- assert.match(els.rpCuotas.innerHTML,/Dic<\/b> · \$500\.00/);
+ assert.match(els.rpCuotas.innerHTML,/Tu deuda actual<\/span><br><b class="rp-total">\$1,100\.00/);
+ assert.match(els.rpCuotas.innerHTML,/Mensualidad<\/span><br><b>\$600\.00/);
+ assert.match(els.rpCuotas.innerHTML,/Dic · \$500\.00/);
  assert.doesNotMatch(els.rpCuotas.innerHTML,/Pagada/);
  assert.match(els.rpMetodo.innerHTML,/BBVA · termina en 4821/);
  assert.doesNotMatch(els.rpMetodo.innerHTML,/Efectivo/);
@@ -128,20 +149,49 @@ test("residente: cuotas con saldo, cuentas con terminación y reportes propios",
  assert.match(els.rpMisReportes.innerHTML,/En revisión/);
  assert.match(els.rpMisReportes.innerHTML,/F&lt;1&gt;/);
  assert.match(els.rpMisReportes.innerHTML,/Cancelar reporte/);
+ assert.match(els.rpMisReportes.innerHTML,/Aprobado automáticamente/);
+ assert.match(els.rpMisReportes.innerHTML,/Mensualidades adelantadas: enero de 2027, febrero de 2027 \(abono \$100\.00\)/);
  assert.equal(els.rpEnviar.disabled,true);
 });
 
-test("administración: pendientes, contador, aviso de cuentas sin terminación y escape",async()=>{
- const {ctx,els,contador}=entorno({rol:"admin",reportes:[
-  {id:"r2",casa_id:"c1",residente_id:"u1",cuota_ids:[1,2],metodo_pago_id:7,metodo_nombre:"BBVA",folio:"X1",monto:1100,terminacion:"4821",estado:"pendiente",editado_manual:true,detectado:{monto:"1500",folio:"X1",terminacion:"4821"},created_at:"2026-12-14T10:00:00Z"},
-  {id:"r3",casa_id:"c1",residente_id:"u1",cuota_ids:[1],metodo_pago_id:7,metodo_nombre:"BBVA",folio:"X2",monto:600,terminacion:"4821",estado:"rechazado",motivo_rechazo:"<script>",created_at:"2026-12-13T10:00:00Z"}]});
+test("vista previa: liquida deuda, adelanta mensualidades y rechaza excedentes",async()=>{
+ const {ctx}=entorno();
+ await ctx.reportePagoCargar();
+ let p=ctx.reportePagoPlan(1100);
+ assert.deepEqual([p.aDeuda,p.completos,p.parcial,p.sobra],[1100,0,0,0]);
+ p=ctx.reportePagoPlan(2900);
+ assert.deepEqual([p.aDeuda,p.completos,p.parcial,p.sobra],[1100,3,0,0]);
+ p=ctx.reportePagoPlan(2000);
+ assert.deepEqual([p.aDeuda,p.completos,p.parcial,p.sobra],[1100,1,300,0]);
+ p=ctx.reportePagoPlan(1100+600*30);
+ assert.equal(p.completos,24);
+ assert.ok(p.sobra>0);
+ const sin=entorno({resumen:{deuda:300,cuota_mensual:null}});
+ await sin.ctx.reportePagoCargar();
+ assert.equal(sin.ctx.reportePagoPlan(500).sobra,200);
+});
+
+test("administración: por revisar, aprobados con detalle y revertir solo Owner",async()=>{
+ const reportes=[
+  {id:"r2",casa_id:"c1",residente_id:"u1",cuota_ids:[],metodo_pago_id:7,metodo_nombre:"BBVA",folio:"X1",monto:1100,terminacion:"4821",estado:"pendiente",editado_manual:true,detectado:{monto:"1500",folio:"X1",terminacion:"4821"},created_at:"2026-12-14T10:00:00Z"},
+  {id:"r4",casa_id:"c1",residente_id:"u1",cuota_ids:[],metodo_pago_id:7,metodo_nombre:"BBVA",folio:"X4",monto:1200,terminacion:"4821",estado:"aprobado",aprobado_auto:true,
+   aplicacion:{pagos_deuda:[],adelantos:[{periodo:"2027-01-01",monto:600,completo:true},{periodo:"2027-02-01",monto:600,completo:true}],pagado_hasta_anterior:null,pagado_hasta_nuevo:"2027-02-28"},created_at:"2026-12-13T10:00:00Z"},
+  {id:"r3",casa_id:"c1",residente_id:"u1",cuota_ids:[],metodo_pago_id:7,metodo_nombre:"BBVA",folio:"X2",monto:600,terminacion:"4821",estado:"rechazado",rechazo_auto:true,motivo_rechazo:"<script>",created_at:"2026-12-13T10:00:00Z"}];
+ const {ctx,els,contador}=entorno({rol:"admin",reportes});
  await ctx.reportePagoCargar();
  assert.match(els.reportesPagoAdmin.innerHTML,/Casa 12 · \$1,100\.00/);
  assert.match(els.reportesPagoAdmin.innerHTML,/Ana &lt;b&gt;/);
  assert.match(els.reportesPagoAdmin.innerHTML,/monto leído: \$1,500\.00/);
  assert.match(els.reportesPagoAdmin.innerHTML,/Aprobar y registrar pago/);
- assert.doesNotMatch(els.reportesPagoAdmin.innerHTML,/X2/);
+ assert.match(els.reportesPagoAprobados.innerHTML,/Aprobado automáticamente/);
+ assert.match(els.reportesPagoAprobados.innerHTML,/Cubierto hasta 28 feb 2027/);
+ assert.doesNotMatch(els.reportesPagoAprobados.innerHTML,/revertir pago/);
+ assert.match(els.reportesPagoAprobados.innerHTML,/pide a Sistema Admin/);
+ assert.match(els.reportesPagoHistorial.innerHTML,/Rechazado automáticamente/);
  assert.match(els.reportesPagoHistorial.innerHTML,/&lt;script&gt;/);
  assert.match(els.reportesPagoAviso.innerHTML,/1 método\(s\) de pago activos no tienen terminación/);
  assert.deepEqual(contador.at(-1),["reportados",1]);
+ const o=entorno({rol:"owner",reportes});
+ await o.ctx.reportePagoCargar();
+ assert.match(o.els.reportesPagoAprobados.innerHTML,/Rechazar y revertir pago/);
 });
