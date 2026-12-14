@@ -32,3 +32,18 @@ Los últimos 4 dígitos de la cuenta, CLABE o tarjeta escrita se agregan solos.
 - Máximo 10 reportes por día por residente.
 
 Migración: `database/reportes_pago_comprobante_20261214.sql` (aplicada).
+
+## v2 — Aprobación automática y adelanto de mensualidades
+
+Migración: `database/reportes_pago_auto_20261214.sql` (ya aplicada).
+
+- **Aprobación automática**: si el folio, el monto y la terminación se leyeron del comprobante sin corregirlos a mano, el reporte se aprueba al enviarlo. El sistema registra los pagos y avisa al residente (un solo aviso con el resumen) y a la administración ("Verifica en tu banco").
+- **Si el residente corrigió algún dato a mano**, el reporte queda *Por revisar* y la administración lo aprueba o rechaza.
+- **Cómo se aplica el monto**: primero se liquidan las cuotas pendientes de la casa, de la más antigua a la más reciente. El sobrante adelanta mensualidades con la cuota de *Cobro automático* (máximo 24 meses) y actualiza "cubierto hasta". Si un mes queda incompleto, el saldo queda como abono a ese mes.
+  - No se acepta un monto mayor a la deuda si no hay mensualidad configurada, ni uno que cubra más de 24 meses.
+- **Folio repetido**: se compara con otros reportes y con los pagos registrados (sin el sufijo " (1/3)"). El reporte se guarda como *rechazado automáticamente* y se avisa a la administración.
+- **Rechazar un pago ya aprobado** ("↩️ Rechazar y revertir pago"): esta opción es solo para Sistema Admin (owner), porque implica eliminar pagos. Al usarla, el sistema:
+  - borra los pagos del reporte;
+  - borra las mensualidades adelantadas que quedaron sin pagos;
+  - restaura "cubierto hasta" a su valor anterior;
+  - avisa al residente.

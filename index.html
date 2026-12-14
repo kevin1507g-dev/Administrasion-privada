@@ -269,7 +269,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
-<link rel="stylesheet" href="./reporte-pago.css?v=1" />
+<link rel="stylesheet" href="./reporte-pago.css?v=2" />
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
@@ -1579,9 +1579,9 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div class="card residentOnly" id="reportePagoCard">
     <h3>📤 Reportar un pago</h3>
-    <p class="muted">Sube la foto, captura o PDF de tu comprobante. El sistema lee el folio, el monto y la terminación de la cuenta; revisa los datos y envíalo. Cuando la administración lo confirme, tu cuota quedará pagada.</p>
+    <p class="muted">Sube la foto, captura o PDF de tu comprobante de transferencia. El sistema lee el folio, el monto y la terminación de la cuenta, y si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
     <div id="reportePagoForm">
-      <label>1. ¿Qué cuotas pagaste?</label>
+      <label>1. Tu deuda</label>
       <div id="rpCuotas" class="rp-cuotas"></div>
       <label for="rpMetodo">2. ¿A qué cuenta de la administración pagaste?</label>
       <select id="rpMetodo"></select>
@@ -1598,7 +1598,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
         <div><label for="rpFecha">Fecha del pago</label><input id="rpFecha" type="date"><div id="rpFechaNota" class="fileHint"></div></div>
       </div>
       <div id="rpValidacion" class="rp-validacion" aria-live="polite"></div>
-      <button id="rpEnviar" class="primary" type="button" disabled style="margin-top:12px">📤 Enviar reporte</button>
+      <button id="rpEnviar" class="primary" type="button" disabled style="margin-top:12px">📤 Enviar pago</button>
     </div>
     <h3 style="margin-top:22px">🧾 Mis reportes</h3>
     <div id="rpMisReportes"><p class="muted">Cargando…</p></div>
@@ -1606,10 +1606,14 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 
   <div class="card adminOnly" id="reportesPagoCard">
     <h3>📥 Pagos reportados por residentes</h3>
-    <p class="muted">Los residentes suben su comprobante y el sistema lee el folio, el monto y la terminación de la cuenta. Verifica en tu banco que el dinero llegó y aprueba: el pago se registra solo y la cuota queda pagada.</p>
+    <p class="muted">Los residentes suben su comprobante y el sistema lee el folio, el monto y la terminación de la cuenta. Si los datos se leyeron sin cambios y la terminación es de tu cuenta, el pago <b>se aprueba solo</b> (cubre la deuda y el excedente adelanta mensualidades). Un folio repetido se rechaza solo. Aquí quedan para revisión los que el residente corrigió a mano. Verifica en tu banco los aprobados: Sistema Admin puede rechazar y revertir cualquiera.</p>
     <div id="reportesPagoAviso" class="rp-aviso"></div>
+    <h4 style="margin:14px 0 4px">⏳ Por revisar</h4>
     <div id="reportesPagoAdmin"><p class="muted">Cargando…</p></div>
-    <details style="margin-top:14px"><summary>Reportes revisados <span id="reportesPagoHistorialN"></span></summary>
+    <details style="margin-top:14px" open><summary>✅ Pagos aprobados <span id="reportesPagoAprobadosN"></span></summary>
+      <div id="reportesPagoAprobados"></div>
+    </details>
+    <details style="margin-top:14px"><summary>❌ Rechazados y cancelados <span id="reportesPagoHistorialN"></span></summary>
       <div id="reportesPagoHistorial"></div>
     </details>
   </div>
@@ -9112,7 +9116,7 @@ async function actualizarVistaActiva(){
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./comprobante-ocr.js?v=1"></script>
-<script src="./reporte-pago.js?v=1"></script>
+<script src="./reporte-pago.js?v=2"></script>
 <script src="./cuotas-secciones.js?v=2"></script>
 <script src="./panel-admin-secciones.js?v=6"></script>
 <script src="./accesos-secciones.js?v=2"></script>

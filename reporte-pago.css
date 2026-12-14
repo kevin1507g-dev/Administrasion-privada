@@ -20,3 +20,8 @@
 #cuotas .rp-item .mini{margin-top:6px}
 @media(max-width:800px){#cuotas .rp-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){#cuotas .rp-grid{grid-template-columns:1fr}}
+#cuotas .rp-deuda{display:flex;flex-wrap:wrap;gap:12px 28px;padding:12px 14px;border:1px solid #334155;border-radius:12px;background:#0b1220}
+#cuotas .rp-total{font-size:1.5em}
+#cuotas .rp-lista{margin:10px 0 0;padding-left:20px;color:#cbd5e1}
+#cuotas .rp-aplicacion{margin:6px 0;padding:8px 10px;border-radius:10px;background:#052e16;color:#bbf7d0}
+#cuotas .rp-nota{margin-top:6px;font-size:.9em}
