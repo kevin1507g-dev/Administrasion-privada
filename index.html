@@ -264,6 +264,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./asistente-ia.css?v=9" />
 <link rel="stylesheet" href="./solicitudes-unificadas.css?v=1" />
 <link rel="stylesheet" href="./acciones-menu.css?v=1" />
+<link rel="stylesheet" href="./huellas-control-acceso.css?v=1" />
 <link rel="stylesheet" href="./chat-destinos.css?v=3" />
 <link rel="stylesheet" href="./aviso-cuotas-residente.css?v=1" />
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
@@ -398,7 +399,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <button class="adminOnly" onclick="show('casas')">🏠 Casas</button>
 <button class="adminOnly" type="button" onclick="abrirAgregarCasa()">➕ Agregar casa</button>
 <button class="adminOnly" onclick="show('deudas')">💰 Deuda total</button>
-<button class="controlAccessOnly" onclick="show('porton')">🚧 Controles de portón</button>
+<button class="controlAccessOnly" onclick="show('porton')">🚧 Control de acceso</button>
 <button class="controlAccessOnly" onclick="show('controlDigital')">📲 Control digital</button>
 <button class="adminOnly" type="button" onclick="show('esp32Panel')">🖥️ Panel ESP32</button>
 <button class="adminOnly" type="button" onclick="show('biometrico')">🖐️ Huellas digitales</button>
@@ -971,7 +972,8 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 </section>
 
 <section id="porton" class="controlAccessOnly">
-  <h2>Controles de portón</h2>
+  <h2>🚧 Control de acceso</h2>
+  <p class="muted">Controles de portón y huellas digitales de cada casa en un solo lugar.</p>
 
   <div class="residentOnly card">
     <h3>Mis controles</h3>
@@ -980,6 +982,17 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <table>
         <thead><tr><th>Número de control</th><th>Estado</th></tr></thead>
         <tbody id="residentControlsRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="residentOnly card" style="margin-top:14px">
+    <h3>🖐️ Huellas de mi casa</h3>
+    <p class="muted">Huellas registradas en el lector para tu casa. Si una huella está bloqueada, no abre hasta que la administración la desbloquee.</p>
+    <div class="table">
+      <table>
+        <thead><tr><th>Titular</th><th>Dedo / acceso</th><th>Estado</th></tr></thead>
+        <tbody id="huellasMiCasaRows"><tr><td colspan="3" class="muted">Consultando...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -1015,6 +1028,17 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <p class="muted">Toca una casa para ver sus controles y administrarlos. Al bloquear temporalmente uno de sus controles, se bloquearán también los botones digitales de portón y acceso peatonal para todos los residentes de esa casa.</p>
        <p class="muted">⚠️ Los controles físicos de radiofrecuencia solo cambian de estado en el registro: para desactivarlos realmente en el receptor se necesita un equipo compatible. Mantén siempre disponible una salida segura de emergencia.</p>
       <div id="adminControlsRows"></div>
+    </div>
+
+    <div id="huellasCasaCard" class="card" style="margin-top:14px">
+      <div class="row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <h3 style="margin:0">🖐️ Huellas por casa</h3>
+        <button type="button" class="mini" onclick="window.huellasControlAccesoCargar?.()">↻ Actualizar</button>
+      </div>
+      <p class="muted">Toca una casa para ver sus huellas registradas. Puedes bloquear una huella individual o todas las de la casa: la huella <strong>no se borra del lector</strong>, solo deja de abrir hasta que la desbloquees. Las huellas de Sistema Admin y de otros administradores solo las bloquea Sistema Admin.</p>
+      <input id="huellasCasaBuscar" type="search" placeholder="Buscar casa o nombre..." aria-label="Buscar huellas por casa o nombre">
+      <p id="huellasCasaEstado" class="muted" role="status" aria-live="polite">Consultando huellas...</p>
+      <div id="huellasCasaLista"></div>
     </div>
 
     <div id="controlesBloqueadosPanel" class="card" style="margin-top:14px">
@@ -1276,7 +1300,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <details class="ownerQuickGroup">
         <summary>🚧 Accesos y seguridad<span class="ownerQuickCount">9 opciones</span></summary>
         <div class="ownerQuickGroupLinks">
-          <button type="button" onclick="show('porton')">🚧 Controles de portón</button>
+          <button type="button" onclick="show('porton')">🚧 Control de acceso</button>
           <button type="button" onclick="show('controlDigital')">📲 Control digital</button>
           <button type="button" onclick="show('esp32Panel')">🖥️ ESP32</button>
           <button type="button" onclick="show('biometrico')">🖐️ Biométrico</button>
@@ -3873,7 +3897,7 @@ function show(id){
   }
   if(id==='inicio'&&isAdminProfileRole(profile?.rol))window.panelAdminSeccionesAbrir?.('admin');
   if(id==='ownerPanel'&&isOwnerPanelActive())window.panelAdminSeccionesAbrir?.('owner');
-  if(id==='porton')void window.controlesBloqueosActualizar?.(true);
+  if(id==='porton'){void window.controlesBloqueosActualizar?.(true);void window.huellasControlAccesoCargar?.();}
   const pageTitle=document.getElementById('topbarSectionTitle');
   if(pageTitle&&target){
     pageTitle.textContent=id==='inicio'?'Panel principal':
@@ -7957,7 +7981,7 @@ async function eliminarCasa(id){
     ['profiles','residentes o perfiles'],
     ['cuotas','cuotas'],
     ['pagos','pagos'],
-    ['controles_residenciales','controles de portón'],
+    ['controles_residenciales','controles de acceso'],
     ['visitas','visitas'],
     ['accesos','accesos'],
     ['reportes_mantenimiento','reportes de mantenimiento'],
@@ -9137,6 +9161,7 @@ async function actualizarVistaActiva(){
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./interfon-registro-residente.js?v=1"></script>
 <script src="./aviso-cuotas-residente.js?v=1"></script>
+<script src="./huellas-control-acceso.js?v=1"></script>
 <script src="./acciones-menu.js?v=2"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
 <script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
