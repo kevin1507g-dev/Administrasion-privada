@@ -41,6 +41,7 @@
    if(!data?.error && error?.context?.clone){
     try{const extra=await error.context.clone().json();if(extra?.error)reason=extra.error;
       if(extra?.codigo_twilio)reason+=" (Twilio "+extra.codigo_twilio+")";
+      if(extra?.detalle_twilio)reason+=" · "+extra.detalle_twilio;
     }catch(_){}
    }
    throw Error(String(reason).slice(0,280));
