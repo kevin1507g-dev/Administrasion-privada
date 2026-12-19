@@ -1,0 +1,8 @@
+/* Control de acceso · Huellas por casa */
+.hca-casa{border:1px solid #334155;border-radius:12px;margin-top:10px;padding:14px}
+.hca-casa>summary{cursor:pointer}
+.hca-masivo{margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:8px}
+.hca-ok{color:#4ade80;font-weight:700}
+.hca-bloq{color:#f87171;font-weight:700}
+.hca-fila-bloq td{opacity:.85}
+#huellasCasaBuscar{max-width:360px}
