@@ -28,8 +28,11 @@ function readiness(){
   configurado:account&&auth&&from&&valido};
 }
 async function enviarTwilio(to:string){
+ // WhatsApp identifica los celulares de México como +521 + 10 dígitos
+ // (así llegan los mensajes entrantes); enviar a +52 sin el 1 queda sin entregar.
+ const destino=/^\+52\d{10}$/.test(to)?"+521"+to.slice(3):to;
  const params=new URLSearchParams({
-  To:"whatsapp:"+to,From:sender(),
+  To:"whatsapp:"+destino,From:sender(),
   Body:"Privada Valle de los Beteles: esta es una prueba manual del canal WhatsApp de Administración Residencial. No autoriza accesos ni abre el portón."
  });
  const response=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+sid()+"/Messages.json",{
