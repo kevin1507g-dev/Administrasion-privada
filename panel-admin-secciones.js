@@ -130,7 +130,13 @@
   }
   region.append(intro,tablist,content);
   // Igual que Cuotas: las pestañas quedan inmediatamente bajo el título.
-  root.insertBefore(region,root.querySelector("h2")?.nextElementSibling||null);
+  // Solo un título que sea hijo directo de la sección sirve como referencia:
+  // insertBefore falla si el nodo de referencia está dentro de otra tarjeta.
+  const titulo=[...root.children].find(el=>el.tagName==="H2");
+  const primerCuadro=cfg.sections.flatMap(item=>anchored.get(item.id))[0];
+  const referencia=titulo?titulo.nextElementSibling:
+   (primerCuadro?.parentElement===root?primerCuadro:null);
+  root.insertBefore(region,referencia||null);
   for(const item of cfg.sections){
    const panel=panels.get(item.id);
    for(const node of anchored.get(item.id))panel.appendChild(node);

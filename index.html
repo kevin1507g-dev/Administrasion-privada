@@ -7137,10 +7137,11 @@ function render(){
  renderGastos();
  renderMetodosPago();
  renderCuotasArchivadas();
- window.cuotasSeccionesActualizar?.();
- window.panelAdminSeccionesActualizar?.();
- window.solicitudesUnificadasActualizar?.();
- window.residenteCuotasPendientesActualizar?.();
+ // Un módulo de presentación con error no debe impedir que los demás se actualicen.
+ try{window.cuotasSeccionesActualizar?.();}catch(error){console.error(error);}
+ try{window.panelAdminSeccionesActualizar?.();}catch(error){console.error(error);}
+ try{window.solicitudesUnificadasActualizar?.();}catch(error){console.error(error);}
+ try{window.residenteCuotasPendientesActualizar?.();}catch(error){console.error(error);}
 }
 
 
@@ -9118,7 +9119,7 @@ async function actualizarVistaActiva(){
 <script src="./comprobante-ocr.js?v=1"></script>
 <script src="./reporte-pago.js?v=2"></script>
 <script src="./cuotas-secciones.js?v=2"></script>
-<script src="./panel-admin-secciones.js?v=6"></script>
+<script src="./panel-admin-secciones.js?v=7"></script>
 <script src="./accesos-secciones.js?v=2"></script>
 <script src="./historial-paqueteria.js?v=1"></script>
 <script src="./actualizar-cuadros.js?v=4"></script>
