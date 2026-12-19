@@ -9,7 +9,7 @@ const tabs=readFileSync(new URL("../telefonos-admin-secciones.js",import.meta.ur
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const css=readFileSync(new URL("../interfon-whatsapp-demo.css",import.meta.url),"utf8");
 
-test("Diagnóstico exige cuenta, token, remitente y modo Sandbox",()=>{
+test("Diagnóstico exige cuenta, token, remitente y modo sandbox o produccion",()=>{
  const start=edge.indexOf("const sid=()");
  const stop=edge.indexOf("async function enviarTwilio(",start);
  assert(start>=0&&stop>start);
@@ -23,11 +23,14 @@ test("Diagnóstico exige cuenta, token, remitente y modo Sandbox",()=>{
  TWILIO_WHATSAPP_MODE:"sandbox"};
  assert.equal(ready(vars).configurado,true);
  assert.equal(ready({...vars,TWILIO_WHATSAPP_FROM:""}).configurado,false);
+ assert.equal(ready({...vars,TWILIO_WHATSAPP_MODE:"produccion",TWILIO_WHATSAPP_FROM:"whatsapp:+523321017655"}).configurado,true);
  assert.equal(ready({...vars,TWILIO_WHATSAPP_MODE:"production"}).configurado,false);
+ assert.equal(ready({...vars,TWILIO_WHATSAPP_MODE:""}).configurado,false);
  assert.equal(ready({...vars,TWILIO_AUTH_TOKEN:""}).configurado,false);
  assert.equal(ready({...vars,TWILIO_ACCOUNT_SID:"invalid"}).configurado,false);
  assert.match(edge,/accion==="estado"/);
- assert.match(edge,/solo_sandbox:true,solo_prueba_manual:true,sin_aperturas:true/);
+ assert.match(edge,/solo_prueba_manual:true,sin_aperturas:true/);
+ assert.match(edge,/remitente_ultimos4:/);
 });
 test("Solo Sistema Admin puede enviar a su propio número y de forma manual",()=>{
  assert.match(edge,/owner\.rol!=="owner"/);
@@ -48,7 +51,7 @@ test("Solo aparece en la pestaña owner y sin envíos automáticos",()=>{
  assert.match(tabs,/id:"whatsapp",label:"💬 WhatsApp \(Twilio\)",roles:\["owner"\]/);
  assert.match(html,/id="interfonWhatsappDemo"/);
  assert.match(html,/id="interfonWhatsappUnido"/);
- assert.match(html,/interfon-whatsapp-demo\.js\?v=1/);
+ assert.match(html,/interfon-whatsapp-demo\.js\?v=2/);
  assert.match(html,/interfon-whatsapp-demo\.css\?v=1/);
  assert.match(client,/window\.cargarInterfonWhatsappDemo=check/);
  assert.match(client,/send\.disabled=!owner\(\)\|\|!configured\|\|!consent\.checked\|\|busy/);
