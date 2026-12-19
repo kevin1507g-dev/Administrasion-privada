@@ -59,7 +59,11 @@ test('Gestión general agrupa accesos y conserva los enlaces originales',()=>{
 test('Sistema Admin tolera los cuadros movidos por Solicitudes sin abortar sus pestañas',()=>{
  assert.match(js,/\["ownerEmpresasReparto","ownerChatEspecialListaCard"\]\.includes\(anchor\)/);
  assert.match(js,/document\.getElementById\("solicitudes"\)\?\.contains\(element\)/);
- assert.match(js,/root\.insertBefore\(region,root\.querySelector\("h2"\)\?\.nextElementSibling\|\|null\)/);
+ // El título de referencia debe ser hijo directo: en Inicio el primer h2 está dentro de una tarjeta.
+ assert.match(js,/const titulo=\[\.\.\.root\.children\]\.find\(el=>el\.tagName==="H2"\)/);
+ assert.match(js,/primerCuadro\?\.parentElement===root\?primerCuadro:null/);
+ assert.match(js,/root\.insertBefore\(region,referencia\|\|null\)/);
+ assert.doesNotMatch(js,/root\.querySelector\("h2"\)/);
  assert.match(js,/window\.solicitudesIr\?\.\(category\)/);
  assert.match(js,/function moveOwnerShortcut\(\)/);
  assert.match(js,/document\.addEventListener\("DOMContentLoaded",bootstrap/);
