@@ -31,9 +31,30 @@
     }
     return result;
   }
+  // Reglas CSS que ocultan acciones según el rol de la sesión
+  // (p. ej. body[data-session-role="admin"] button[onclick^='eliminarDeudaCasa(']).
+  // Como el menú copia las acciones, también deben respetarse aquí.
+  let roleSelectors=null;
+  function hiddenByRole(el){
+    if(!roleSelectors){
+      roleSelectors=[];
+      for(const sheet of document.styleSheets||[]){
+        let rules;try{rules=sheet.cssRules;}catch(_){continue;}
+        for(const rule of rules||[]){
+          if(!rule.selectorText||!rule.selectorText.includes('data-session-role'))continue;
+          if(rule.style?.display!=='none')continue;
+          for(const sel of rule.selectorText.split(/,(?![^\[]*\])/)){
+            const t=sel.trim();
+            try{document.querySelector(t);roleSelectors.push(t);}catch(_){}
+          }
+        }
+      }
+    }
+    return roleSelectors.some(sel=>{try{return el.matches(sel);}catch(_){return false;}});
+  }
   function actionElements(source){
     return [...source.querySelectorAll('button,a[href],[role="button"]')].filter(el=>
-      !el.matches('.ar-action-trigger,[data-ar-skip]') &&
+      !el.matches('.ar-action-trigger,[data-ar-skip]') && !hiddenByRole(el) &&
       // La fuente tiene aria-hidden y display:none para no duplicar botones
       // accesibles; eso NO debe excluir a las acciones originales.
       !el.hidden && el.getAttribute('aria-hidden')!=='true' &&
@@ -133,6 +154,8 @@
     const originals=[...cell.querySelectorAll('button,a[href],[role="button"]')]
       .filter(el=>!el.closest('form')&&!el.closest('[hidden]')&&!el.matches('[data-ar-skip]'));
     if(!originals.length)return;
+    // Si todas las acciones están ocultas para este rol, no mostrar "⋮".
+    if(originals.every(hiddenByRole))return;
     // No tocar celdas que incluyan controles más complejos (p.ej. formularios).
     const source=document.createElement('span');
     source.className=SOURCE_CLASS;
