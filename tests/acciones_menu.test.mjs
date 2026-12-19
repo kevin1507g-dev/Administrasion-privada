@@ -6,7 +6,13 @@ const code=readFileSync(new URL('../acciones-menu.js',import.meta.url),'utf8');
 const css=readFileSync(new URL('../acciones-menu.css',import.meta.url),'utf8');
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 new Function(code);
-assert.match(html,/acciones-menu\.js\?v=1/);
+assert.match(html,/acciones-menu\.js\?v=2/);
+// Las acciones ocultas por rol (solo Sistema Admin) no deben aparecer en el menú ⋮.
+assert.match(code,/function hiddenByRole\(el\)/);
+assert.match(code,/!hiddenByRole\(el\)/);
+assert.match(code,/originals\.every\(hiddenByRole\)/);
+assert.match(html,/body\[data-session-role="admin"\] button\[onclick\^='eliminarDeudaCasa\('\]/);
+assert.match(html,/profile\?\.rol==='owner'\?'<button class="danger" onclick="eliminarDeudaCasa/);
 assert.match(html,/acciones-menu\.css\?v=1/);
 assert.match(css,/position:fixed!important/);
 assert.doesNotMatch(css,/inset:auto!important/);

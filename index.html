@@ -7080,7 +7080,7 @@ function render(){
  if(document.getElementById('deudaTotal')) deudaTotal.textContent=money(deudaGeneral);
  if(document.getElementById('deudoresCount')) deudoresCount.textContent=deudas.filter(d=>d.pendiente>0.009).length;
  if(document.getElementById('deudasRows')){
-    deudasRows.innerHTML=deudas.filter(d=>d.pendiente>0.009).map(d=>'<tr><td><strong>Casa '+esc(casaNumero(d.casa_id))+'</strong></td><td>'+esc(nombresCasa(d.casa_id)||'Sin residente')+'</td><td>'+d.cuotas+'</td><td>'+money(d.pagado)+'</td><td><strong>'+money(d.pendiente)+'</strong></td><td><button class="danger" onclick="eliminarDeudaCasa(\''+d.casa_id+'\')">🗑️ Eliminar deuda</button></td></tr>').join('')||'<tr><td colspan="6" class="muted">No hay deudas pendientes.</td></tr>';
+    deudasRows.innerHTML=deudas.filter(d=>d.pendiente>0.009).map(d=>'<tr><td><strong>Casa '+esc(casaNumero(d.casa_id))+'</strong></td><td>'+esc(nombresCasa(d.casa_id)||'Sin residente')+'</td><td>'+d.cuotas+'</td><td>'+money(d.pagado)+'</td><td><strong>'+money(d.pendiente)+'</strong></td><td>'+(profile?.rol==='owner'?'<button class="danger" onclick="eliminarDeudaCasa(\''+d.casa_id+'\')">🗑️ Eliminar deuda</button>':'<span class="muted">Solo Sistema Admin</span>')+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">No hay deudas pendientes.</td></tr>';
   }
   renderResidentes();
  const solicitudesBody=document.getElementById('solicitudesRows');
@@ -9129,7 +9129,7 @@ async function actualizarVistaActiva(){
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./interfon-registro-residente.js?v=1"></script>
 <script src="./aviso-cuotas-residente.js?v=1"></script>
-<script src="./acciones-menu.js?v=1"></script>
+<script src="./acciones-menu.js?v=2"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
 <script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
 <script src="./interfon-residentes-owner.js?v=8"></script>
