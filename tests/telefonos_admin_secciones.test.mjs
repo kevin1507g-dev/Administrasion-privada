@@ -46,7 +46,7 @@ test('Los roles mantienen sus tarjetas visibles sin cambiar permisos del servido
 });
 
 test('WhatsApp usa un único panel y prueba manual, sin SMS ni apertura', () => {
- assert.match(html, /interfon-whatsapp-demo\.js\?v=1/);
+ assert.match(html, /interfon-whatsapp-demo\.js\?v=2/);
  assert.match(html, /interfon-whatsapp-demo\.css\?v=1/);
  assert.match(html, /id="interfonWhatsappUnido"/);
  assert.match(html, /id="interfonWhatsappEnviar"/);

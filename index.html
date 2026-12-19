@@ -2128,22 +2128,22 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div id="interfonWhatsappDemo" class="card ownerOnly hidden" style="margin-bottom:14px">
     <h3>💬 WhatsApp con Twilio · Prueba de Sistema Admin</h3>
-    <p class="muted">Puedes probar WhatsApp con el <strong>Sandbox de Twilio</strong> sin esperar la compra del número de Guadalajara. Esta prueba envía, solo si lo confirmas, un mensaje a tu celular verificado. No envía avisos a residentes ni abre accesos.</p>
+    <p class="muted">Prueba el número de WhatsApp de la privada enviando, solo si lo confirmas, un mensaje a tu celular verificado. No envía avisos a residentes ni abre accesos.</p>
     <div class="interfonWhatsappBox">
-      <strong>Preparación del Sandbox</strong>
+      <strong>Preparación</strong>
       <ol>
-        <li>Entra a <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer">Twilio Console</a> → Messaging → Try out WhatsApp Sandbox.</li>
-        <li>En tu WhatsApp personal, envía desde <strong>tu teléfono verificado</strong> el código <strong>join</strong> y la palabra indicada por Twilio al número de Sandbox que aparezca en la consola.</li>
-        <li>Configura en Supabase el remitente del Sandbox como <code>TWILIO_WHATSAPP_FROM</code> y <code>TWILIO_WHATSAPP_MODE=sandbox</code>. El valor del remitente debe tener formato <code>whatsapp:+número</code>.</li>
+        <li>En Twilio, el número debe aparecer <strong>Online</strong> en Messaging → Senders → WhatsApp senders.</li>
+        <li>En Supabase → Edge Functions → Secrets configura <code>TWILIO_WHATSAPP_FROM</code> con formato <code>whatsapp:+número</code> y <code>TWILIO_WHATSAPP_MODE=produccion</code> (o <code>sandbox</code> para el número de pruebas de Twilio).</li>
+        <li>Desde <strong>tu teléfono verificado</strong>, escribe «Hola» por WhatsApp al número de la privada. WhatsApp solo permite texto libre durante 24 horas después de que la persona escribe; los avisos que inicia la privada requieren plantillas aprobadas por Meta.</li>
       </ol>
-      <p class="muted">El Sandbox usa el número y código que muestra tu propia consola Twilio; no inventes uno. Las pruebas pueden generar cargos de mensajería.</p>
+      <p class="muted">Las pruebas pueden generar cargos de mensajería en Twilio y Meta.</p>
       <strong>Estado de Twilio WhatsApp</strong>
       <ul id="interfonWhatsappChecklist"><li>Pulsa «Revisar configuración» para consultar los requisitos.</li></ul>
     </div>
     <p id="interfonWhatsappEstado" class="muted" role="status" aria-live="polite">Aún no se ha comprobado WhatsApp.</p>
     <label class="interfonWhatsappConsent">
       <input type="checkbox" id="interfonWhatsappUnido">
-      <span>Confirmo que soy el titular autorizado, que uní mi propio WhatsApp al Sandbox y que acepto el costo de una única prueba.</span>
+      <span>Confirmo que soy el titular autorizado, que escribí primero al número de WhatsApp de la privada (o me uní al Sandbox) y que acepto el costo de una única prueba.</span>
     </label>
     <div class="interfonWhatsappActions">
       <button id="interfonWhatsappActualizar" type="button">↻ Revisar configuración</button>
@@ -9263,7 +9263,7 @@ async function actualizarVistaActiva(){
  });
 })();
 </script>
-<script src="./interfon-whatsapp-demo.js?v=1"></script>
+<script src="./interfon-whatsapp-demo.js?v=2"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 <script src="./paqueteria-evento.js?v=6" defer></script>
 <script src="./control-digital-pulsacion.js?v=1" defer></script>

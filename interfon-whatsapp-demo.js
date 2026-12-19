@@ -1,4 +1,4 @@
-// Prueba aislada de WhatsApp Twilio Sandbox: únicamente Sistema Admin.
+// Prueba aislada de WhatsApp con Twilio (Sandbox o número aprobado): únicamente Sistema Admin.
 // No se envía ningún mensaje al cargar la pestaña.
 (()=>{
  "use strict";
@@ -22,8 +22,8 @@
   for(const [key,label] of Object.entries({
    TWILIO_ACCOUNT_SID:"Cuenta Twilio",
    TWILIO_AUTH_TOKEN:"Autenticación de Twilio",
-   TWILIO_WHATSAPP_FROM:"Número de WhatsApp Sandbox",
-   TWILIO_WHATSAPP_MODE:"Modo Sandbox de pruebas"
+   TWILIO_WHATSAPP_FROM:"Número remitente de WhatsApp",
+   TWILIO_WHATSAPP_MODE:"Modo (sandbox o produccion)"
   })){
    const li=document.createElement("li");
    const ok=items?.[key]===true;
@@ -58,9 +58,12 @@
    const data=await invoke("estado");
    configured=data.configurado===true;
    list(data.requisitos);
-   status.textContent=configured
-    ?"Las variables de Twilio tienen formato válido. Confirma que tu celular está unido al Sandbox antes de probar; esto no verifica todavía la entrega."
-    :"Faltan configuraciones privadas. La prueba permanecerá bloqueada hasta completar la lista.";
+   const remitente=data.remitente_ultimos4?" (remitente terminado en "+data.remitente_ultimos4+")":"";
+   status.textContent=!configured
+    ?"Faltan configuraciones privadas. La prueba permanecerá bloqueada hasta completar la lista."
+    :data.modo==="produccion"
+     ?"Número de WhatsApp de la privada configurado"+remitente+". Antes de probar, escribe «Hola» desde tu WhatsApp a ese número para abrir la ventana de 24 horas."
+     :"Modo Sandbox"+remitente+". Confirma que tu celular está unido al Sandbox antes de probar; esto no verifica todavía la entrega.";
   }catch(err){
    configured=false;list(null);status.textContent="No se pudo consultar WhatsApp: "+(err?.message||"sin conexión");
   }finally{busy=false;controls();}
@@ -69,7 +72,7 @@
   if(!owner()||busy||!configured||!consent.checked)return;
   const ok=window.confirm(
    "¿Enviar UN mensaje de prueba de Twilio WhatsApp a tu propio celular verificado?\n\n"+
-   "Confirma que tu WhatsApp ya se unió al Sandbox y escribiste el mensaje de incorporación desde ese mismo celular. "+
+   "Confirma que desde ese mismo celular ya escribiste al número de WhatsApp de la privada (o te uniste al Sandbox). "+
    "Twilio puede cobrar por este mensaje. No se contactará a residentes ni se abrirá el portón."
   );
   if(!ok)return;
