@@ -2357,7 +2357,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <div class="card esp32PanelTable adminOnly" style="margin-top:14px">
     <h3>🖥️ Historial de accesos del ESP32</h3>
     <div class="esp32PanelActions"><button type="button" onclick="refreshEsp32History()">↻ Actualizar historial</button><span id="esp32HistoryStatus" role="status" class="muted">Esperando consulta...</span></div>
-    <p class="esp32PanelNote">Identificación por cuenta: muestra quién solicitó cada apertura y su casa registrada. Un pulso confirmado no indica la posición física de la puerta o del portón.</p>
+    <p class="esp32PanelNote">Muestra quién abrió, su casa y cómo: 🖐️ huella (incluye familiares sin cuenta), 📱 app o 🛵 repartidor. Un pulso confirmado no indica la posición física de la puerta o del portón.</p>
     <div class="table">
       <table><thead><tr><th>Hora</th><th>Solicitó</th><th>Casa</th><th>Acceso</th><th>Resultado</th><th>Confirmación</th></tr></thead>
       <tbody id="esp32HistoryRows"><tr><td colspan="6">Cargando historial...</td></tr></tbody></table>
@@ -8938,8 +8938,16 @@ function esp32RenderTemperature(temperature,serverTime){
 }
 function esp32PanelActor(cmd){
   if(typeof cmd?.actor_name!=='string'||!cmd.actor_name.trim())return 'Identidad no disponible';
-  const role=cmd.actor_role==='residente'?'Residente':cmd.actor_role==='admin'?'Administrador':cmd.actor_role==='guardia'?'Guardia':'Cuenta';
+  const role=cmd.actor_role==='residente'?'Residente':cmd.actor_role==='admin'?'Administrador':cmd.actor_role==='owner'?'Sistema Admin':cmd.actor_role==='guardia'?'Guardia':
+    cmd.actor_role==='familiar'?'Familiar sin cuenta'+(typeof cmd.actor_nota==='string'&&cmd.actor_nota.trim()?' ('+cmd.actor_nota.trim()+')':''):
+    cmd.actor_role==='repartidor'?'Repartidor':'Cuenta';
   return cmd.actor_name.trim()+' · '+role;
+}
+function esp32PanelMetodo(cmd){
+  if(cmd?.metodo==='huella')return '🖐️ Huella'+(Number.isInteger(cmd.huella_slot)?' #'+cmd.huella_slot:'');
+  if(cmd?.metodo==='repartidor')return '🛵 Repartidor';
+  if(cmd?.metodo==='app')return '📱 App';
+  return '';
 }
 function esp32PanelHouse(cmd){
   return typeof cmd?.actor_house==='string'&&cmd.actor_house.trim()
@@ -9075,7 +9083,7 @@ async function refreshEsp32History(){
     esp32PanelDate(cmd.created_at),
     esp32PanelActor(cmd),
     esp32PanelHouse(cmd),
-    targetLabels[cmd.target]||'Desconocido',
+    (targetLabels[cmd.target]||'Desconocido')+(esp32PanelMetodo(cmd)?' · '+esp32PanelMetodo(cmd):''),
     stateLabels[cmd.state]||'Estado desconocido',
     cmd.confirmed_at?esp32PanelDate(cmd.confirmed_at):'—'
    ])row.insertCell().textContent=value;
