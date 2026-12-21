@@ -3,7 +3,9 @@
 (function(){
  "use strict";
  const sections=[
-  {id:"casas",label:"🏠 Teléfonos de residentes",roles:["owner"],anchor:"interfonResidentesOwner"},
+  {id:"pendientes",label:"📋 Quién falta",roles:["owner","admin"],anchor:"telefonosPendientesCard"},
+ {id:"corte",label:"⏰ Avisos de corte",roles:["owner","admin"],anchor:"corteLlamadasCard"},
+ {id:"casas",label:"🏠 Teléfonos de residentes",roles:["owner"],anchor:"interfonResidentesOwner"},
   {id:"mio",label:"📞 Mi teléfono",roles:["residente","owner","admin"],anchor:"interfonTelConfigCard"},
   {id:"llamadas",label:"🧪 Prueba de llamada",roles:["owner"],anchor:"interfonVoiceDemo"},
   {id:"whatsapp",label:"💬 WhatsApp (Twilio)",roles:["owner"],anchor:"interfonWhatsappDemo"},
@@ -21,7 +23,7 @@
   if(!activeRole)return;
   const eligible=sections.filter(permitted);
   if(!eligible.some(item=>item.id===selected))
-   selected=activeRole==="owner"?"casas":"mio";
+   selected=activeRole==="owner"||activeRole==="admin"?"pendientes":"mio";
   if(!eligible.some(item=>item.id===selected))selected=eligible[0]?.id||"";
   for(const item of sections){
    const shown=permitted(item),active=shown&&selected===item.id;
@@ -42,6 +44,8 @@
   selected=id;
   render();
   if(id==="whatsapp")window.cargarInterfonWhatsappDemo?.();
+  if(id==="pendientes")window.telefonosPendientesCargar?.();
+  if(id==="corte")window.corteLlamadasCargar?.();
   if(focus)tabs.get(id)?.focus();
  }
  function init(){
@@ -108,6 +112,8 @@
   if(tab&&sections.some(item=>item.id===tab&&permitted(item)))selected=tab;
   render();
   if(selected==="whatsapp")window.cargarInterfonWhatsappDemo?.();
+  if(selected==="pendientes")window.telefonosPendientesCargar?.();
+  if(selected==="corte")window.corteLlamadasCargar?.();
  };
  window.telefonosAdminSeccionesActualizar=function(){if(init())render();};
  if(document.readyState==="loading")
