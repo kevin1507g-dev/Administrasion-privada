@@ -63,6 +63,12 @@
     if(malo.test(n))p-=5;
     out.push({valor:v,p,linea:i});
    }
+   // Renglón que solo trae la cifra, debajo de "Monto", "Total", "Importe"…
+   const solo=l.match(/^\s*([0-9]{1,6}(?:[.,][0-9]{2})?)\s*$/);
+   if(solo&&clave.test(previa)&&!/[0-9]/.test(previa)&&!malo.test(previa)){
+    const v=numero(solo[1]);
+    if(v!=null)out.push({valor:v,p:4,linea:i});
+   }
   });
   return out.sort((a,b)=>b.p-a.p||b.valor-a.valor);
  }
@@ -223,7 +229,9 @@
  }
  async function ocr(canvas,progreso){
   await cargarScript(TESSERACT_URL);
-  const worker=await window.Tesseract.createWorker("spa",1,{
+  // "spa+eng": el modelo en español confunde "#" con "+1", "4" u "H" (folios de Mercado Pago);
+  // con inglés de respaldo se lee el símbolo correcto sin perder acentos ni fechas.
+  const worker=await window.Tesseract.createWorker("spa+eng",1,{
    logger:m=>{if(m.status==="recognizing text")progreso?.(Math.round(m.progress*100));}
   });
   try{return (await worker.recognize(canvas)).data.text||"";}
