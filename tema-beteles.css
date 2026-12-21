@@ -1,0 +1,117 @@
+/* Tema "Beteles": verde del logotipo, dorado y crema. Solo presentación.
+   Se carga al final para sobreponerse a ui-modern.css sin tocar la lógica. */
+html[data-ui-theme]:root{
+  --bt-verde:#0C3924;--bt-verde2:#134A30;--bt-verde3:#1E6B45;
+  --bt-oro:#E1C679;--bt-oro2:#A97C30;--bt-crema:#F3F1EA;
+  color-scheme:dark;
+  --bg:#0A1F16;--p:#10291D;--p2:#183A29;--t:#EEF3EE;--m:#A9BDB0;
+  --g:#5FCB97;--r:#F08A86;--b:#E1C679;
+  --ui-line:rgba(225,198,121,.16);--ui-field:#0D2419;
+  --ui-panel:rgba(16,41,29,.94);--ui-raised:#1A3E2C;
+  --ui-sidebar:#0C3924;--ui-topbar:rgba(12,40,27,.92);
+  --ui-shadow:0 16px 44px rgba(0,10,5,.28);--ui-glow:rgba(225,198,121,.06);
+}
+html[data-ui-theme="light"]:root{
+  color-scheme:light;
+  --bg:#F3F1EA;--p:#FFFFFF;--p2:#F1EEE5;--t:#1B2420;--m:#56645B;
+  --g:#1E6B45;--r:#B4323F;--b:#0C3924;
+  --ui-line:rgba(12,57,36,.13);--ui-field:#FFFFFF;
+  --ui-panel:rgba(255,255,255,.97);--ui-raised:#F1EEE5;
+  --ui-sidebar:#0C3924;--ui-topbar:rgba(255,255,255,.94);
+  --ui-shadow:0 10px 30px rgba(12,57,36,.07);--ui-glow:rgba(169,124,48,.05);
+}
+body{
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg);
+}
+h1,h2,h3,.kpi,.appTopbarCopy strong,.sidebarBrand,.menuHeader h3{
+  font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.015em;
+}
+html[data-ui-theme="light"] h1,html[data-ui-theme="light"] h2,html[data-ui-theme="light"] h3{color:var(--bt-verde)}
+::selection{background:rgba(225,198,121,.45)}
+
+/* Botones */
+button.primary,.primary{
+  background:var(--bt-verde);color:#fff;border:1px solid var(--bt-verde);
+  box-shadow:0 6px 16px rgba(12,57,36,.18);
+}
+button.primary:hover:not(:disabled){background:var(--bt-verde2);border-color:var(--bt-verde2);box-shadow:0 8px 20px rgba(12,57,36,.24)}
+html[data-ui-theme="dark"] button.primary,html[data-ui-theme="dark"] .primary{
+  background:linear-gradient(135deg,var(--bt-oro),var(--bt-oro2));color:#2B1F06;border-color:rgba(255,255,255,.18);
+}
+html[data-ui-theme="dark"] button.primary:hover:not(:disabled){background:linear-gradient(135deg,#ECD594,#BA8C3C)}
+button:hover:not(:disabled){border-color:rgba(169,124,48,.35)}
+input:focus,select:focus,textarea:focus{border-color:var(--bt-oro2);box-shadow:0 0 0 3px rgba(225,198,121,.28)}
+button:focus-visible,a:focus-visible{outline-color:var(--bt-oro2)}
+
+/* Tarjetas */
+.card{border-radius:16px;border-color:var(--ui-line)}
+html[data-ui-theme="light"] .card{box-shadow:0 1px 2px rgba(12,57,36,.04)}
+.kpi{color:var(--t)}
+html[data-ui-theme="light"] .kpi{color:var(--bt-verde)}
+
+/* Menú lateral: siempre verde del logotipo */
+aside{background:var(--bt-verde)!important;border-right:0;color:#E8EFE9}
+aside .menuHeader{border-bottom-color:rgba(225,198,121,.18)}
+aside .menuHeader h3,aside .sidebarBrand{color:#fff}
+aside #who{background:rgba(255,255,255,.06);border-color:rgba(225,198,121,.18);color:#D5E1D8}
+aside .navSectionLabel{color:#9DB5A6;letter-spacing:.1em;font-size:.66rem}
+aside .nav button{color:#D5E1D8}
+aside .nav button:hover:not(:disabled){background:rgba(255,255,255,.07);color:#fff;border-color:transparent}
+aside .nav button.ui-active,aside .nav button.ui-active:hover{
+  background:var(--bt-verde2);color:#fff;border-color:transparent;box-shadow:inset 3px 0 var(--bt-oro);
+}
+aside .nav button.primary{background:rgba(225,198,121,.12);color:var(--bt-oro);border-color:rgba(225,198,121,.3);box-shadow:none}
+aside .nav button .badge{background:var(--bt-oro);color:#2B1F06}
+aside .menuClose{background:rgba(255,255,255,.08);color:#fff}
+.bt-ico{flex:none;width:18px;height:18px;display:inline-grid;place-items:center}
+.bt-ico svg{width:18px;height:18px}
+aside .nav button.ui-active .bt-ico svg{stroke:var(--bt-oro)}
+
+/* Barra superior y portada */
+.appBrandMark{background:var(--bt-crema);border-color:rgba(169,124,48,.4)}
+.uiThemeButton{background:var(--p2)}
+.menuToggle{background:var(--bt-verde);color:#fff;border-color:var(--bt-verde)}
+.dashboardHero{
+  background:var(--bt-verde);border:0;color:#fff;
+}
+.dashboardHero::after{background:radial-gradient(circle,rgba(225,198,121,.22),transparent 69%)}
+.dashboardHero h1{color:#fff!important}
+.dashboardHero p{color:#C9D8CE}
+.dashboardEyebrow{color:var(--bt-oro)}
+.dashboardHero .heroActions button:not(.primary){background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
+.dashboardHero .heroActions button.primary{background:linear-gradient(135deg,var(--bt-oro),var(--bt-oro2));color:#2B1F06;border-color:transparent}
+.badge{background:var(--p2);color:var(--t)}
+
+/* Tarjeta de saldo del residente */
+.bt-saldo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin:0 0 18px;padding:20px 22px;border-radius:18px;background:var(--p);border:1px solid var(--ui-line);box-shadow:var(--ui-shadow)}
+.bt-saldo-info{display:grid;gap:4px;min-width:0}
+.bt-saldo-label{color:var(--m);font-size:.86rem}
+.bt-saldo-monto{font-family:"Space Grotesk",Inter,sans-serif;font-size:2rem;font-weight:700;line-height:1.1;color:var(--t)}
+html[data-ui-theme="light"] .bt-saldo-monto{color:var(--bt-verde)}
+.bt-saldo-det{color:var(--m);font-size:.88rem}
+.bt-chip{justify-self:start;display:inline-block;padding:4px 11px;border-radius:999px;font-size:.78rem;font-weight:700}
+.bt-chip-ok{background:rgba(30,107,69,.14);color:var(--g)}
+.bt-chip-aviso{background:#FBEBD6;color:#8A4F0C}
+.bt-chip-mal{background:#FBE1E1;color:#9B2530}
+.bt-saldo-acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.bt-saldo-acciones button{min-height:46px;padding:10px 18px}
+.bt-btn-oro{background:#FBF6E8;color:#6B4E17;border:1px solid #C9B37A}
+html[data-ui-theme="dark"] .bt-btn-oro{background:rgba(225,198,121,.1);color:var(--bt-oro);border-color:rgba(225,198,121,.35)}
+.bt-porton{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border-radius:14px;border:0;
+  background:linear-gradient(135deg,var(--bt-oro),var(--bt-oro2));color:#2B1F06;font-size:1.05rem;font-weight:800}
+.bt-porton:hover:not(:disabled){background:linear-gradient(135deg,#ECD594,#BA8C3C)}
+@media(max-width:700px){
+  .bt-saldo{grid-template-columns:1fr;padding:18px}
+  .bt-saldo-acciones{display:grid;grid-template-columns:1fr 1fr;justify-content:stretch}
+}
+@media(prefers-reduced-motion:reduce){button,.nav button{transition:none!important}}
+/* Detalles: indicadores e inicio de sesión */
+.grid>.card::after{background:radial-gradient(circle,rgba(225,198,121,.16),transparent 70%)}
+.grid>.card:hover{border-color:rgba(169,124,48,.35)}
+.login{background:radial-gradient(ellipse at 50% 12%,rgba(225,198,121,.18),transparent 60%),var(--bg)}
+.login .card::before{background:linear-gradient(90deg,#0C3924,#1E6B45 55%,#E1C679)}
+/* Pestañas seleccionadas de todos los módulos con el verde del logotipo */
+:is(.ac-tab.ac-selected,.cu-tab.cu-selected,.hu-tab.hu-selected,.pa-tab.pa-selected,.su-tab.su-selected,.ta-tab.ta-selected,.tp-chip.tp-on){
+  background:#0C3924!important;border-color:#0C3924!important;color:#fff!important;box-shadow:inset 0 -3px #E1C679!important;
+}

@@ -63,13 +63,13 @@ html[data-ui-theme="light"] #interfonTelefonos .ta-tab.ta-selected{
 }
 /* Quién falta + avisos de corte */
 #interfonTelefonos .tp-resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 12px}
-#interfonTelefonos .tp-kpi{border-radius:14px;padding:10px;text-align:center;border:1px solid #3d756f;background:#12303a}
+#interfonTelefonos .tp-kpi{border-radius:14px;padding:10px;text-align:center;border:1px solid var(--ui-line,#3d756f);background:var(--p2,#12303a)}
 #interfonTelefonos .tp-kpi b{display:block;font-size:1.6rem}
 #interfonTelefonos .tp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
-#interfonTelefonos .tp-chip{border:1px solid #3d756f;background:#183841;color:#d9ece6;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+#interfonTelefonos .tp-chip{border:1px solid var(--ui-line,#3d756f);background:var(--p2,#183841);color:var(--t,#d9ece6);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 #interfonTelefonos .tp-chip.tp-on{background:#0b765e;border-color:#50c9ab;color:#fff}
 #interfonTelefonos .tp-lista{display:grid;gap:8px}
-#interfonTelefonos .tp-fila{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid #2c5560;border-radius:12px;background:#0f2730}
+#interfonTelefonos .tp-fila{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--ui-line,#2c5560);border-radius:12px;background:var(--p,#0f2730)}
 #interfonTelefonos .tp-det{grid-column:1/-1;font-size:13px;line-height:1.45}
 #interfonTelefonos .tp-estado{justify-self:end;font-size:13px;font-weight:700}
 #interfonTelefonos .tp-verde{color:#5fe0b0}
@@ -81,4 +81,7 @@ html[data-ui-theme="light"] #interfonTelefonos .ta-tab.ta-selected{
 #interfonTelefonos .tp-switch{font-weight:700}
 #interfonTelefonos .tp-tabla{overflow-x:auto}
 #interfonTelefonos .tp-tabla table{width:100%;border-collapse:collapse;font-size:13px}
-#interfonTelefonos .tp-tabla th,#interfonTelefonos .tp-tabla td{padding:6px 8px;border-bottom:1px solid #2c5560;text-align:left}
+#interfonTelefonos .tp-tabla th,#interfonTelefonos .tp-tabla td{padding:6px 8px;border-bottom:1px solid var(--ui-line,#2c5560);text-align:left}
+html[data-ui-theme="light"] #interfonTelefonos .tp-verde{color:#1E6B45}
+html[data-ui-theme="light"] #interfonTelefonos .tp-amarillo{color:#8A4F0C}
+html[data-ui-theme="light"] #interfonTelefonos .tp-rojo,html[data-ui-theme="light"] #interfonTelefonos .tp-error{color:#9B2530}

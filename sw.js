@@ -1,8 +1,9 @@
-const APP_CACHE = "privada-beteles-v59-aviso-privacidad";
+const APP_CACHE = "privada-beteles-v60-tema-beteles";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./ui-modern.css",
+  "./tema-beteles.css",
   "./mp-sandbox.js",
   "./mp-sandbox.css",
   "./manifest.webmanifest",
