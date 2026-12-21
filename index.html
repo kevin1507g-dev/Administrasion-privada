@@ -268,6 +268,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./chat-destinos.css?v=3" />
 <link rel="stylesheet" href="./aviso-cuotas-residente.css?v=1" />
 <link rel="stylesheet" href="./festivo.css?v=2" />
+<link rel="stylesheet" href="./finanzas.css?v=1" />
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
@@ -395,6 +396,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <div class="navSectionLabel">Gestión y accesos</div>
 <button class="adminOnly" onclick="show('residentes')">👥 Residentes</button>
 <button class="ownerOnly hidden" onclick="show('ownerPanel')">👑 Panel Sistema Admin</button>
+<button type="button" class="ownerOnly hidden" onclick="show('finanzas')">💹 Finanzas</button>
 <button type="button" class="ownerOnly hidden" onclick="show('conocimientosIA')">🧠 Conocimientos de IA</button>
 <button class="residentAdminOnly" onclick="show('solicitudes')">📝 Solicitudes y permisos <span id="solicitudesMenuCount" class="badge" hidden>0</span></button>
 <button class="adminOnly" onclick="show('casas')">🏠 Casas</button>
@@ -695,6 +697,10 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
  </div>
 </div></section>
 
+<section id="finanzas" class="ownerOnly hidden"><h2>💹 Finanzas</h2>
+<p class="muted">Todo el dinero de la privada: lo que entra (pagos), lo que sale (gastos) y los ajustes. Puedes corregir montos (queda registrado quién, cuándo y por qué) y financiar controles o servicios a los residentes.</p>
+<div class="card"><div id="finanzasRoot"><p class="muted">Abre esta ventana para cargar las finanzas.</p></div></div>
+</section>
 <section id="deudas" class="adminOnly"><h2>💰 Deuda total</h2>
 <div class="grid">
   <div class="card"><div class="muted">Deuda total pendiente</div><div id="deudaTotal" class="kpi">$0.00</div></div>
@@ -3874,6 +3880,10 @@ setInterval(()=>{if(!document.hidden)basuraRender();},1000);
 
 function show(id){
   if(id==='disciplina' && typeof disciplinaCargar==='function')setTimeout(disciplinaCargar,0);
+  if(id==='finanzas'){
+    if(profile?.rol!=='owner')return;
+    setTimeout(()=>window.finanzasCargar?.(),0);
+  }
   if(id==='datosAdministradores'){
     if(profile?.rol!=='owner')return;
     if(typeof window.cargarDatosAdministradores==='function')window.cargarDatosAdministradores();
@@ -9165,6 +9175,7 @@ async function actualizarVistaActiva(){
 <script src="./interfon-registro-residente.js?v=1"></script>
 <script src="./aviso-cuotas-residente.js?v=2"></script>
 <script src="./festivo.js?v=3"></script>
+<script src="./finanzas.js?v=1"></script>
 <script src="./huellas-control-acceso.js?v=1"></script>
 <script src="./acciones-menu.js?v=2"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
