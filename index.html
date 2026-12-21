@@ -1543,6 +1543,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 
   <div class="card adminOnly">
     <h3>⚙️ Cobro automático mensual</h3>
+    <p class="muted">Mes completo para pagar: la cuota se genera el día 1, vence el <strong>último día del mes</strong> y, si no se paga, el acceso de la casa se suspende el <strong>día 1 del mes siguiente</strong>.</p>
     <div class="form">
       <div>
         <label>Estado</label>
@@ -2215,7 +2216,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div id="corteLlamadasCard" class="card adminOnly hidden" style="margin-bottom:14px">
     <h3>⏰ Llamadas de aviso antes del corte</h3>
-    <p class="muted">La plataforma llama automáticamente (11:07 a. m.) a las casas con saldo pendiente antes de su fecha de corte (vencimiento + 10 días), solo a teléfonos verificados y con consentimiento. Una llamada por casa al día como máximo.</p>
+    <p class="muted">La plataforma llama automáticamente (11:07 a. m.) a las casas con saldo pendiente antes de su fecha de corte (la cuota mensual vence el último día del mes y el corte es el día 1 del mes siguiente), solo a teléfonos verificados y con consentimiento. Una llamada por casa al día como máximo.</p>
     <div id="corteLlamadasRoot"><p class="muted">Cargando…</p></div>
   </div>
   <div id="interfonTelInfoCard" class="card" style="margin-top:14px">
@@ -9199,7 +9200,7 @@ async function actualizarVistaActiva(){
 <script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
 <script src="./interfon-residentes-owner.js?v=8"></script>
 <script src="./telefonos-pendientes.js?v=1"></script>
-<script src="./tema-beteles.js?v=1"></script>
+<script src="./tema-beteles.js?v=2"></script>
 <script src="./telefonos-admin-secciones.js?v=3"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
 <script>
