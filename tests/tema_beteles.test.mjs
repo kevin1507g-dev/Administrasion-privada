@@ -11,7 +11,7 @@ const { modeloSaldo, iconoPara, EMOJI } = require('../tema-beteles.js');
 test('tema cargado al final, claro por defecto y colores del logotipo', () => {
  assert.ok(html.indexOf('tema-beteles.css') > html.indexOf('ui-modern.css'));
  assert.ok(html.indexOf('tema-beteles.css') < html.indexOf('</head>'));
- assert.match(html, /tema-beteles\.js\?v=1/);
+ assert.match(html, /tema-beteles\.js\?v=2/);
  assert.match(html, /localStorage\.getItem\('residencial_ui_theme'\)\|\|'light'/);
  assert.match(html, /window\.temaBetelesActualizar\?\.\(\)/);
  assert.match(css, /--ui-sidebar:#0C3924/);
@@ -27,6 +27,14 @@ test('fecha de corte = vencimiento + 10 días', () => {
  assert.equal(s.estado,'suspendido'); assert.equal(s.saldo,120);
  assert.equal(modeloSaldo([{saldo:60,vencimiento:'2026-12-11'}], hoy).estado,'suspendido');
  assert.equal(modeloSaldo([{saldo:60,vencimiento:'2026-12-12'}], hoy).dias,1);
+});
+
+test('mes completo: cuota automática vence fin de mes con 1 día de gracia', () => {
+ const q = {saldo:60,vencimiento:'2027-01-31',dias_gracia:1};
+ const a = modeloSaldo([q], '2027-01-29');
+ assert.equal(a.estado,'pendiente'); assert.equal(a.corte,'2027-02-01'); assert.equal(a.dias,3);
+ assert.equal(modeloSaldo([q], '2027-01-31').dias,1);
+ assert.equal(modeloSaldo([q], '2027-02-01').estado,'suspendido');
 });
 
 test('iconos del menú por sección y emojis compuestos', () => {

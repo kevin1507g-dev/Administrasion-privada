@@ -83,12 +83,13 @@ function hoyMx(){
  try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City"}).format(new Date());}
  catch(_){return new Date().toISOString().slice(0,10);}
 }
-// Fecha de corte = vencimiento + 10 días (misma regla que la suspensión automática).
+// Fecha de corte = vencimiento + dias_gracia (misma regla que la suspensión automática):
+// la cuota mensual automática vence el último día del mes con 1 día de gracia; las demás, 10 días.
 function modeloSaldo(detalle,hoy){
  const pend=(detalle||[]).filter(q=>Number(q.saldo)>0.009);
  const saldo=pend.reduce((a,q)=>a+Number(q.saldo),0);
  if(saldo<=0.009)return {estado:"al_corriente",saldo:0};
- const cortes=pend.filter(q=>q.vencimiento).map(q=>sumarDias(String(q.vencimiento).slice(0,10),10)).sort();
+ const cortes=pend.filter(q=>q.vencimiento).map(q=>sumarDias(String(q.vencimiento).slice(0,10),Number.isFinite(Number(q.dias_gracia))&&q.dias_gracia!==null?Number(q.dias_gracia):10)).sort();
  const pasado=cortes.find(c=>c<=hoy);
  if(pasado)return {estado:"suspendido",saldo,corte:pasado,cuotas:pend.length};
  const corte=cortes[0];
@@ -111,11 +112,11 @@ function tarjetaSaldo(seccion,conPorton){
  }
  const chip=m.estado==="al_corriente"?["bt-chip-ok","Al corriente"]:
   m.estado==="suspendido"?["bt-chip-mal","Acceso suspendido por adeudo"]:
-  m.estado==="pendiente"?[m.dias<=3?"bt-chip-aviso":"bt-chip-ok",m.dias===1?"Corte mañana":"Corte en "+m.dias+" días"]:
+  m.estado==="pendiente"?[m.dias<=3?"bt-chip-aviso":"bt-chip-ok",m.dias===1?"Hoy es el último día para pagar":"Quedan "+m.dias+" días para pagar"]:
   ["bt-chip-aviso","Saldo pendiente"];
  const det=m.estado==="al_corriente"?"No tienes cuotas pendientes. ¡Gracias por tu pago!":
-  m.estado==="suspendido"?"Tu fecha de corte fue el "+fechaLarga(m.corte)+". Envía tu comprobante para reactivar el acceso.":
-  m.estado==="pendiente"?m.cuotas+(m.cuotas===1?" cuota pendiente":" cuotas pendientes")+" · fecha de corte "+fechaLarga(m.corte):
+  m.estado==="suspendido"?"Tu fecha límite de pago fue el "+fechaLarga(sumarDias(m.corte,-1))+". Envía tu comprobante para reactivar el acceso.":
+  m.estado==="pendiente"?m.cuotas+(m.cuotas===1?" cuota pendiente":" cuotas pendientes")+" · paga a más tardar el "+fechaLarga(sumarDias(m.corte,-1)):
   "Tienes saldo pendiente.";
  card.replaceChildren();
  const info=document.createElement("div");info.className="bt-saldo-info";
