@@ -347,17 +347,22 @@ function starters(){
  node('p',{className:'ia-starters-heading',text:'CONSULTAS RÁPIDAS'},wrap);
  const own=typeof profile!=='undefined'&&profile?.rol==='residente';
  const staff=typeof profile!=='undefined'&&['admin','owner'].includes(profile?.rol);
+ const owner=typeof profile!=='undefined'&&profile?.rol==='owner';
  const questions=own?[
+  ['💰 ¿Cuánto debo y hasta cuándo?','¿Cuánto debo?'],
+  ['📤 ¿Cómo envío mi comprobante?','¿Cómo envío mi comprobante?'],
+  ['📄 ¿Ya revisaron mi comprobante?','¿Ya revisaron mi comprobante?'],
   ['📅 Quiero reservar el portón','Quiero reservar el portón'],
-  ['🗓️ Cancelar mi reservación','Cancelar mi reservación'],
-  ['💰 ¿Cuánto debo?','¿Cuánto debo?'],
-  ['💳 Mis pagos','Mis pagos']
+  ['🔓 No me abre el portón','No me abre el portón'],
+  ['✦ ¿Qué puedes hacer?','¿Qué puedes hacer?']
  ]:[
-  ['🏡 ¿De qué casa soy?','¿De qué casa soy?'],
-  ['📋 Pendientes de la privada','Pendientes de toda la privada'],
+  ['📊 Resumen de hoy','Resumen de hoy'],
+  ['⏰ Casas próximas a corte','Casas próximas a corte'],
+  ['📥 Comprobantes por revisar','Comprobantes por revisar'],
+  ['📞 ¿Quién falta de registrar teléfono?','¿Quién falta de registrar teléfono?'],
   ['💰 Casas con más adeudos','Casas con más adeudos'],
-  ['✦ ¿Qué puedes consultar?','¿Qué puedes consultar?'],
-  ...(staff?[['⛔ Bloquear controles','Bloquear controles de una casa']]:[])
+  ...(staff?[['⛔ Bloquear controles','Bloquear controles de una casa']]:[]),
+  ...(owner?[['✦ ¿Qué puedes hacer?','¿Qué puedes hacer?']]:[])
  ];
  for(const [label,query] of questions){
   const button=node('button',{type:'button',text:label},wrap);
@@ -472,6 +477,34 @@ function reservationWizard(parent,config){
  }
 }
 
+// Botones de navegación sugeridos por el servidor: solo abren secciones conocidas de la app.
+const IA_SECCIONES=new Set(["cuotas","pagos","controlDigital","interfonTelefonos","reservaciones","visitas","paqueteria",
+ "biometrico","mantenimiento","incidentes","emergencia","documentos","miembrosCasa","avisos","camaras","deudas","inicio","eventos"]);
+function irASeccionIA(a){
+ if(!a||!IA_SECCIONES.has(a.section)||typeof show!=="function")return;
+ if(opened)void open();
+ if(a.section==="cuotas"&&a.tab&&typeof window.cuotasSeccionesIr==="function")window.cuotasSeccionesIr(a.tab);
+ else show(a.section);
+ if(a.section==="interfonTelefonos")setTimeout(()=>window.telefonosPendientesCargar?.(),50);
+}
+function accionesIA(parent,list){
+ const items=(Array.isArray(list)?list:[]).filter(a=>a&&IA_SECCIONES.has(a.section)).slice(0,4);
+ if(!items.length)return;
+ const row=node("div",{className:"ia-actions"},parent);
+ for(const a of items){
+  const b=node("button",{type:"button",className:"ia-action",text:String(a.label||"Abrir").slice(0,40)},row);
+  b.onclick=()=>irASeccionIA(a);
+ }
+}
+function sugerenciasIA(parent,list){
+ const items=(Array.isArray(list)?list:[]).map(x=>String(x||"").trim()).filter(Boolean).slice(0,4);
+ if(!items.length)return;
+ const row=node("div",{className:"ia-suggestions"},parent);
+ for(const q of items){
+  const b=node("button",{type:"button",className:"ia-suggestion",text:q.slice(0,60)},row);
+  b.onclick=()=>{if(busy)return;refs.text.value=q;send();};
+ }
+}
 function addMessage(role,text,extras={}){
  const container=node("div",{className:"ia-message ia-"+role},refs.messages);
  node("div",{className:"ia-message-text",text:String(text||"")},container);
@@ -519,6 +552,8 @@ function addMessage(role,text,extras={}){
    }
   };
  }
+ accionesIA(container,extras.actions);
+ if(role==="assistant")sugerenciasIA(container,extras.suggestions);
  if(extras.proposal){
   const p=extras.proposal;
   const bloqueo=p.action==="bloquear_controles";
@@ -583,6 +618,7 @@ async function send(){
   }
   refs.history.value=conversationId;
   if(r.mode==="limitado_sin_modelo")status("Consultas por reglas: falta configurar el proveedor de IA.");
+  else if(r.mode==="reglas_respaldo")status("El proveedor de IA no respondió; contesté con reglas locales.");
   else status("Conectado · "+(r.role==="owner"?"Sistema Admin":r.role));
   if(voiceEnabled&&"speechSynthesis" in window){
    window.speechSynthesis.cancel();
