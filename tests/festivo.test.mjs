@@ -25,6 +25,22 @@ test("calendario: gorrito en diciembre, Navidad el 25, año nuevo el 1 y año ba
  assert.equal(t(d(2027,11,30)),null);
 });
 
+test("fechas festivas: Pascua calculada, Día del Padre y catálogo completo",()=>{
+ const {festivoTemporada:t,festivoTemas:T}=cargar();
+ const casos=[[2027,1,6,"reyes"],[2027,2,2,"candelaria"],[2027,2,5,"constitucion"],[2027,2,14,"valentin"],[2027,2,24,"bandera"],
+  [2027,3,21,"primavera"],[2027,3,28,"pascua"],[2028,4,16,"pascua"],[2027,4,30,"nino"],[2027,5,1,"trabajo"],[2027,5,5,"puebla"],
+  [2027,5,10,"madres"],[2027,5,15,"maestro"],[2027,6,20,"padre"],[2028,6,18,"padre"],[2027,9,15,"independencia"],[2027,9,16,"independencia"],
+  [2027,10,31,"halloween"],[2027,11,1,"muertos"],[2027,11,2,"muertos"],[2027,11,20,"revolucion"],[2027,12,12,"guadalupe"]];
+ for(const [a,m,dia,tema] of casos){const r=t(d(a,m,dia));assert.equal(r.tema,tema,`${a}-${m}-${dia}`);assert.equal(r.tipo,"tema");assert.ok(T[tema],tema);}
+ assert.equal(t(d(2027,6,13)),null,"segundo domingo de junio no es Día del Padre");
+ assert.equal(t(d(2027,3,27)),null);
+ assert.equal(t(d(2027,12,12)).gorrito,true,"Guadalupe conserva el gorrito de diciembre");
+ const nb=t(d(2026,12,24));assert.deepEqual([nb.tipo,nb.nochebuena],["navidad",true]);
+ for(const [k,v] of Object.entries(T)){
+  assert.ok(v.titulo.startsWith("¡")&&v.sub&&v.escena.length&&v.lluvia.length&&v.fondo.length===2&&v.logo,k);
+ }
+});
+
 test("animaciones: 2026 gira a 2027, nombre del perfil sin HTML y respeta movimiento reducido",()=>{
  assert.match(js,/String\(t\.anio-1\)/);
  assert.match(js,/¡Feliz Año Nuevo/);
@@ -36,7 +52,7 @@ test("animaciones: 2026 gira a 2027, nombre del perfil sin HTML y respeta movimi
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
- assert.match(html,/festivo\.css\?v=1/);
- assert.match(html,/festivo\.js\?v=2/);
+ assert.match(html,/festivo\.css\?v=2/);
+ assert.match(html,/festivo\.js\?v=3/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });
