@@ -1,0 +1,61 @@
+/* Temporada navideña y año nuevo: gorrito/año en el logo y animación de bienvenida. */
+.fest-logo{position:relative;overflow:visible!important}
+.appBrandMark.fest-logo img{border-radius:inherit}
+.fest-gorrito{position:absolute;left:-22%;top:-48%;width:78%;pointer-events:none;z-index:2;
+ transform:rotate(-18deg);transform-origin:70% 90%;animation:fest-meneo 3.2s ease-in-out infinite}
+.loginBrand.fest-logo .fest-gorrito{width:96px;left:calc(50% - 112px);top:-28px}
+.sidebarBrand.fest-logo .fest-gorrito{width:26px;left:-8px;top:-14px}
+.fest-gorrito svg{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.fest-anio{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:2;pointer-events:none;
+ font:800 9px/1 system-ui,sans-serif;letter-spacing:.5px;color:#3b2a00;padding:2px 5px;border-radius:6px;
+ background:linear-gradient(90deg,#ffd166,#fff3c4,#ffd166);background-size:200% 100%;
+ box-shadow:0 1px 4px rgba(0,0,0,.35);animation:fest-brillo 2.6s linear infinite}
+.loginBrand.fest-logo .fest-anio{position:static;display:inline-block;transform:none;font-size:18px;padding:4px 12px;margin:2px 0 6px}
+.sidebarBrand.fest-logo .fest-anio{display:none}
+@keyframes fest-meneo{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(-10deg)}}
+@keyframes fest-brillo{to{background-position:-200% 0}}
+
+.fest-capa-fondo{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;cursor:pointer;
+ background:radial-gradient(circle at 50% 35%,#14503a,#050c14);animation:fest-entra .45s ease-out}
+.fest-tipo-anio{background:radial-gradient(circle at 50% 35%,#2a1e5a,#050514)}
+.fest-saliendo{animation:fest-sale .45s ease-in forwards}
+.fest-caja{text-align:center;color:#fff;padding:24px;max-width:92vw}
+.fest-pino{width:min(58vw,230px);height:auto;overflow:visible}
+.fest-capa{transform-box:fill-box;transform-origin:50% 100%;animation:fest-crece .55s cubic-bezier(.3,1.5,.5,1) both}
+.fest-tronco{animation:fest-entra .4s both}
+.fest-esfera{transform-box:fill-box;transform-origin:center;animation:fest-pop .4s cubic-bezier(.3,1.8,.5,1) both,fest-parpadeo 1.6s 2.4s ease-in-out infinite alternate}
+.fest-estrella{transform-box:fill-box;transform-origin:center;animation:fest-pop .5s 2.2s both,fest-gira 4s 2.7s linear infinite}
+.fest-texto{margin:14px 0 4px;font-size:clamp(26px,7vw,40px);line-height:1.15;color:#ffe08a;
+ text-shadow:0 0 18px rgba(255,209,102,.55);animation:fest-sube .7s 2.3s both}
+.fest-sub{margin:0;font-size:17px;opacity:.9;animation:fest-sube .7s 2.6s both}
+.fest-solo{margin-top:12px;font-size:20px;animation-delay:2.2s}
+.fest-tipo-anio .fest-texto{animation-delay:2.1s}.fest-tipo-anio .fest-sub{animation-delay:2.4s}
+.fest-toca{display:block;margin-top:18px;opacity:.55;font-size:12px;animation:fest-entra .5s 3s both}
+.fest-copo{position:absolute;top:-12px;width:var(--t);height:var(--t);border-radius:50%;background:#fff;opacity:.85;
+ animation:fest-cae linear infinite}
+.fest-giro{position:relative;width:min(70vw,300px);height:clamp(90px,26vw,130px);margin:0 auto;perspective:700px}
+.fest-num{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(64px,20vw,110px)/1 system-ui,sans-serif;
+ backface-visibility:hidden;border-radius:18px;background:rgba(255,255,255,.06)}
+.fest-viejo{color:#cfd3ff;animation:fest-gira-sale 1.1s .6s ease-in forwards}
+.fest-nuevo{color:#ffd166;text-shadow:0 0 24px rgba(255,209,102,.7);transform:rotateX(-90deg);
+ animation:fest-gira-entra 1s 1.6s cubic-bezier(.2,1.4,.4,1) forwards,fest-late 1.4s 2.8s ease-in-out infinite alternate}
+.fest-confeti{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;opacity:0;
+ animation:fest-confeti 3.2s ease-in forwards}
+
+@keyframes fest-entra{from{opacity:0}to{opacity:1}}
+@keyframes fest-sale{to{opacity:0;transform:scale(1.04)}}
+@keyframes fest-crece{from{transform:scale(0,0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fest-pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes fest-parpadeo{to{filter:brightness(1.6) drop-shadow(0 0 4px #fff)}}
+@keyframes fest-gira{to{transform:rotate(360deg)}}
+@keyframes fest-sube{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fest-cae{from{transform:translateY(0)}to{transform:translateY(110vh)}}
+@keyframes fest-gira-sale{0%{transform:rotateX(0)}100%{transform:rotateX(90deg);opacity:0}}
+@keyframes fest-gira-entra{from{transform:rotateX(-90deg)}to{transform:rotateX(0)}}
+@keyframes fest-late{to{transform:scale(1.06)}}
+@keyframes fest-confeti{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:.9;transform:translate(var(--x),105vh) rotate(var(--r))}}
+
+@media (prefers-reduced-motion:reduce){
+ .fest-gorrito,.fest-anio,.fest-capa-fondo,.fest-capa,.fest-esfera,.fest-estrella,.fest-texto,.fest-sub,.fest-toca,.fest-tronco{animation:none!important}
+ .fest-viejo{display:none}.fest-nuevo{transform:none;animation:none}
+}
