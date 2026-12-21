@@ -102,7 +102,16 @@ function render(model){
  element("p","rcu-instructions",content,
   "Este recordatorio volverá a aparecer cuando inicies sesión si todavía existe saldo pendiente. No registra ningún cobro.");
  const actions=element("div","rcu-actions",content);
- const pay=element("button","rcu-primary",actions,"Consultar cuotas y pagos");
+ // Ir directo a "📤 Reportar pago" en Cuotas para subir el comprobante.
+ const report=element("button","rcu-primary",actions,"📤 Enviar mi comprobante de pago");
+ report.type="button";
+ report.onclick=()=>{
+  close();
+  if(typeof window.cuotasSeccionesIr==="function")window.cuotasSeccionesIr("reportar");
+  else if(typeof show==="function")show("cuotas");
+  setTimeout(()=>document.getElementById("reportePagoForm")?.scrollIntoView({behavior:"smooth",block:"start"}),60);
+ };
+ const pay=element("button","rcu-secondary",actions,"Consultar cuotas y pagos");
  pay.type="button";pay.onclick=()=>nextPage("pagos");
  const methods=element("button","rcu-secondary",actions,"Ver métodos de pago");
  methods.type="button";methods.onclick=()=>nextPage("metodosPago");
