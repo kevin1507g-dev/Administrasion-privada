@@ -30,13 +30,13 @@ test("animaciones: 2026 gira a 2027, nombre del perfil sin HTML y respeta movimi
  assert.match(js,/¡Feliz Año Nuevo/);
  assert.match(js,/¡Feliz Navidad/);
  assert.doesNotMatch(js,/innerHTML\s*=\s*[^G]/,"el nombre solo se escribe con textContent");
- assert.match(js,/localStorage\.setItem\(llave/,"una vez al día por persona");
+ assert.doesNotMatch(js,/localStorage/,"sale cada vez que se inicia");
  assert.match(css,/prefers-reduced-motion/);
  assert.doesNotMatch(js,/\bsb\.|\.rpc\(|fetch\(/,"no toca datos");
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
  assert.match(html,/festivo\.css\?v=1/);
- assert.match(html,/festivo\.js\?v=1/);
+ assert.match(html,/festivo\.js\?v=2/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });

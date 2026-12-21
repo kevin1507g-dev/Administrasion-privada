@@ -1,5 +1,5 @@
 // Temporada navideña y año nuevo (solo decoración; no lee ni escribe datos).
-// - Diciembre: gorrito navideño sobre el logo y, una vez al día, un pino animado con esferas.
+// - Diciembre: gorrito navideño sobre el logo y, cada vez que se inicia, un pino animado con esferas.
 // - 25 de diciembre: el pino con "¡Feliz Navidad, <nombre>!".
 // - 1 de enero: el año anterior gira y cambia al nuevo con "¡Feliz Año Nuevo, <nombre>!".
 // - Enero: el año nuevo aparece debajo del logo.
@@ -116,9 +116,7 @@
   const t=temporada();
   decorarLogos(t);
   if(!t?.tipo||typeof profile==="undefined"||!profile)return false;
-  const forzado=new URLSearchParams(location.search).has("festivo");
-  const llave="festivo:"+(profile.id||"")+":"+t.clave;
-  try{if(!forzado&&localStorage.getItem(llave))return false;localStorage.setItem(llave,"1");}catch(_){}
+  // Se muestra cada vez que la persona inicia sesión o abre la plataforma.
   const nombre=String(profile.nombre||"").trim().split(/\s+/).slice(0,2).join(" ");
   return mostrar(t,nombre);
  }
