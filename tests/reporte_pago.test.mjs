@@ -21,6 +21,8 @@ const OCR={
  mp:"¡Listo! Enviaste $1,200\nPara Admin Residencial\nCLABE + 1821\nNúmero de operación 98765432101\nFecha 13 dic 2026, 10:05 hrs\n",
  oxxo:"OXX0\nDEPOSITO A TARJETA\n\nTARJETA: A KAAAAAKKAKAAX SI\nIMPORTE $600.00\nCOMISION $15.00\nTOTAL $615.00\nFOLIO 2612A0098\nAUTORIZACION 554433\n13/12/26 09:15\n",
  santander:"Comprobante de transferencia SPEI\n\nImporte: $ 600.00\nFolio: 7845123\nCuenta beneficiario: 012180004448214821\nCuenta de cargo: 014320655012349932\nFecha: 12 de diciembre de 2026\nNúmero de referencia: 1207\nComisión: $0.00\n",
+ // Mercado Pago Wallet (captura real): el "#" del comprobante se leyó como "+1".
+ mpWallet:"ES o | WALLET\n\nComprobante de transferencia\n20/diciembre/2026 a las 20:34.\n\n$ 10 MXN\n\nOrigen y destino\n<S Kevin Emiliano Mendoza\n\nMercado Pago Wallet\nCLABE: *+**1717\n\n+ Kevin gomez\nSANTANDER\nCLABE: ****6417\n\nComprobante\n+1196563791058\n\nProtegemos tu dinero en\ncada paso\n",
  cep:"Comprobante Electrónico de Pago (CEP)\nFecha de operación: 14/12/2026\nClave de rastreo: 2026121440014TRASPASO77\nCuenta beneficiaria: 012180004448214821\nCuenta ordenante: 014320655012349932\nMonto: $300.00\n"
 };
 const op={terminaciones:["4821"],montos:[600,1200,1500,300]};
@@ -63,6 +65,23 @@ test("sin fecha legible no inventa una; números de folio no se toman como termi
  const m=comprobanteExtraer(OCR.mpFoto,{terminaciones:[],montos:[]});
  assert.notEqual(m.terminacion,"2101");
  assert.equal(comprobanteExtraer("",op).monto,null);
+});
+
+test("Mercado Pago Wallet: comprobante #, monto en MXN y fecha con diagonales",()=>{
+ const opMp={terminaciones:["6417"],montos:[]};
+ const d=comprobanteExtraer(OCR.mpWallet,opMp);
+ assert.equal(d.folio,"196563791058");
+ assert.equal(d.folioDudoso,true,"el # mal leído se marca para confirmar");
+ assert.equal(d.monto,10);
+ assert.equal(d.fecha,"2026-12-20");
+ assert.equal(d.terminacion,"6417");
+ const limpio=comprobanteExtraer(OCR.mpWallet.replace("+1196","#196").replace("$ 10","S 10"),opMp);
+ assert.equal(limpio.folio,"196563791058");
+ assert.equal(limpio.folioDudoso,false);
+ assert.equal(limpio.monto,10,"sin $ legible se toma el importe con MXN");
+ assert.equal(comprobanteExtraer(OCR.santander,op).folioDudoso,false);
+ assert.match(js,/folioDudoso/);
+ assert.match(html,/comprobante-ocr\.js\?v=2/);
 });
 
 test("SQL: validaciones de servidor y permisos",()=>{

@@ -28,8 +28,11 @@ function readiness(){
   configurado:account&&auth&&from&&valido};
 }
 async function enviarTwilio(to:string){
+ // WhatsApp identifica los celulares de México como +521 + 10 dígitos
+ // (así llegan los mensajes entrantes); enviar a +52 sin el 1 queda sin entregar.
+ const destino=/^\+52\d{10}$/.test(to)?"+521"+to.slice(3):to;
  const params=new URLSearchParams({
-  To:"whatsapp:"+to,From:sender(),
+  To:"whatsapp:"+destino,From:sender(),
   Body:"Privada Valle de los Beteles: esta es una prueba manual del canal WhatsApp de Administración Residencial. No autoriza accesos ni abre el portón."
  });
  const response=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+sid()+"/Messages.json",{
@@ -39,8 +42,11 @@ async function enviarTwilio(to:string){
   body:params.toString(),signal:AbortSignal.timeout(18000)
  });
  const data=await response.json().catch(()=>({}));
- return {ok:response.ok,sid:String(data.sid||""),status:String(data.status||""),
-  code:Number(data.code)||null};
+ const code=Number(data.code)||null;
+ // Solo código y motivo de Twilio; nunca el número del destinatario.
+ const detalle=String(data.message||"").replace(/\+?\d{8,15}/g,"•••").slice(0,200);
+ if(!response.ok)console.error("Twilio WhatsApp rechazó la prueba",response.status,code,detalle);
+ return {ok:response.ok,sid:String(data.sid||""),status:String(data.status||""),code,detalle};
 }
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -93,7 +99,7 @@ Deno.serve(async(req:Request)=>{
    return json({error:mode()==="produccion"
      ?"Twilio rechazó el mensaje de prueba. Escribe primero «Hola» desde tu WhatsApp al número de la privada (abre la ventana de 24 horas) y vuelve a intentar."
      :"Twilio rechazó el mensaje de prueba. Comprueba que tu teléfono se unió al Sandbox y que exista una sesión de 24 horas.",
-     codigo_twilio:result.code},502);
+     codigo_twilio:result.code,detalle_twilio:result.detalle||null},502);
   }
   return json({ok:true,solicitado:true,ultimos4:contact.ultimos4,
    estado_twilio:result.status||"accepted",

@@ -53,6 +53,16 @@
     if(malo.test(n))p-=5;
     out.push({valor:v,p,linea:i});
    }
+   // "10 MXN" / "S 10 MXN": importe con moneda pero sin "$" legible (Mercado Pago lo pone en grande).
+   const moneda=/(?:^|[\s$S])([0-9]{1,6}(?:[.,][0-9]{2})?)\s*(?:mxn|pesos|m\.n\.)/gi;
+   while((m=moneda.exec(l))){
+    const v=numero(m[1]);
+    if(v==null||out.some(x=>x.linea===i&&x.valor===v))continue;
+    let p=2;
+    if(clave.test(n))p+=4; else if(clave.test(previa)&&!/[0-9]/.test(previa))p+=3;
+    if(malo.test(n))p-=5;
+    out.push({valor:v,p,linea:i});
+   }
   });
   return out.sort((a,b)=>b.p-a.p||b.valor-a.valor);
  }
@@ -61,7 +71,9 @@
   [/clave\s*de\s*rastreo/,10],[/\bfolio(\s*(de)?\s*(operacion|pago|transaccion|spei|fiscal))?\b/,9],
   [/(numero|num|no)\.?\s*de\s*(operacion|transaccion|movimiento)/,8],[/\b(operacion|transaccion|movimiento)\s*(no|num|numero|#|id)?\b/,6],
   [/(numero|num|no)\.?\s*de\s*autorizacion|\bautorizacion\b|\bcodigo\s*de\s*autorizacion/,7],
-  [/\b(id|codigo)\s*(de\s*)?(transaccion|operacion|pago)\b/,7],[/\b(numero\s*de\s*)?referencia(\s*numerica)?\b/,4],[/\bticket\b/,5]
+  [/\b(id|codigo)\s*(de\s*)?(transaccion|operacion|pago)\b/,7],[/\b(numero\s*de\s*)?referencia(\s*numerica)?\b/,4],[/\bticket\b/,5],
+  // Mercado Pago: "Comprobante" y debajo "#196563791058" (no "Comprobante de transferencia").
+  [/^(numero\s*de\s*)?comprobante\s*(no\.?|num\.?|#)?\s*(?!de\b|electronico|\()/,5]
  ];
  function folios(lineas){
   const out=[];
@@ -76,8 +88,16 @@
     const candidatos=[[resto,0],[lineas[i+1]||"",1]];
     for(const [txt,salto] of candidatos){
      token.lastIndex=0;
-     const t=[...String(txt).matchAll(token)].map(x=>x[1]).find(x=>/[0-9]/.test(x)&&!/^(de|la|el|por)$/i.test(x));
-     if(t){out.push({valor:t.toUpperCase(),p:peso-salto,linea:i});break;}
+     const t=[...String(txt).matchAll(token)].find(x=>/[0-9]/.test(x[1])&&!/^(de|la|el|por)$/i.test(x[1]));
+     if(t){
+      // Un símbolo pegado antes del número ("#", que el OCR suele leer como "+1", "4" o "H")
+      // vuelve dudoso el primer dígito: se pide confirmar el folio.
+      const antes=String(txt).slice(0,t.index).trim();
+      let valor=t[1].toUpperCase(),dudoso=false;
+      if(/[+*]$/.test(antes)){dudoso=true;if(/^1\d{9,}$/.test(valor))valor=valor.slice(1);}
+      else if(!antes.endsWith("#")&&t.index===0&&peso===5&&/^[H4]\d{9,}$/.test(valor))dudoso=true;
+      out.push({valor,p:peso-salto,linea:i,dudoso});break;
+     }
     }
     break;
    }
@@ -140,7 +160,7 @@
    while((m=num.exec(n))){const f=valida(+m[3],+m[2],+m[1]);if(f)out.push({valor:f,p,linea:i});}
    const iso=/(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)/g;
    while((m=iso.exec(n))){const f=valida(+m[1],+m[2],+m[3]);if(f)out.push({valor:f,p,linea:i});}
-   const texto=/(?<!\d)(\d{1,2})\s*(?:de\s*)?([a-z]{3,10})\.?\s*(?:de\s*|del\s*)?(\d{2,4})(?!\d)/g;
+   const texto=/(?<!\d)(\d{1,2})\s*[\/\-.]?\s*(?:de\s*)?([a-z]{3,10})\.?\s*[\/\-.]?\s*(?:de\s*|del\s*)?(\d{2,4})(?!\d)/g;
    while((m=texto.exec(n))){
     const mes=MESES[m[2]];
     if(mes){const f=valida(+m[3],mes,+m[1]);if(f)out.push({valor:f,p:p+1,linea:i});}
@@ -175,6 +195,7 @@
    terminacion:term?.valor||"",
    terminacionCoincide:!!term&&conocidas.includes(term.valor),
    terminacionAproximada:aproximada,
+   folioDudoso:!!fo[0]?.dudoso,
    fecha:fe[0]?.valor||"",
    candidatos:{folios:fo.slice(0,4).map(x=>x.valor),montos:[...new Set(mt.slice(0,4).map(x=>x.valor))],
     terminaciones:[...new Set(tm.map(x=>x.valor))].slice(0,4)}

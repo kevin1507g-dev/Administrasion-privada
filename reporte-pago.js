@@ -153,6 +153,8 @@
    else{ok=false;msgs.push(`❌ La terminación ${term} no es de la cuenta "${m.nombre}" (termina en ${m.terminaciones.join(" / ")}). Revisa que hayas pagado a la cuenta correcta.`);}
   }else if(archivo&&lectura){ok=false;msgs.push("Escribe los últimos 4 dígitos de la cuenta o tarjeta a la que pagaste.");}
   if(lectura?.datos?.terminacionAproximada)msgs.push("⚠️ La terminación se leyó con poca claridad; confirma que sea la correcta.");
+  if(lectura?.datos?.folioDudoso&&lectura.datos.folio===$("rpFolio").value.trim())
+   msgs.push("⚠️ El folio se leyó con poca claridad (el símbolo # suele confundirse con un número); compáralo con tu comprobante.");
   const monto=Number($("rpMonto").value);
   if(archivo&&lectura){
    if(!(monto>0)){ok=false;msgs.push("Escribe el monto pagado.");}
