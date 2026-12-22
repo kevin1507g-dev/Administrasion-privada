@@ -111,4 +111,4 @@ assert.match(edge,/mode:"reglas_respaldo"/);
 assert.match(ui,/function accionesIA\(/);
 assert.match(ui,/function sugerenciasIA\(/);
 assert.match(ui,/cuotasSeccionesIr/);
-assert.match(html,/asistente-ia\.js\?v=(19|20|21|22)/);
+assert.match(html,/asistente-ia\.js\?v=(19|20|21|22|23)/);

@@ -1,4 +1,4 @@
-/* Asistente Residencial IA, interfaz accesible y móvil. Requiere sesión Supabase. */
+/* Coral · asistente residencial con IA, interfaz accesible y móvil. Requiere sesión Supabase. */
 (function(){
 "use strict";
 let mount=null,opened=false,busy=false,conversationId=null,voiceEnabled=false,recognizer=null,chatOriginalParent=null,chatOriginalNext=null,chatSelected=false,chatLoading=false;
@@ -42,6 +42,10 @@ const iaIconos={
  history:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4.5v4.1h4.1M12 8v4.3l3 1.8"/>',
  close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
 };
+function nombreCoral(nombre){
+ const n=String(nombre||"").trim();
+ return !n||/^asistente residencial ia$/i.test(n)?"Coral":n.replace(/\s+AI$/i,"");
+}
 function iconoIA(nombre){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");
@@ -113,7 +117,7 @@ function starters(){
  welcome.setAttribute('aria-label','Bienvenida al asistente');
  node('span',{className:'ia-welcome-icon',text:'✦'},welcome).setAttribute('aria-hidden','true');
  const copy=node('div',{className:'ia-welcome-text'},welcome);
- node('h3',{className:'ia-welcome-title',text:'¿En qué te ayudo hoy?'},copy);
+ node('h3',{className:'ia-welcome-title',text:'Hola, soy Coral. ¿En qué te ayudo hoy?'},copy);
  node('p',{className:'ia-welcome-description',
   text:'Consulta información de la privada y tus solicitudes, respetando los permisos de tu cuenta.'},copy);
  const wrap=node('div',{className:'ia-starters'},refs.messages);
@@ -420,7 +424,7 @@ async function hablarIA(texto,vozForzada=null){
  hablarDispositivo(texto);
  return false;
 }
-window.iaHablarPrueba=async function(voz){prepararAudioIA();return await hablarIA("Hola, soy tu asistente residencial. Así sonará mi voz cuando te responda.",voz);};
+window.iaHablarPrueba=async function(voz){prepararAudioIA();return await hablarIA("Hola, soy Coral, tu asistente residencial. Así sonará mi voz cuando te responda.",voz);};
 window.iaVozServidorDisponible=()=>vozServidorDisponible;
 async function send(){
  const text=refs.text.value.trim();
@@ -481,9 +485,9 @@ async function open(startTab="ia",selectedConversationId=null){
    if(!opened||revision!==openRevision)return;
    const rol=st.role==="owner"?"Sistema Admin":st.role==="admin"?"Administrador":"Residente";
    status((st.model_enabled?"Conectado":"Consultas limitadas")+" · "+rol);
-   refs.headTitle.textContent=st.name||"Asistente Residencial IA";
-   refs.brandAvatar.textContent=st.icon||"✦";
-   refs.headSubtitle.textContent=rol+" · Consultas seguras";
+   refs.headTitle.textContent=nombreCoral(st.name);
+   refs.brandAvatar.dataset.icon=st.icon||"✦";
+   refs.headSubtitle.textContent="Asistente residencial · "+rol;
    refs.config.hidden=st.role!=="owner";
   }catch(e){if(!opened||revision!==openRevision)return;status("Conexión no verificada: "+e.message);}
   if(!opened||revision!==openRevision)return;
@@ -546,19 +550,19 @@ function init(){
  if(!["owner","admin","residente"].includes(typeof profile==="undefined"?null:profile?.rol)||document.getElementById("app")?.classList.contains("hidden"))return false;
  try{
  mount=node("div",{className:"ia-root"},document.body);
- refs.launch=node("button",{className:"ia-launch",type:"button",aria:"Abrir Asistente Residencial IA"},mount);
- refs.launch.append(iconoIA("sparkle"),node("span",{className:"ia-launch-text",text:"IA"}));
+ refs.launch=node("button",{className:"ia-launch",type:"button",aria:"Abrir a Coral, asistente residencial"},mount);
+ refs.launch.append(node("span",{className:"ia-orb ia-orb-sm",aria:""}),node("span",{className:"ia-launch-text",text:"Coral"}));
  refs.launch.setAttribute("aria-expanded","false");
  refs.panel=node("section",{className:"ia-panel"},mount);
- refs.panel.hidden=true;refs.panel.setAttribute("aria-label","Asistente Residencial IA");
+ refs.panel.hidden=true;refs.panel.setAttribute("aria-label","Coral, asistente residencial");
  refs.panel.setAttribute("role","dialog");refs.panel.setAttribute("aria-modal","true");
  refs.panel.dataset.tab="ia";
  const head=node("header",{className:"ia-head"},refs.panel);
  const brand=node("div",{className:"ia-brand"},head);
- refs.brandAvatar=node("span",{className:"ia-avatar",text:"✦"},brand);
+ refs.brandAvatar=node("span",{className:"ia-avatar ia-orb",aria:""},brand);
  const brandText=node("div",{className:"ia-brand-copy"},brand);
- refs.headTitle=node("strong",{className:"ia-head-title",text:"Asistente Residencial IA"},brandText);
- refs.headSubtitle=node("span",{className:"ia-head-subtitle",text:"Consultas seguras"},brandText);
+ refs.headTitle=node("strong",{className:"ia-head-title",text:"Coral"},brandText);
+ refs.headSubtitle=node("span",{className:"ia-head-subtitle",text:"Asistente residencial · IA"},brandText);
  const close=node("button",{type:"button",className:"ia-close",aria:"Cerrar asistente"},head);
  close.appendChild(iconoIA("close"));close.title="Cerrar";
  const tabs=node("div",{className:"ia-tabs"},refs.panel);refs.tabs=tabs;tabs.setAttribute("role","tablist");
@@ -584,7 +588,7 @@ function init(){
  refs.chatHost=node("div",{className:"ia-chat-host"},refs.panel);refs.chatHost.hidden=true;
  refs.compose=node("div",{className:"ia-compose"},refs.panel);
  const compose=refs.compose;
- refs.text=node("textarea",{aria:"Escribe tu consulta"},compose);refs.text.placeholder="Pregúntale algo a tu asistente…";refs.text.rows=2;refs.text.maxLength=900;
+ refs.text=node("textarea",{aria:"Escribe tu consulta"},compose);refs.text.placeholder="Pregúntale a Coral…";refs.text.rows=2;refs.text.maxLength=900;
  const actionsRow=node("div",{className:"ia-actions"},compose);
  refs.mic=node("button",{type:"button",className:"ia-audio-control ia-microphone",aria:"Dictar mensaje"},actionsRow);setAudioIcon(refs.mic,"mic",false);
  const speak=node("button",{type:"button",className:"ia-audio-control ia-speaker",aria:"Activar lectura en voz alta"},actionsRow);refs.speak=speak;setAudioIcon(speak,"speaker",false);
