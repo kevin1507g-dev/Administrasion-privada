@@ -31,3 +31,15 @@ const front=readFileSync(new URL("../coral-telefono-personal.js",import.meta.url
 assert.doesNotMatch(front,/numero_cifrado/);
 assert.match(front,/rol\(\)!=="owner"/);
 console.log("PASS: Coral por teléfono para Sistema Admin y administradores.");
+// Inteligencia del personal: memoria de la llamada, cobranza, deudores, gastos solo owner y sin acciones por teléfono.
+const sqlCtx=readFileSync(new URL("../database/coral_telefono_contexto_20261222.sql",import.meta.url),"utf8");
+assert.match(sqlCtx,/coral_tel_guardar_contexto/);
+assert.match(sqlCtx,/grant execute on function public\.coral_tel_guardar_contexto\(text,jsonb\) to service_role/);
+assert.match(sqlCtx,/'contexto',coalesce\(v_ctx/);
+assert.match(fn,/function fotoPrivada/);
+assert.match(fn,/function textoCobranza/);
+assert.match(fn,/rol==="owner"\?db\.from\("gastos"\)/);
+assert.match(fn,/Por teléfono solo puedo consultar información/);
+assert.match(fn,/coral_tel_guardar_contexto/);
+assert.doesNotMatch(fn,/let HINTS/);
+console.log("PASS: Coral por teléfono más inteligente para el personal.");
