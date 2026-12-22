@@ -37,6 +37,7 @@ test('corte = vencimiento + 10, solo teléfonos verificados con consentimiento, 
  assert.match(sql, /grant execute on function public\.corte_llamadas_preparar\(text\) to service_role/);
  assert.match(sql, /revoke all on function public\.corte_llamadas_preparar\(text\) from public,anon,authenticated/);
  assert.match(sql, /unique\(casa_id,fecha_corte,dias_antes\)/);
- assert.match(fn, /voice="Polly\.Mia"/);
+ assert.match(fn, /voice="'\+VOZ_TWILIO\+'"/);
+ assert.match(fn, /"Polly\.Mia-Neural"/);
  assert.doesNotMatch(fn, /console\.log\([^)]*numero/);
 });

@@ -30,7 +30,9 @@ const publicVoiceUrl=(mode="menu")=>new URL(
  "/functions/v1/interfon-voice-prueba?modo="+mode,
  Deno.env.get("SUPABASE_URL")||"https://invalid.example"
 ).href;
-const say=(message:string)=>'<Say language="es-ES" voice="woman">'+message+'</Say>';
+// Voz natural (neuronal) para llamadas. Se puede cambiar con el secreto TWILIO_VOZ, p. ej. "Polly.Mia-Generative".
+const VOZ_TWILIO=(()=>{const v=(globalThis.Deno?.env?.get("TWILIO_VOZ")||"").trim();return /^(Polly|Google)\.[A-Za-z0-9-]{2,60}$/.test(v)?v:"Polly.Mia-Neural";})();
+const say=(message:string)=>'<Say language="es-MX" voice="'+VOZ_TWILIO+'">'+message+'</Say>';
 
 async function validTwilioSignature(req:Request,params:URLSearchParams,mode="menu"):Promise<boolean>{
  const incoming=req.headers.get("X-Twilio-Signature")||"";
@@ -67,7 +69,7 @@ async function digitsDemo(req:Request){
 }
 
 const dictationText="Esta es una prueba del Portero Virtual de Privada Valle de los Beteles. Los datos son ficticios. Tiene una visita en la entrada. Casa sesenta y tres. Nombre del visitante: Juan Pérez. Empresa: Amazon. Motivo: entrega de un paquete. Marque uno para simular contacto con la visita, dos para simular apertura del portón, tres para simular acceso de paquetería, cuatro para rechazar la visita, nueve para repetir los datos o cero para finalizar.";
-const sayDict=(message:string)=>'<Say language="es-US" voice="woman">'+message+'</Say>';
+const sayDict=(message:string)=>'<Say language="es-MX" voice="'+VOZ_TWILIO+'">'+message+'</Say>';
 const dictMenu=(repeat=false)=>'<Gather input="dtmf" numDigits="1" timeout="10" actionOnEmptyResult="true" method="POST" action="'+publicVoiceUrl(repeat?"dictado-repetido":"dictado-menu")+'">'+sayDict(dictationText)+'</Gather>'+sayDict("Prueba finalizada.")+'<Hangup/>';
 async function dictationDigits(req:Request,mode:string){
  if(!(req.headers.get("Content-Type")||"").includes("application/x-www-form-urlencoded"))return xml("<Response><Hangup/></Response>",415);

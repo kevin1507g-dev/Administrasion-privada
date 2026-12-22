@@ -48,7 +48,9 @@ export function construirMensaje(casa:string,tipo:string,nombre:string,empresa:s
   "Al terminar el aviso podrá abrir el portón o rechazar la visita.";
 }
 
-const voz=(texto:string)=>'<Say language="es-MX" voice="Polly.Mia">'+texto+'</Say>';
+// Voz natural (neuronal) para llamadas. Se puede cambiar con el secreto TWILIO_VOZ, p. ej. "Polly.Mia-Generative".
+const VOZ_TWILIO=(()=>{const v=(globalThis.Deno?.env?.get("TWILIO_VOZ")||"").trim();return /^(Polly|Google)\.[A-Za-z0-9-]{2,60}$/.test(v)?v:"Polly.Mia-Neural";})();
+const voz=(texto:string)=>'<Say language="es-MX" voice="'+VOZ_TWILIO+'">'+texto+'</Say>';
 export const OPCIONES="Marque 1 para abrir el portón al visitante. Marque 2 para rechazar la visita.";
 const MOTIVOS_VOZ:Record<string,string>={
  fuera_servicio:"el portero virtual está fuera de servicio",
