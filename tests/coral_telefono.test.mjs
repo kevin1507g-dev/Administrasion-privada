@@ -20,3 +20,14 @@ assert.match(sql,/v_turnos>13/);
 assert.doesNotMatch(sql,/numero_cifrado[^;]*returning|'numero',/);
 console.log("PASS: Coral por teléfono verifica la firma y el teléfono de la casa.");
 assert.match(fn,/¿Tienes alguna duda sobre tu domicilio\?/);
+// Personal: Sistema Admin y administradores registrados por Sistema Admin.
+const sqlPersonal=readFileSync(new URL("../database/coral_telefono_personal_20261222.sql",import.meta.url),"utf8");
+assert.match(sqlPersonal,/coral_es_owner\(\)/);
+assert.match(sqlPersonal,/Solo Sistema Admin puede registrar/);
+assert.match(sqlPersonal,/p\.rol='admin' and p\.activo is true/);
+assert.match(sqlPersonal,/revoke all on access_private\.coral_tel_personal from public,anon,authenticated/);
+assert.match(fn,/id\.rol==="owner"\|\|id\.rol==="admin"/);
+const front=readFileSync(new URL("../coral-telefono-personal.js",import.meta.url),"utf8");
+assert.doesNotMatch(front,/numero_cifrado/);
+assert.match(front,/rol\(\)!=="owner"/);
+console.log("PASS: Coral por teléfono para Sistema Admin y administradores.");

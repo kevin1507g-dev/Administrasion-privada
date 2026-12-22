@@ -85,3 +85,7 @@ html[data-ui-theme="light"] #interfonTelefonos .ta-tab.ta-selected{
 html[data-ui-theme="light"] #interfonTelefonos .tp-verde{color:#1E6B45}
 html[data-ui-theme="light"] #interfonTelefonos .tp-amarillo{color:#8A4F0C}
 html[data-ui-theme="light"] #interfonTelefonos .tp-rojo,html[data-ui-theme="light"] #interfonTelefonos .tp-error{color:#9B2530}
+#interfonTelefonos #coralTelPersonalRoot{display:grid;gap:10px}
+#interfonTelefonos .ctp-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#interfonTelefonos .ctp-acciones input{flex:1 1 180px;min-width:0}
+#interfonTelefonos .ctp-msg{display:block;margin-top:4px}
