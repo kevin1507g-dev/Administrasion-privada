@@ -10,6 +10,7 @@
   {id:"llamadas",label:"🧪 Prueba de llamada",roles:["owner"],anchor:"interfonVoiceDemo"},
   {id:"whatsapp",label:"💬 WhatsApp (Twilio)",roles:["owner"],anchor:"interfonWhatsappDemo"},
   {id:"datos",label:"🪪 Datos de administración",roles:["owner"],anchor:"interfonAdminDatosCard"},
+  {id:"coral",label:"🤖 Coral por teléfono",roles:["owner"],anchor:"coralTelPersonalCard"},
   {id:"informacion",label:"ℹ️ Cómo funciona",roles:["residente","owner","admin"],anchor:"interfonTelInfoCard"}
  ];
  const tabs=new Map(),panels=new Map();
@@ -46,6 +47,7 @@
   if(id==="whatsapp")window.cargarInterfonWhatsappDemo?.();
   if(id==="pendientes")window.telefonosPendientesCargar?.();
   if(id==="corte")window.corteLlamadasCargar?.();
+  if(id==="coral")window.coralTelPersonalCargar?.();
   if(focus)tabs.get(id)?.focus();
  }
  function init(){
@@ -114,6 +116,7 @@
   if(selected==="whatsapp")window.cargarInterfonWhatsappDemo?.();
   if(selected==="pendientes")window.telefonosPendientesCargar?.();
   if(selected==="corte")window.corteLlamadasCargar?.();
+  if(selected==="coral")window.coralTelPersonalCargar?.();
  };
  window.telefonosAdminSeccionesActualizar=function(){if(init())render();};
  if(document.readyState==="loading")

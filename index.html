@@ -283,7 +283,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
-<link rel="stylesheet" href="./telefonos-admin-secciones.css?v=3" />
+<link rel="stylesheet" href="./telefonos-admin-secciones.css?v=4" />
 <link rel="stylesheet" href="./interfon-voice-preparacion.css?v=1" />
 <link rel="stylesheet" href="./interfon-whatsapp-demo.css?v=1" />
 <link rel="stylesheet" href="./actualizar-cuadros.css?v=2" />
@@ -2246,6 +2246,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     <h3>⏰ Llamadas de aviso antes del corte</h3>
     <p class="muted">La plataforma llama automáticamente (11:07 a. m.) a las casas con saldo pendiente antes de su fecha de corte (la cuota mensual vence el último día del mes y el corte es el día 1 del mes siguiente), solo a teléfonos verificados y con consentimiento. Una llamada por casa al día como máximo.</p>
     <div id="corteLlamadasRoot"><p class="muted">Cargando…</p></div>
+  </div>
+  <div id="coralTelPersonalCard" class="card ownerOnly hidden" style="margin-bottom:14px">
+    <h3>🤖 Coral por teléfono: personal</h3>
+    <p class="muted">Cuando llaman al número de la privada, Coral reconoce a Sistema Admin y a los administradores que registres aquí. Con ellos puede consultar el saldo de cualquier casa, el resumen de adeudos y cortes, y los comprobantes por revisar. Registra solo el <b>celular personal</b> de cada administrador, no el teléfono de su casa. El número se guarda cifrado; solo se muestran los últimos 4 dígitos.</p>
+    <div id="coralTelPersonalRoot"><p class="muted">Cargando…</p></div>
   </div>
   <div id="interfonTelInfoCard" class="card" style="margin-top:14px">
     <h3>Cómo se usarán estos números</h3>
@@ -9344,7 +9349,8 @@ async function actualizarVistaActiva(){
 <script src="./interfon-residentes-owner.js?v=9"></script>
 <script src="./telefonos-pendientes.js?v=1"></script>
 <script src="./tema-beteles.js?v=2"></script>
-<script src="./telefonos-admin-secciones.js?v=3"></script>
+<script src="./coral-telefono-personal.js?v=1"></script>
+<script src="./telefonos-admin-secciones.js?v=4"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
 <script>
 (()=>{
