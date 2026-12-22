@@ -1,6 +1,6 @@
 // Coral: guarda solo la interfaz. Los datos siempre van en vivo a Supabase.
 // Comparte dominio con la app residencial: solo toca sus propias cachés.
-const CACHE = "coral-nube-v2";
+const CACHE = "coral-nube-v3";
 const SHELL = ["./", "./manifest.json", "./icon-192.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys()

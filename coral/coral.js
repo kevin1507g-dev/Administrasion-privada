@@ -55,10 +55,13 @@ function bienvenida(){const d=document.createElement("section");d.className="wel
   const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>enviar(q);d.lastChild.append(b)}
  $("#msgs").append(d)}
 function ocupar(si){ocupada=si;$("#enviar").disabled=si;$(".thinking")?.remove();if(si){const d=document.createElement("div");d.className="thinking";d.setAttribute("aria-label","Pensando");d.innerHTML="<i></i><i></i><i></i>";$("#msgs").append(d);bajar();modo("think","Pensando…")}}
+// Con voz, el texto espera al audio y aparece al ritmo en que Coral habla. Sin voz, aparece conforme se escribe.
+let volcar=null; // muestra de inmediato el texto pendiente si se interrumpe la voz
 async function pedir(kind,datos){
  callar();ocupar(true);pausarMic();
- const voz=locutor();let burbuja=null,texto="",pendiente=false,fallo=null;
- const pinta=()=>{pendiente=false;if(!texto)return;if(!burbuja){$(".thinking")?.remove();burbuja=msg("a","")}burbuja.innerHTML=md(texto);bajar()};
+ let burbuja=null,texto="",visto="",pendiente=false,fallo=null,conVoz=$("#speak").checked;
+ const mostrar=s=>{if(!s||s===visto)return;visto=s;if(!burbuja){$(".thinking")?.remove();burbuja=msg("a","")}burbuja.innerHTML=md(s);bajar()};
+ const voz=locutor(mostrar),alTurno=()=>{conVoz=false;mostrar(texto)};volcar=alTurno;
  try{
   const r=await api(kind,{...datos,stream:true});
   const lector=r.body.pipeThrough(new TextDecoderStream()).getReader();let resto="",completo=false;
@@ -67,19 +70,20 @@ async function pedir(kind,datos){
    const partes=(resto+value).split("\n\n");resto=partes.pop();
    for(const p of partes){
     const e=JSON.parse(p.slice(6));
-    if(e.t==="texto"){texto+=e.v;voz.agregar(e.v);if(!pendiente){pendiente=true;requestAnimationFrame(pinta)}}
-    else if(e.t==="paso"){voz.soltar();texto="";if(burbuja){burbuja.remove();burbuja=null}ocupar(true)}
-    else if(e.t==="fin"){if(!texto)voz.agregar(e.texto);texto=e.texto;pinta();voz.cerrar();completo=true;ocupar(false);if(document.body.dataset.mode!=="speak")reposo()}
+    if(e.t==="texto"){texto+=e.v;voz.agregar(e.v);if(!conVoz&&!pendiente){pendiente=true;requestAnimationFrame(()=>{pendiente=false;mostrar(texto)})}}
+    else if(e.t==="paso"){voz.soltar();voz.reiniciar();texto=""}
+    else if(e.t==="fin"){if(!texto)voz.agregar(e.texto);texto=e.texto;voz.cerrar();completo=true;ocupada=false;$("#enviar").disabled=false;if(!conVoz){mostrar(texto);if(voz.vigente())reposo()}}
     else if(e.t==="error")throw Error(e.error);
     else if(e.t==="estado"){completo=true;pintar(e)}
    }}
   if(!completo)throw Error("Se cortó la conexión. Intenta de nuevo.");
- }catch(e){fallo=e;voz.cerrar()}
- ocupar(false);
- if(fallo){msg("a e",fallo.message);modo("error","Error")}
- else{await voz.termina;if(voz.vigente())reposo()}
+ }catch(e){fallo=e;voz.cerrar();if(voz.vigente())callar()}
+ if(!fallo){await voz.termina;if(volcar===alTurno)mostrar(texto)}
+ if(volcar!==alTurno&&!voz.vigente()&&ocupada)return !fallo; // ya hay otra petición en curso
+ volcar=null;ocupar(false);
+ if(fallo){msg("a e",fallo.message);modo("error","Error")}else reposo();
  seguirMic();return !fallo}
-async function enviar(t){t=(t||"").trim();if(!t||ocupada)return;desbloquear();msg("u",t);await pedir("mensaje",{texto:t})}
+async function enviar(t){t=(t||"").trim();if(!t||ocupada)return;callar();desbloquear();msg("u",t);await pedir("mensaje",{texto:t})}
 $("#sendF").onsubmit=e=>{e.preventDefault();if(ocupada)return;const t=$("#txt").value;$("#txt").value="";ajustar();enviar(t)};
 function ajustar(){const t=$("#txt");t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,120)+"px"}
 $("#txt").oninput=ajustar;$("#txt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches){e.preventDefault();$("#sendF").requestSubmit()}};
@@ -91,26 +95,47 @@ const audio=new Audio();let turno=0,fin=null;
 $("#speak").checked=pref.get("voz","1")==="1";
 $("#speak").onchange=e=>{pref.set("voz",e.target.checked?"1":"0");e.target.checked?desbloquear():callar()};
 let listo=false;function desbloquear(){if(listo||!$("#speak").checked)return;audio.src=SILENCIO;audio.play().then(()=>{listo=true},()=>{})} // iPhone exige un toque
-function callar(){turno++;audio.pause();window.speechSynthesis?.cancel();fin?.();fin=null}
+function callar(){turno++;const v=volcar;volcar=null;v?.();audio.pause();window.speechSynthesis?.cancel();fin?.();fin=null}
 const limpio=t=>t.replace(/```[\s\S]*?```/g," ").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*#`_|]/g,"").trim().slice(0,700);
 // Habla la primera oración en cuanto está lista y prepara el resto mientras suena.
-function locutor(){
- const n=turno,vigente=()=>n===turno;let buf="",partes=0,cola=Promise.resolve(),listo;
+function locutor(mostrar){
+ const n=turno,vigente=()=>n===turno;let buf="",partes=0,previo="",cola=Promise.resolve(),listo;
  const termina=new Promise(r=>listo=r).then(()=>cola);
- const decir=t=>{t=limpio(t);if(!vigente()||!$("#speak").checked||t.length<2)return;partes++;const audio=pedirVoz(t);cola=cola.then(()=>vigente()&&sonar(t,audio,n))};
+ const decir=crudo=>{
+  if(!vigente()||!$("#speak").checked||!crudo.trim())return;
+  const t=limpio(crudo),antes=previo,todo=antes+crudo;previo=todo;partes++;
+  const audio=t.length>1?pedirVoz(t):null;
+  cola=cola.then(async()=>{if(!vigente())return;if(audio)await sonar(t,audio,n,f=>mostrar(recorte(antes,crudo,f)));if(vigente())mostrar(todo)})};
  return {termina,vigente,
   agregar(v){buf+=v;if(partes)return;const m=buf.match(/^[\s\S]{20,}?[.!?…:](?=\s)|^[\s\S]{20,}?(?=\n)/);if(m){decir(m[0]);buf=buf.slice(m[0].length)}},
-  soltar(){decir(buf);buf=""},cerrar(){this.soltar();listo()}}}
-async function pedirVoz(t){const {data,error}=await sb.functions.invoke(fn("ia-voz"),{body:{text:t,voice:"coral"}}).catch(error=>({error}));return !error&&data instanceof Blob&&data.size?data:null}
-async function sonar(t,pedido,n){
+  soltar(){decir(buf);buf=""},reiniciar(){previo="";partes=0},cerrar(){this.soltar();listo()}}}
+// Texto visible cuando la voz va en la fracción f: palabras completas y sin formato a medias.
+function recorte(antes,crudo,f){
+ if(f>=1)return antes+crudo;
+ let k=Math.ceil(crudo.length*f)+1;while(k<crudo.length&&/\S/.test(crudo[k]))k++;
+ let s=(antes+crudo.slice(0,k)).replace(/\[[^\]\n]*(\]\([^)\n]*)?$/,"").replace(/\*\*$/,"");
+ if((s.match(/\*\*/g)||[]).length%2)s=s.trimEnd()+"**";
+ return s}
+function pedirVoz(t){
+ const p=sb.functions.invoke(fn("ia-voz"),{body:{text:t,voice:"coral"}}).then(({data,error})=>!error&&data instanceof Blob&&data.size?data:null,()=>null);
+ return Promise.race([p,new Promise(r=>setTimeout(r,9000,null))])} // si tarda demasiado, usa la voz del teléfono
+function seguir(avance,fraccion){let vivo=true;const paso=()=>{if(!vivo)return;avance(Math.min(.999,Math.max(0,fraccion())));requestAnimationFrame(paso)};paso();return()=>{vivo=false}}
+async function sonar(t,pedido,n,avance){
+ let parar=null;
  try{
   const data=await pedido;if(n!==turno)return;if(!data)throw 0;
   const u=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));audio.src=u;
-  await new Promise((ok,no)=>{fin=ok;audio.onended=ok;audio.onerror=no;modo("speak","Hablando");audio.play().catch(no)});URL.revokeObjectURL(u);
+  try{await new Promise((ok,no)=>{fin=ok;audio.onended=ok;audio.onerror=no;
+   audio.onplaying=()=>{if(parar||n!==turno)return;modo("speak","Hablando");parar=seguir(avance,()=>audio.currentTime/(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:t.length/14))};
+   audio.play().catch(no)})}
+  finally{audio.onplaying=null;URL.revokeObjectURL(u)}
  }catch{
-  if(n===turno&&window.speechSynthesis)await new Promise(ok=>{fin=ok;const s=new SpeechSynthesisUtterance(t);s.lang="es-MX";s.onend=s.onerror=ok;modo("speak","Hablando");speechSynthesis.speak(s);setTimeout(ok,60000)});
+  parar?.();parar=null;
+  if(n===turno&&window.speechSynthesis)await new Promise(ok=>{fin=ok;const s=new SpeechSynthesisUtterance(t),dura=t.length/14*1000;s.lang="es-MX";s.onend=s.onerror=ok;
+   s.onstart=()=>{const ini=performance.now();modo("speak","Hablando");parar??=seguir(avance,()=>(performance.now()-ini)/dura)};
+   speechSynthesis.speak(s);setTimeout(()=>{if(!parar)ok()},2500);setTimeout(ok,dura*2+5000)});
  }
- fin=null}
+ parar?.();fin=null}
 $("#headOrb").onclick=$("#core").onclick=callar;
 
 /* ---------- micrófono: conversación continua con la app abierta ---------- */
