@@ -43,3 +43,16 @@ assert.match(fn,/Por teléfono solo puedo consultar información/);
 assert.match(fn,/coral_tel_guardar_contexto/);
 assert.doesNotMatch(fn,/let HINTS/);
 console.log("PASS: Coral por teléfono más inteligente para el personal.");
+// El personal usa por teléfono las mismas herramientas de consulta que Coral en la app, solo lectura.
+const agente=readFileSync(new URL("../supabase/functions/coral-telefono/agente.ts",import.meta.url),"utf8");
+assert.match(agente,/from "\.\.\/coral-nube\/core\.ts"/);
+assert.match(agente,/res_casa/);
+assert.match(agente,/plataforma_guia/);
+assert.doesNotMatch(agente,/TOOLS_APP|app_|crear_recordatorio|buscar_internet|recordar/);
+assert.match(agente,/if\(rol==="owner"\)t\.push\(T\("res_finanzas"/);
+assert.match(agente,/dbu:undefined/);
+assert.match(fn,/EdgeRuntime/);
+assert.match(fn,/paso==="espera"&&personal/);
+const sqlAg=readFileSync(new URL("../database/coral_telefono_agente_20261222.sql",import.meta.url),"utf8");
+assert.match(sqlAg,/grant execute on function public\.coral_tel_leer_contexto\(text\) to service_role/);
+console.log("PASS: Coral por teléfono usa las herramientas de la app (solo lectura).");
