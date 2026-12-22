@@ -252,17 +252,23 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 #ownerChatEspecialBoton{position:fixed;right:16px;bottom:80px;z-index:1800;padding:11px 15px;background:#0e7490;color:#fff;border-radius:24px;box-shadow:0 8px 24px #0007}
 #ownerChatEspecialNumero{padding:3px 7px;background:#b91c1c;color:white;border-radius:15px}
 #ownerChatEspecialNumero[hidden]{display:none}
-#ownerChatEspecialDialog{width:min(560px,calc(100vw - 22px));max-height:90dvh;overflow-y:auto;background:#101b2d;color:#fff;border:1px solid #334155;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0009}
-#ownerChatEspecialDialog::backdrop{background:#030712cf}
-#ownerChatEspecialMensajes{height:min(38vh,320px);overflow:auto;border:1px solid #334155;border-radius:14px;background:#071321;padding:12px;margin:12px 0}
-.ownerChatEspecialMensaje{padding:10px 12px;margin:8px 0;border-radius:12px;background:#1e293b;white-space:pre-wrap;overflow-wrap:anywhere}
-.ownerChatEspecialMensaje.propietario{background:#164e63;margin-left:15%}
-.ownerChatEspecialMensaje small{display:block;font-size:12px;color:#cbd5e1}
+#ownerChatEspecialDialog{width:min(560px,calc(100vw - 22px));max-height:90dvh;overflow-y:auto;background:#0e261c;color:#f6f1e3;border:1px solid rgba(216,180,90,.45);border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(3,14,9,.6)}
+#ownerChatEspecialDialog h3{color:#f6f1e3;margin:0 0 4px}
+#ownerChatEspecialDialog .muted{color:#b6c3b5}
+#ownerChatEspecialDialog label{color:#ecd79d}
+#ownerChatEspecialDialog textarea{background:#123022;color:#f6f1e3;border:1px solid rgba(233,215,160,.26)}
+#ownerChatEspecialDialog::backdrop{background:rgba(5,15,10,.8)}
+#ownerChatEspecialMensajes{height:min(38vh,320px);overflow:auto;border:1px solid rgba(233,215,160,.16);border-radius:14px;background:#0a1f17;padding:12px;margin:12px 0}
+.ownerChatEspecialMensaje{padding:10px 12px;margin:8px 0;border-radius:12px;background:#183a2b;white-space:pre-wrap;overflow-wrap:anywhere}
+.ownerChatEspecialMensaje.propietario{background:#1f6b45;margin-left:15%}
+.ownerChatEspecialMensaje small{display:block;font-size:12px;color:#ecd79d}
+#ownerChatEspecialAbrir{background:#d8b45a;color:#0c2a1c;border-color:#e7c873;font-weight:800}
+#ownerChatEspecialAbrir:disabled{opacity:.5}
 .ownerChatEspecialOpcion{display:block;width:100%;text-align:left;margin:8px 0;padding:11px;border:1px solid #334155;border-radius:12px;background:#111d30;color:#fff}
 </style>
 <link rel="stylesheet" href="./ui-modern.css?v=owner-circular22" />
 <link rel="stylesheet" href="./mp-sandbox.css?v=mp-lab1" />
-<link rel="stylesheet" href="./asistente-ia.css?v=9" />
+<link rel="stylesheet" href="./asistente-ia.css?v=10" />
 <link rel="stylesheet" href="./solicitudes-unificadas.css?v=1" />
 <link rel="stylesheet" href="./acciones-menu.css?v=1" />
 <link rel="stylesheet" href="./huellas-control-acceso.css?v=1" />
@@ -282,8 +288,9 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./interfon-whatsapp-demo.css?v=1" />
 <link rel="stylesheet" href="./actualizar-cuadros.css?v=2" />
 <link rel="stylesheet" href="./centro-conocimientos-ia.css?v=2" />
-<link rel="stylesheet" href="./asistente-ia-moderno.css?v=3" />
+<link rel="stylesheet" href="./asistente-ia-moderno.css?v=4" />
 <link rel="stylesheet" href="./asistente-ia-voces.css?v=1" />
+<link rel="stylesheet" href="./asistente-ia-pro.css?v=1" />
 <style>
 /* Lista de perfiles: solo nombre, casa y rol según tipo de usuario. */
 #profilesRows tr.perfil-residente td:nth-child(-n+3),
@@ -346,6 +353,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="./tema-beteles.css?v=1" />
+<link rel="stylesheet" href="./visitas-proveedores.css?v=1" />
 </head>
 <body>
 <div id="login" class="login"><div class="card">
@@ -1837,69 +1845,88 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 </div>
 </section>
 
-<section id="visitas"><h2>Visitas</h2>
-<div class="card adminOnly">
- <h3>🛡️ Registrar visita como administrador</h3>
- <p class="muted">Registra una visita para cualquier casa activa. Los códigos temporales quedan autorizados al crearse. Los permanentes solicitados por administradores necesitan autorización del Sistema Admin y siguen sujetos a los permisos de la casa y del ESP32.</p>
+<section id="visitas" class="vis-seccion"><h2>Visitas y códigos de acceso</h2>
+<p class="vis-intro">Genera códigos para que tus visitas abran el portón desde el portal de acceso, sin compartir tu teléfono. Cada código queda registrado y sujeto a los permisos de la casa y del equipo del portón.</p>
+<div class="card adminOnly vis-card">
+ <div class="vis-card-head">
+  <span class="vis-icono" aria-hidden="true">🛡️</span>
+  <div><h3>Registrar visita · Administración</h3>
+  <p class="muted">Para cualquier casa activa. Los temporales quedan autorizados al crearse; los permanentes necesitan la aprobación de Sistema Admin.</p></div>
+ </div>
  <div class="form">
   <div><label for="adminVisCasa">Casa de la visita</label><select id="adminVisCasa"><option value="">Selecciona una casa</option></select></div>
-  <div><label for="adminVisNombre">Nombre o referencia de la visita (opcional)</label><input id="adminVisNombre" maxlength="100" placeholder="Ej. Familia, Juan o dejar vacío"></div>
+  <div><label for="adminVisNombre">Nombre o referencia <span class="vis-opcional">opcional</span></label><input id="adminVisNombre" maxlength="100" placeholder="Ej. Familia, Juan o dejar vacío"></div>
   <div><label for="adminVisTipo">Tipo de código</label><select id="adminVisTipo" onchange="adminVisTipoCambio()"><option value="temporal">Temporal (por horario)</option><option value="permanente">Permanente (hasta revocación)</option></select></div>
+  <div class="full vis-rapidos" id="adminVisRapidos" data-inicio="adminVisInicio" data-fin="adminVisFin"><span>Duración rápida</span></div>
   <div id="adminVisInicioWrap"><label for="adminVisInicio">Inicio autorizado</label><input id="adminVisInicio" type="datetime-local"></div>
   <div id="adminVisFinWrap"><label for="adminVisFin">Fin autorizado</label><input id="adminVisFin" type="datetime-local"></div>
  </div>
- <button type="button" class="primary" id="adminVisCrearBtn" style="margin-top:12px" onclick="adminRegistrarVisita()">🔑 Registrar visita y generar código</button>
+ <button type="button" class="primary vis-principal" id="adminVisCrearBtn" onclick="adminRegistrarVisita()">🔑 Registrar visita y generar código</button>
  <p class="muted" role="status" id="adminVisMensaje"></p>
- <div class="hidden" id="adminVisResultado" style="margin-top:12px">
+ <div class="hidden vis-resultado" id="adminVisResultado">
+  <span class="vis-resultado-titulo">Código generado</span>
   <strong id="adminVisDatos"></strong>
   <p class="muted">Compártelo únicamente con la visita autorizada. Los códigos permanentes pueden consultarse más adelante.</p>
   <button type="button" onclick="adminCopiarVisita()">📋 Copiar instrucciones</button>
  </div>
- <h4>Visitas temporales registradas</h4>
- <div id="adminVisListado" class="muted">Abre esta sección para cargar los códigos.</div>
- <button type="button" style="margin-top:10px" onclick="cargarCodigosVisita()">↻ Actualizar lista temporal</button>
+ <div class="vis-lista-head"><h4>Visitas temporales registradas</h4><button type="button" class="vis-actualizar" onclick="cargarCodigosVisita()" aria-label="Actualizar lista temporal">↻ Actualizar</button></div>
+ <div id="adminVisListado" class="muted vis-lista">Abre esta sección para cargar los códigos.</div>
 </div>
-<div class="card residentOnly" style="margin-top:14px">
- <h3>🔐 Código de acceso temporal para visitas</h3>
- <p class="muted">Autoriza a una visita a solicitar la apertura del portón varias veces durante un horario. Máximo 12 horas y 20 solicitudes; 45 segundos entre solicitudes. Solo funciona si el ESP32 y tu casa tienen acceso habilitado.</p>
+<div class="card residentOnly vis-card">
+ <div class="vis-card-head">
+  <span class="vis-icono" aria-hidden="true">🔐</span>
+  <div><h3>Código temporal para visitas</h3>
+  <p class="muted">Tu visita podrá pedir la apertura varias veces dentro del horario: máximo 12 horas y 20 solicitudes, con 45 segundos entre cada una. Solo funciona si el equipo del portón y tu casa tienen acceso habilitado.</p></div>
+ </div>
+ <ol class="vis-pasos" aria-label="Cómo funciona">
+  <li><strong>Elige el horario</strong><span>Usa la duración rápida o ajusta las fechas.</span></li>
+  <li><strong>Genera el código</strong><span>Se muestra una sola vez: cópialo.</span></li>
+  <li><strong>Compártelo</strong><span>La visita lo escribe en el portal de acceso.</span></li>
+ </ol>
  <div class="form">
-  <div><label>Nombre o referencia (opcional)</label><input id="vcNombre" maxlength="100" autocomplete="off" placeholder="Puedes dejarlo vacío"></div>
-  <div><label>Inicio autorizado</label><input id="vcInicio" type="datetime-local"></div>
-  <div><label>Fin autorizado</label><input id="vcFin" type="datetime-local"></div>
+  <div class="full"><label for="vcNombre">Nombre o referencia <span class="vis-opcional">opcional</span></label><input id="vcNombre" maxlength="100" autocomplete="off" placeholder="Puedes dejarlo vacío"></div>
+  <div class="full vis-rapidos" id="vcRapidos" data-inicio="vcInicio" data-fin="vcFin"><span>Duración rápida</span></div>
+  <div><label for="vcInicio">Inicio autorizado</label><input id="vcInicio" type="datetime-local"></div>
+  <div><label for="vcFin">Fin autorizado</label><input id="vcFin" type="datetime-local"></div>
  </div>
- <button type="button" class="primary" style="margin-top:12px" id="vcCrearBtn" onclick="crearCodigoVisita()">🔑 Generar código temporal</button>
+ <button type="button" class="primary vis-principal" id="vcCrearBtn" onclick="crearCodigoVisita()">🔑 Generar código temporal</button>
  <p id="vcMensaje" class="muted" role="status"></p>
- <div id="vcResultado" class="hidden" style="margin-top:12px">
-  <p>Comparte estos datos únicamente con tu visita:</p>
-  <div><strong id="vcDatos"></strong></div>
-  <button type="button" style="margin-top:10px" onclick="copiarCodigoVisita()">📋 Copiar instrucciones</button>
+ <div id="vcResultado" class="hidden vis-resultado">
+  <span class="vis-resultado-titulo">Comparte estos datos solo con tu visita</span>
+  <strong id="vcDatos"></strong>
+  <button type="button" onclick="copiarCodigoVisita()">📋 Copiar instrucciones</button>
  </div>
- <p class="muted" style="margin-top:12px">Portal para la visita: <a id="vcPortalLink" href="./repartidor.html#visita" target="_blank" rel="noopener">Abrir portal de acceso</a></p>
- <h4>Mis códigos vigentes y recientes</h4>
- <div id="vcListado" class="muted">Cargando códigos...</div>
- <button type="button" onclick="cargarCodigosVisita()" style="margin-top:10px">↻ Actualizar códigos</button>
+ <p class="vis-portal">Portal para la visita: <a id="vcPortalLink" href="./repartidor.html#visita" target="_blank" rel="noopener">Abrir portal de acceso ↗</a></p>
+ <div class="vis-lista-head"><h4>Mis códigos vigentes y recientes</h4><button type="button" class="vis-actualizar" onclick="cargarCodigosVisita()" aria-label="Actualizar códigos">↻ Actualizar</button></div>
+ <div id="vcListado" class="muted vis-lista">Cargando códigos...</div>
 </div>
-<div class="card residentOnly" style="margin-top:14px">
- <h3>♾️ Solicitar código permanente</h3>
- <p class="muted">Para visitas frecuentes. No vence por horario, pero <strong>solo funciona después de la aprobación de un administrador</strong>. Si modificas el nombre o regeneras el código, se suspende hasta una nueva autorización.</p>
- <label for="vpPermanentName">Nombre o referencia (opcional)</label>
+<div class="card residentOnly vis-card">
+ <div class="vis-card-head">
+  <span class="vis-icono" aria-hidden="true">♾️</span>
+  <div><h3>Solicitar código permanente</h3>
+  <p class="muted">Para visitas frecuentes. No vence por horario, pero <strong>solo funciona después de la aprobación de Sistema Admin</strong>. Si cambias el nombre o regeneras el código, se suspende hasta una nueva autorización.</p></div>
+ </div>
+ <label for="vpPermanentName">Nombre o referencia <span class="vis-opcional">opcional</span></label>
  <input id="vpPermanentName" maxlength="100" placeholder="Ej. Familiar o dejar vacío">
- <button type="button" class="primary" style="margin-top:12px" id="vpPermanentCreate" onclick="solicitarCodigoPermanente()">🔐 Solicitar código permanente</button>
+ <button type="button" class="primary vis-principal" id="vpPermanentCreate" onclick="solicitarCodigoPermanente()">🔐 Solicitar código permanente</button>
  <p id="vpPermanentMessage" role="status" class="muted"></p>
- <div id="vpPermanentResult" class="hidden">
+ <div id="vpPermanentResult" class="hidden vis-resultado">
+  <span class="vis-resultado-titulo">Solicitud enviada</span>
   <strong id="vpPermanentCode"></strong>
-  <p class="muted">El código permanecerá consultable en «Mis solicitudes permanentes». No funcionará hasta que lo apruebe el Sistema Admin.</p>
+  <p class="muted">El código permanecerá consultable en «Mis solicitudes permanentes». No funcionará hasta que lo apruebe Sistema Admin.</p>
   <button type="button" onclick="copiarCodigoPermanente()">📋 Copiar datos para la visita</button>
  </div>
- <h4>Mis solicitudes permanentes</h4>
- <div id="vpPermanentList" class="muted">Abre esta sección para consultar las solicitudes.</div>
- <button type="button" style="margin-top:10px" onclick="cargarCodigosPermanentes()">↻ Actualizar solicitudes</button>
+ <div class="vis-lista-head"><h4>Mis solicitudes permanentes</h4><button type="button" class="vis-actualizar" onclick="cargarCodigosPermanentes()" aria-label="Actualizar solicitudes">↻ Actualizar</button></div>
+ <div id="vpPermanentList" class="muted vis-lista">Abre esta sección para consultar las solicitudes.</div>
 </div>
-<div class="card ownerOnly hidden" style="margin-top:14px">
- <h3>👑 Autorizar códigos permanentes · Solo Sistema Admin</h3>
- <p class="muted">Solo el propietario puede revisar los códigos de todas las casas y aprobar, rechazar, revocar, consultar o regenerar sus credenciales. Los cambios realizados por residentes requieren una nueva aprobación del Sistema Admin.</p>
- <div id="vpPermanentAdminList" class="muted">Abre esta sección para consultar las solicitudes.</div>
- <button type="button" style="margin-top:10px" onclick="cargarCodigosPermanentes()">↻ Actualizar autorizaciones</button>
+<div class="card ownerOnly hidden vis-card">
+ <div class="vis-card-head">
+  <span class="vis-icono" aria-hidden="true">👑</span>
+  <div><h3>Autorizar códigos permanentes · Sistema Admin</h3>
+  <p class="muted">Revisa los códigos de todas las casas y apruébalos, recházalos, revócalos o regenéralos. Los cambios hechos por residentes requieren una nueva aprobación.</p></div>
+ </div>
+ <div class="vis-lista-head"><h4>Solicitudes y códigos</h4><button type="button" class="vis-actualizar" onclick="cargarCodigosPermanentes()" aria-label="Actualizar autorizaciones">↻ Actualizar</button></div>
+ <div id="vpPermanentAdminList" class="muted vis-lista">Abre esta sección para consultar las solicitudes.</div>
 </div>
 </section>
 
@@ -2226,42 +2253,56 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
 </section>
 
-<section id="entregas" class="residentAdminOnly">
-  <h2>🛵 Repartidores y visitas</h2>
+<section id="entregas" class="residentAdminOnly vis-seccion">
+  <h2>🛵 Repartidores, proveedores y visitas</h2>
+  <p class="vis-intro">El Portero Virtual recibe en la entrada a repartidores, proveedores y visitas. Avisa a la casa sin mostrar teléfonos ni datos personales.</p>
 
-  <div class="card adminOnly">
-    <h3>QR para repartidores y visitas</h3>
-    <p class="muted">
-      Coloca este QR en la entrada. El repartidor o visitante lo escanea, escribe el número de casa y el residente recibe una notificación sin compartir su teléfono.
-    </p>
-    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
-      <div id="deliveryQr" style="background:white;padding:12px;border-radius:14px"></div>
-      <div style="flex:1;min-width:260px">
-        <label>Enlace del portal</label>
+  <div class="card adminOnly vis-card">
+    <div class="vis-card-head">
+      <span class="vis-icono" aria-hidden="true">🔳</span>
+      <div><h3>QR del Portero Virtual</h3>
+      <p class="muted">Colócalo en la entrada, en un lugar visible y protegido de la lluvia.</p></div>
+    </div>
+    <div class="ent-qr">
+      <div id="deliveryQr" class="ent-qr-codigo"></div>
+      <div class="ent-qr-info">
+        <ol class="vis-pasos ent-pasos" aria-label="Cómo funciona el QR">
+          <li><strong>Escanea</strong><span>El repartidor, proveedor o visita escanea el QR.</span></li>
+          <li><strong>Escribe la casa</strong><span>Indica a qué casa va y el motivo.</span></li>
+          <li><strong>La casa responde</strong><span>El residente recibe el aviso y decide.</span></li>
+        </ol>
+        <label for="deliveryPortalUrl">Enlace del portal</label>
         <input id="deliveryPortalUrl" readonly>
-        <div class="actions" style="margin-top:12px">
-          <button class="primary" onclick="abrirPortalRepartidor()">Abrir portal</button>
-          <button onclick="copiarPortalRepartidor()">Copiar enlace</button>
+        <div class="actions ent-acciones">
+          <button class="primary" onclick="abrirPortalRepartidor()">Abrir portal ↗</button>
+          <button onclick="copiarPortalRepartidor()">📋 Copiar enlace</button>
+          <button type="button" onclick="imprimirQrPortero()">🖨️ Imprimir QR</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="card adminOnly" id="porteroServicioPanel" style="margin-top:14px;border-color:#475569">
- <h3>🛑 Poner QR fuera de servicio</h3>
- <p class="muted">Suspende temporalmente el Portero Virtual del QR para repartidores y visitas. Quienes lo escaneen verán «Fuera de servicio». Los controles digitales de residentes no se desactivan.</p>
- <p id="porteroServicioEstadoAdmin" role="status" aria-live="polite">Consultando estado del Portero Virtual…</p>
- <button id="porteroServicioCambiar" type="button" disabled style="max-width:360px">Comprobando estado…</button>
- <p class="muted" style="font-size:.85rem">Solo Administración y Sistema Admin pueden cambiar este estado. La pausa bloquea nuevas solicitudes, códigos de visita y autorizaciones pendientes.</p>
-</div>
+  <div class="card adminOnly vis-card" id="porteroServicioPanel">
+    <div class="vis-card-head">
+      <span class="vis-icono" aria-hidden="true">⏯️</span>
+      <div><h3>Estado del Portero Virtual</h3>
+      <p class="muted">Ponlo fuera de servicio si necesitas suspender el QR. Quienes lo escaneen verán «Fuera de servicio». Los controles digitales de los residentes siguen funcionando.</p></div>
+    </div>
+    <p id="porteroServicioEstadoAdmin" class="ent-estado" role="status" aria-live="polite">Consultando estado del Portero Virtual…</p>
+    <button id="porteroServicioCambiar" type="button" disabled class="ent-estado-boton">Comprobando estado…</button>
+    <p class="muted vis-nota">Solo Administración y Sistema Admin pueden cambiar este estado. La pausa bloquea nuevas solicitudes, códigos de visita y autorizaciones pendientes.</p>
+  </div>
 
-<div class="residentOnly" style="margin-top:14px">
-    <div class="card">
-      <h3>Solicitudes en la entrada</h3>
-      <p class="muted">Responde rápidamente sin mostrar tu número telefónico ni tus datos personales al repartidor.</p>
+  <div class="residentOnly">
+    <div class="card vis-card">
+      <div class="vis-card-head">
+        <span class="vis-icono" aria-hidden="true">🔔</span>
+        <div><h3>Solicitudes en la entrada</h3>
+        <p class="muted">Responde rápido sin mostrar tu número telefónico ni tus datos personales.</p></div>
+      </div>
       <p id="deliveryAccessStatus" role="status" aria-live="polite"></p>
-      <div id="entregasPendientes"><p class="muted">Cargando solicitudes de repartidores y visitas...</p></div>
-      <button type="button" onclick="actualizarSolicitudesEntrega()" style="margin-top:12px">↻ Actualizar solicitudes</button>
+      <div class="vis-lista-head"><h4>Pendientes</h4><button type="button" class="vis-actualizar" onclick="actualizarSolicitudesEntrega()" aria-label="Actualizar solicitudes">↻ Actualizar</button></div>
+      <div id="entregasPendientes" class="vis-lista"><p class="muted">Cargando solicitudes de repartidores y visitas...</p></div>
     </div>
   </div>
 
@@ -2814,13 +2855,11 @@ async function abrirChatEspecialOwner(chatId){
  if(profile?.rol!=='owner')return;
  const chat=chatsEspecialesOwner.find(c=>c.id===(chatId||chatsEspecialesOwner[0]?.id));
  if(!chat){if(!chatEspecialListaBusy)await cargarChatsEspecialesOwner();return;}
-// Los chats especiales se atienden desde el mismo botón de IA;
-  // el diálogo anterior se conserva como respaldo si la IA no está disponible.
-  if(typeof window.iaAbrirChatEspecial==='function'){
-   const integrado=await window.iaAbrirChatEspecial(chat.id);
-   if(integrado)return;
-  }
-  chatEspecialOwnerActual=chat.id;
+ // Los chats especiales se atienden en su propia ventana (ya no forman parte del asistente IA).
+ chatEspecialOwnerActual=chat.id;
+ chatEspecialAperturaPedida=false;
+ const apertura=document.getElementById('ownerChatEspecialApertura');
+ if(apertura)apertura.textContent='La apertura requiere comprobar la autorización de la persona y confirmar manualmente.';
  const dialog=document.getElementById('ownerChatEspecialDialog');
  const data=document.getElementById('ownerChatEspecialDatos');
  data.textContent='Casa '+chat.casa_numero+' · '+chat.empresa+' · '+chat.repartidor+
@@ -2849,7 +2888,13 @@ async function leerChatEspecialOwner(){
  try{
   const data=await chatEspecialApi({action:'owner_read',chat_id:chatEspecialOwnerActual});
   pintarChatEspecialOwner(data.messages);
-  const active=data.estado==='abierto';
+  const active=data.estado==='abierto'&&(!data.expires_at||new Date(data.expires_at).getTime()>Date.now());
+  const abrir=document.getElementById('ownerChatEspecialAbrir');
+  if(abrir){
+   const yaAbierto=!!data.autorizado_at||chatEspecialAperturaPedida;
+   abrir.disabled=!active||yaAbierto||chatEspecialAbriendo;
+   abrir.textContent=yaAbierto?'✅ Apertura registrada':'🚪 Abrir portón';
+  }
   document.getElementById('ownerChatEspecialTexto').disabled=!active;
   document.getElementById('ownerChatEspecialEnviar').disabled=!active;
   document.getElementById('ownerChatEspecialEstado').textContent=active?
@@ -2878,9 +2923,60 @@ async function cerrarConversacionEspecialOwner(){
   ocultarChatEspecialOwner();await cargarChatsEspecialesOwner();
  }catch(e){document.getElementById('ownerChatEspecialEstado').textContent=e.message||'No se pudo cerrar.';}
 }
+let chatEspecialAperturaPedida=false,chatEspecialAbriendo=false;
+// Apertura manual desde el chat especial: misma ruta del Control Digital con sus permisos y bloqueos.
+async function abrirPortonChatEspecialOwner(){
+ if(profile?.rol!=='owner'||!chatEspecialOwnerActual||chatEspecialAbriendo||chatEspecialAperturaPedida)return;
+ const current=chatEspecialOwnerActual;
+ const chat=chatsEspecialesOwner.find(c=>c.id===current);
+ const casa=chat?.casa_numero||'';
+ if(!confirm('¿Solicitar una apertura normal del portón para la casa '+casa+'?\n\nConfirma que comprobaste la autorización de la persona y que el paso está libre. El ESP32 recibirá un pulso; NO se mantendrá abierto.'))return;
+ const btn=document.getElementById('ownerChatEspecialAbrir');
+ const msg=t=>{if(current===chatEspecialOwnerActual){const el=document.getElementById('ownerChatEspecialApertura');if(el)el.textContent=t;}};
+ chatEspecialAbriendo=true;if(btn)btn.disabled=true;
+ try{
+  msg('Comprobando la vigencia del chat y los controles de acceso…');
+  const latest=await chatEspecialApi({action:'owner_read',chat_id:current});
+  if(latest?.estado!=='abierto'||new Date(latest.expires_at).getTime()<=Date.now()||latest.autorizado_at)
+   throw Error('Este chat ya terminó o tiene una apertura registrada.');
+  const {data:statusData,error:statusError}=await sb.rpc('digital_access_status',{p_command:null});
+  if(statusError)throw statusError;
+  if(!statusData?.allowed)throw Error(statusData?.reason||'El Control Digital no permite abrir el portón.');
+  const {data:commandId,error}=await sb.rpc('digital_access_request',{p_target:'porton'});
+  if(error)throw error;
+  if(!commandId)throw Error('El sistema no entregó un identificador de orden.');
+  chatEspecialAperturaPedida=true;
+  if(btn)btn.textContent='✅ Apertura registrada';
+  msg('Solicitud enviada. Esperando confirmación del ESP32…');
+  let terminado=false;
+  for(let i=0;i<15;i++){
+   await new Promise(r=>setTimeout(r,1500));
+   const {data:state,error:checkError}=await sb.rpc('digital_access_status',{p_command:commandId});
+   if(checkError)throw checkError;
+   if(state?.command_state==='pulse_confirmed'){msg('✅ El ESP32 confirmó el pulso del portón. Esto no confirma su posición física.');terminado=true;break;}
+   if(['expired','cancelled','unconfirmed'].includes(state?.command_state)){
+    msg(state.command_state==='expired'?'La orden venció sin llegar al ESP32.':state.command_state==='cancelled'?'La orden fue cancelada por los controles del sistema.':'El ESP32 no confirmó el pulso. Comprueba el equipo antes de intentar otra acción.');
+    terminado=true;break;
+   }
+  }
+  if(!terminado)msg('No se recibió confirmación del pulso. Comprueba el estado físico del equipo.');
+ }catch(e){msg('No se pudo realizar la apertura: '+String(e?.message||'error de conexión'));}
+ finally{chatEspecialAbriendo=false;if(btn&&!chatEspecialAperturaPedida)btn.disabled=false;}
+}
+// Abre un chat especial (desde notificaciones o rutas) en su ventana propia.
+window.iaAbrirChatEspecial=async function(chatId=null){
+ if(profile?.rol!=='owner')return false;
+ if(!chatsEspecialesOwner.length||(chatId&&!chatsEspecialesOwner.some(c=>c.id===chatId)))await cargarChatsEspecialesOwner();
+ const pendiente=chatsEspecialesOwner.find(c=>c.estado==='abierto'&&new Date(c.expires_at)>new Date());
+ const destino=chatId||pendiente?.id||null;
+ if(destino&&chatsEspecialesOwner.some(c=>c.id===destino)){await abrirChatEspecialOwner(destino);return true;}
+ if(typeof window.solicitudesIr==='function')window.solicitudesIr('entradas');else show('ownerPanel');
+ setTimeout(()=>document.getElementById('ownerChatEspecialListaCard')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
+ return true;
+};
 function ocultarChatEspecialOwner(){
  if(chatEspecialOwnerTimer)clearInterval(chatEspecialOwnerTimer);
- chatEspecialOwnerTimer=null;chatEspecialOwnerActual=null;
+ chatEspecialOwnerTimer=null;chatEspecialOwnerActual=null;chatEspecialAperturaPedida=false;
  const dialog=document.getElementById('ownerChatEspecialDialog');
  if(dialog?.open)dialog.close();
 }
@@ -4330,7 +4426,7 @@ async function abrirAsistenteDesdeBoton(){
   if(typeof window.iaAbrirAsistente!=='function'){
    if(!iaRetryScript)iaRetryScript=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./asistente-ia.js?v=21&retry='+Date.now();
+    script.src='./asistente-ia.js?v=22&retry='+Date.now();
     const timeout=setTimeout(()=>{script.remove();reject(Error('Tiempo de carga agotado'));},10000);
     script.onload=()=>{clearTimeout(timeout);resolve();};
     script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('No se pudo descargar el asistente'));};
@@ -5430,6 +5526,28 @@ function abrirPortalRepartidor(){
   const url=document.getElementById('deliveryPortalUrl')?.value ||
     new URL('./repartidor.html',location.href).href;
   window.open(url,'_blank','noopener');
+}
+
+// Hoja imprimible con el QR del Portero Virtual para colocar en la entrada.
+function imprimirQrPortero(){
+  const box=document.getElementById('deliveryQr');
+  const canvas=box?.querySelector('canvas'),img=box?.querySelector('img');
+  const src=canvas?canvas.toDataURL('image/png'):(img?.src||'');
+  if(!src){alert('El QR aún no está disponible. Actualiza la página e intenta de nuevo.');return;}
+  const w=window.open('','_blank');
+  if(!w){alert('Permite las ventanas emergentes para imprimir el QR.');return;}
+  const d=w.document;
+  d.title='QR Portero Virtual · Privada Beteles';
+  const style=d.createElement('style');
+  style.textContent='body{font-family:system-ui,sans-serif;text-align:center;color:#0c3924;padding:40px}h1{font-size:30px;margin:0 0 6px}p{font-size:18px;margin:6px 0}img{width:340px;height:340px;margin:26px auto;display:block;image-rendering:pixelated}ol{display:inline-block;text-align:left;font-size:18px;line-height:1.8}';
+  d.head.appendChild(style);
+  const h=d.createElement('h1');h.textContent='Privada Valle de los Beteles';
+  const p=d.createElement('p');p.textContent='Repartidores, proveedores y visitas: escanea para avisar a la casa';
+  const q=d.createElement('img');q.src=src;q.alt='Código QR del Portero Virtual';
+  const ol=d.createElement('ol');
+  for(const t of ['Escanea el código con tu celular.','Escribe el número de casa y el motivo.','Espera la respuesta del residente.']){const li=d.createElement('li');li.textContent=t;ol.appendChild(li);}
+  d.body.append(h,p,q,ol);
+  q.onload=()=>{w.focus();w.print();};
 }
 
 async function copiarPortalRepartidor(){
@@ -8305,6 +8423,7 @@ function adminVisTipoCambio(){
  const temporal=document.getElementById('adminVisTipo')?.value!=='permanente';
  document.getElementById('adminVisInicioWrap').classList.toggle('hidden',!temporal);
  document.getElementById('adminVisFinWrap').classList.toggle('hidden',!temporal);
+ document.getElementById('adminVisRapidos')?.classList.toggle('hidden',!temporal);
 }
 function adminVisPrepararCasas(){
  if(!isAdminProfileRole(profile?.rol))return;
@@ -8546,6 +8665,29 @@ async function cargarCodigosPermanentes(){
   window.solicitudesUnificadasActualizar?.();
  }catch(e){box.textContent='No se pudieron cargar los códigos: '+(e.message||'error');}
 }
+
+// Duración rápida para códigos temporales: llena inicio (ahora) y fin (+N horas).
+function visRapidosIniciar(){
+  const p=n=>String(n).padStart(2,'0');
+  const local=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+  document.querySelectorAll('.vis-rapidos').forEach(box=>{
+    if(box.dataset.listo)return;box.dataset.listo='1';
+    for(const horas of [1,3,6,12]){
+      const b=document.createElement('button');b.type='button';b.className='vis-chip';
+      b.textContent=horas+(horas===1?' hora':' horas');
+      b.onclick=()=>{
+        const ini=new Date();ini.setSeconds(0,0);ini.setMinutes(Math.ceil(ini.getMinutes()/5)*5);
+        const fin=new Date(ini.getTime()+horas*3600000);
+        const i=document.getElementById(box.dataset.inicio),f=document.getElementById(box.dataset.fin);
+        if(i)i.value=local(ini);if(f)f.value=local(fin);
+        box.querySelectorAll('.vis-chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      };
+      b.setAttribute('aria-pressed','false');
+      box.appendChild(b);
+    }
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',visRapidosIniciar);else visRapidosIniciar();
 
 let vcCopyText='',vcLoading=false;
 function vcFechaLocal(d){
@@ -9186,8 +9328,8 @@ async function actualizarVistaActiva(){
 <script src="./accesos-secciones.js?v=2"></script>
 <script src="./historial-paqueteria.js?v=1"></script>
 <script src="./actualizar-cuadros.js?v=4"></script>
-<script src="./asistente-ia-voces.js?v=3"></script>
-<script src="./asistente-ia.js?v=21"></script>
+<script src="./asistente-ia-voces.js?v=4"></script>
+<script src="./asistente-ia.js?v=22"></script>
 <script src="./centro-conocimientos-ia.js?v=2"></script>
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./interfon-registro-residente.js?v=1"></script>
@@ -9315,11 +9457,13 @@ async function actualizarVistaActiva(){
     <textarea id="ownerChatEspecialTexto" maxlength="600" rows="3" required></textarea>
     <div class="actions" style="margin-top:12px">
       <button id="ownerChatEspecialEnviar" class="primary" type="submit">Responder</button>
+      <button id="ownerChatEspecialAbrir" type="button" onclick="abrirPortonChatEspecialOwner()" disabled>🚪 Abrir portón</button>
       <button type="button" onclick="cerrarConversacionEspecialOwner()">Finalizar chat</button>
       <button type="button" onclick="ocultarChatEspecialOwner()">Cerrar ventana</button>
     </div>
   </form>
   <p id="ownerChatEspecialEstado" class="muted" role="status"></p>
+  <p id="ownerChatEspecialApertura" class="muted" role="status" aria-live="polite"></p>
 </dialog>
 </body></html>
 

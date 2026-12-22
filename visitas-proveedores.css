@@ -1,0 +1,70 @@
+/* Visitas y Repartidores/proveedores: presentación profesional con el tema Beteles.
+   Usa las variables del tema (claro y oscuro). Solo presentación. */
+.vis-seccion>h2{margin-bottom:4px}
+.vis-intro{margin:0 0 18px;max-width:760px;color:var(--m);font-size:.95rem;line-height:1.55}
+.vis-seccion .su-redirect{margin:0 0 16px}
+.vis-card{margin-top:16px;padding:22px 22px 20px}
+.vis-seccion .vis-card:first-of-type{margin-top:0}
+.vis-card-head{display:flex;gap:14px;align-items:flex-start;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--ui-line)}
+.vis-card-head h3{margin:0 0 4px;font-size:1.08rem;border:0!important;padding:0!important}
+.vis-card-head p{margin:0;line-height:1.5;font-size:.9rem}
+.vis-icono{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;font-size:20px;
+ background:rgba(225,198,121,.14);border:1px solid rgba(169,124,48,.32)}
+html[data-ui-theme="light"] .vis-icono{background:#F6EFD9}
+.vis-opcional{font-weight:500;font-size:.78em;color:var(--m);margin-left:4px;text-transform:lowercase}
+.vis-card .form{margin-top:4px}
+.vis-principal{margin-top:16px;min-height:46px;padding-left:20px;padding-right:20px}
+
+/* Pasos */
+.vis-pasos{list-style:none;counter-reset:paso;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px;padding:0}
+.vis-pasos li{counter-increment:paso;position:relative;padding:12px 12px 12px 46px;border:1px solid var(--ui-line);border-radius:12px;background:var(--p2);min-width:0}
+.vis-pasos li::before{content:counter(paso);position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:50%;
+ display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--bt-verde);color:#fff}
+html[data-ui-theme="dark"] .vis-pasos li::before{background:var(--bt-oro);color:#2B1F06}
+.vis-pasos strong{display:block;font-size:.88rem;margin-bottom:2px}
+.vis-pasos span{display:block;font-size:.8rem;color:var(--m);line-height:1.4}
+
+/* Duración rápida */
+.vis-rapidos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.vis-rapidos>span{font-size:.82rem;font-weight:700;color:var(--m);margin-right:4px}
+.vis-chip{min-height:36px;padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:700;
+ background:var(--p);border:1px solid var(--ui-line);color:var(--t)}
+.vis-chip:hover:not(:disabled){border-color:rgba(169,124,48,.55)}
+.vis-chip[aria-pressed="true"]{background:var(--bt-verde);border-color:var(--bt-verde);color:#fff}
+html[data-ui-theme="dark"] .vis-chip[aria-pressed="true"]{background:var(--bt-oro);border-color:var(--bt-oro);color:#2B1F06}
+
+/* Resultado del código */
+.vis-resultado{margin-top:14px;padding:16px;border-radius:14px;border:1px dashed rgba(169,124,48,.55);background:rgba(225,198,121,.1)}
+.vis-resultado-titulo{display:block;font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bt-oro2);margin-bottom:6px}
+html[data-ui-theme="dark"] .vis-resultado-titulo{color:var(--bt-oro)}
+.vis-resultado strong{display:block;font-size:1.05rem;margin-bottom:6px;overflow-wrap:anywhere}
+.vis-resultado button{margin-top:6px}
+.vis-portal{margin:14px 0 0;font-size:.9rem;color:var(--m)}
+.vis-portal a{color:var(--g);font-weight:700}
+
+/* Listas */
+.vis-lista-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--ui-line)}
+.vis-lista-head h4{margin:0;font-size:.95rem}
+.vis-actualizar{white-space:nowrap;flex:none;min-height:34px;padding:5px 12px;border-radius:10px;font-size:.82rem;font-weight:700}
+.vis-lista{min-height:24px}
+.vis-nota{font-size:.82rem;margin:10px 0 0}
+
+/* QR del Portero Virtual */
+.ent-qr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start}
+.ent-qr-codigo{background:#fff;padding:14px;border-radius:16px;border:1px solid var(--ui-line);min-width:210px;min-height:210px;
+ display:grid;place-items:center;color:#56645B;font-size:.85rem;text-align:center}
+.ent-qr-codigo img,.ent-qr-codigo canvas{display:block}
+.ent-qr-info{min-width:0}
+.ent-pasos{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ent-qr-info label{margin-top:4px}
+.ent-acciones{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.ent-estado{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--p2);border:1px solid var(--ui-line);font-weight:600}
+.ent-estado-boton{max-width:360px;min-height:44px}
+
+@media(max-width:760px){
+ .vis-card{padding:18px 16px}
+ .vis-pasos,.ent-pasos{grid-template-columns:minmax(0,1fr)}
+ .ent-qr{grid-template-columns:minmax(0,1fr)}
+ .ent-qr-codigo{justify-self:center}
+ .vis-principal{width:100%}
+}

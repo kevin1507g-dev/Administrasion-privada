@@ -1,4 +1,4 @@
-const APP_CACHE = "privada-beteles-v60-tema-beteles";
+const APP_CACHE = "privada-beteles-v61-ia-pro";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -42,7 +42,7 @@ self.addEventListener("fetch", event => {
   // Siempre consultar la red para HTML: evita que la PWA de iPhone conserve menús antiguos.
   const isDocument = request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/repartidor.html");
   const isAppStylesheet = url.pathname.endsWith("/ui-modern.css");
-  const isAssistantAsset = /\/asistente-ia(?:-modern[o]|-voces)?\.(?:js|css)$/.test(url.pathname);
+  const isAssistantAsset = /\/asistente-ia(?:-modern[o]|-voces|-pro)?\.(?:js|css)$/.test(url.pathname);
   const isInterfonAsset = /\/interfon-[^/]+\.js$/.test(url.pathname) || /\/aviso-privacidad-interfon(?:-borrador)?\.html$/.test(url.pathname);
   // Treat HTML, UI CSS and interfon assets as network-first, bypassing iOS HTTP caches.
   const isPrivacyAsset = /\/aviso-privacidad-interfon[^/]*\.html$/.test(url.pathname) || /\/panel-admin-secciones\.js$/.test(url.pathname);

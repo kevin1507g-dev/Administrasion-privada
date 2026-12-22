@@ -27,8 +27,9 @@ assert.match(edge,/admin\.auth\.getUser\(token\)/);
 assert.match(html,/seccion==='portero_owner_chat'\|\|tipo==='portero_chat_owner'\|\|tipo==='portero_ia_intervencion'/);
 assert.match(html,/await window\.iaAbrirChatEspecial\(id\)/);
 assert.match(html,/c\.entrega_id===entregaId/);
-assert.match(ia,/m\.autor==="sistema"\?"Portero IA"/);
-assert.match(ia,/profile\?\.rol==="owner"/);
+// El chat especial ya no vive en la IA: se atiende en su propia ventana.
+assert.match(html,/m\.autor==='sistema'\?'Portero IA'/);
+assert.match(html,/window\.iaAbrirChatEspecial=async function/);
 assert.match(portal,/solicitud_token:token/);
 new Function(ia);
 for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(match[1].trim())new Function(match[1]);

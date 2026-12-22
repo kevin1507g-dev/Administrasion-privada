@@ -2,7 +2,6 @@
 (function(){
 "use strict";
 let mount=null,opened=false,busy=false,conversationId=null,voiceEnabled=false,recognizer=null,chatOriginalParent=null,chatOriginalNext=null,chatSelected=false,chatLoading=false;
-let specialSelected=false,specialCurrent=null,specialChats=[],specialUnread=0,specialPolling=null,specialLoading=false,specialReading=false,specialSending=false,specialOpening=false,specialRequested=new Set();
 const refs={};
 let openRevision=0,chatRevision=0;
 function node(tag,opts={},parent){
@@ -30,241 +29,27 @@ function unreadChat(){
 function refreshChatTab(){
  if(!refs.chatTab)return;
  const n=unreadChat();
- refs.chatTab.textContent="💬 Mensajes"+(n?" ("+(n>99?"99+":n)+")":"");
- refs.chatTab.setAttribute("aria-label","Chat privado"+(n?", "+n+" mensajes sin leer":""));
+ if(refs.chatBadge){refs.chatBadge.hidden=!n;refs.chatBadge.textContent=n?(n>99?"99+":String(n)):"";}
+ refs.chatTab.setAttribute("aria-label","Conversaciones privadas"+(n?", "+n+" mensajes sin leer":""));
 }
-function ownerSession(){
- return typeof profile!=="undefined" && profile?.rol==="owner";
+/* Iconos de línea (SVG) para la interfaz; no dependen de emojis del dispositivo. */
+const iaIconos={
+ sparkle:'<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5Z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>',
+ chat:'<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M8 10h8M8 13h5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5l1.5-1.5Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+ history:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4.5v4.1h4.1M12 8v4.3l3 1.8"/>',
+ close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
+};
+function iconoIA(nombre){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");
+ svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");
+ svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");svg.classList.add("ia-icon");
+ svg.innerHTML=iaIconos[nombre]||"";
+ return svg;
 }
-function setSpecialCount(n){
- specialUnread=ownerSession()?Math.max(0,Math.min(99,Number(n)||0)):0;
- if(refs.specialTab){
-  refs.specialTab.textContent="🚚 Especiales"+(specialUnread?" ("+specialUnread+")":"");
-  refs.specialTab.setAttribute("aria-label","Chats especiales de repartidores"+(specialUnread?", "+specialUnread+" pendientes":""));
- }
- if(refs.specialBadge){
-  refs.specialBadge.hidden=!specialUnread;
-  refs.specialBadge.textContent=String(specialUnread);
- }
- if(refs.launch){
-  refs.launch.setAttribute("aria-label","Abrir Asistente Residencial IA"+(specialUnread?", "+specialUnread+" chats especiales pendientes":""));
- }
-}
-function countPendingSpecial(items){
- return (items||[]).filter(c=>c.estado==="abierto"&&new Date(c.expires_at).getTime()>Date.now()&&
-  (!c.last_owner_read_at||new Date(c.last_visitor_at).getTime()>new Date(c.last_owner_read_at).getTime())).length;
-}
-async function specialApi(action,extra={}){
- if(!ownerSession())throw Error("Los chats especiales son exclusivos de Sistema Admin.");
- if(typeof sb==="undefined")throw Error("No hay conexión con Supabase.");
- const {data,error}=await sb.functions.invoke("delivery-owner-chat",{body:{action,...extra}});
- if(error||data?.error)throw Error(String(data?.error||error?.message||"No se pudo consultar el chat especial.").slice(0,240));
- return data||{};
-}
-function canOpenSpecial(chat){
- return ownerSession()&&!!chat&&chat.estado==="abierto"&&new Date(chat.expires_at).getTime()>Date.now()&&
-  !chat.autorizado_at&&!specialRequested.has(chat.id)&&!specialOpening;
-}
-function refreshSpecialOpenButton(){
- if(!refs.specialOpenBtn)return;
- const chat=specialChats.find(c=>c.id===specialCurrent);
- refs.specialOpenBtn.disabled=!canOpenSpecial(chat);
- refs.specialOpenBtn.textContent=chat&&(chat.autorizado_at||specialRequested.has(chat.id))
-  ?"✓ Orden enviada":"🚪 Abrir portón";
-}
-async function openSpecialGate(){
- const current=specialCurrent;
- const chat=specialChats.find(c=>c.id===current);
- if(!canOpenSpecial(chat))return;
- if(!window.confirm("¿Solicitar una apertura normal del portón para la casa "+chat.casa_numero+
-  "?\n\nConfirma que comprobaste la autorización de la persona y que el paso está libre. "+
-  "El ESP32 recibirá un pulso; NO se mantendrá abierto durante 7 minutos."))return;
- specialOpening=true;
- refreshSpecialOpenButton();
- const message=t=>{if(current===specialCurrent&&refs.specialOpenStatus)refs.specialOpenStatus.textContent=t;};
- try{
-  message("Comprobando la vigencia del chat y los controles de acceso…");
-  const latest=await specialApi("owner_read",{chat_id:current});
-  if(latest?.estado!=="abierto"||new Date(latest.expires_at).getTime()<=Date.now()||latest.autorizado_at)
-   throw Error("Este chat ya terminó o tiene una apertura registrada.");
-  const {data:statusData,error:statusError}=await sb.rpc("digital_access_status",{p_command:null});
-  if(statusError)throw statusError;
-  if(!statusData?.allowed)throw Error(statusData?.reason||"El Control Digital no permite abrir el portón.");
-  // Utilizar el Control Digital existente con las restricciones y permisos del servidor.
-  const {data:commandId,error}=await sb.rpc("digital_access_request",{p_target:"porton"});
-  if(error)throw error;
-  if(!commandId)throw Error("El sistema no entregó un identificador de orden.");
-  specialRequested.add(current);
-  refreshSpecialOpenButton();
-  message("Solicitud enviada. Esperando confirmación del ESP32…");
-  let finished=false;
-  for(let i=0;i<15;i++){
-   await new Promise(resolve=>setTimeout(resolve,1500));
-   const {data:state,error:checkError}=await sb.rpc("digital_access_status",{p_command:commandId});
-   if(checkError)throw checkError;
-   if(state?.command_state==="pulse_confirmed"){
-    message("✅ El ESP32 confirmó el pulso del portón. Esto no confirma su posición física.");
-    finished=true;break;
-   }
-   if(["expired","cancelled","unconfirmed"].includes(state?.command_state)){
-    message(state.command_state==="expired"?"La orden venció sin llegar al ESP32.":
-     state.command_state==="cancelled"?"La orden fue cancelada por los controles del sistema.":
-     "El ESP32 no confirmó el pulso. Comprueba el equipo antes de intentar otra acción.");
-    finished=true;break;
-   }
-  }
-  if(!finished)message("No se recibió confirmación del pulso. Comprueba el estado físico del equipo.");
- }catch(e){
-  message("No se pudo realizar la apertura: "+String(e?.message||"error de conexión"));
- }finally{
-  specialOpening=false;
-  refreshSpecialOpenButton();
- }
-}
-function renderSpecialMessages(messages){
- if(!refs.specialMessages)return;
- const el=refs.specialMessages;
- const shouldScroll=el.scrollHeight-el.scrollTop-el.clientHeight<90;
- clear(el);
- for(const m of (messages||[])){
-  const bubble=node("div",{className:"ia-special-bubble"+(m.autor==="owner"?" owner":"")},el);
-  node("small",{text:m.autor==="owner"?"Sistema Admin":m.autor==="sistema"?"Portero IA":"Repartidor"},bubble);
-  node("div",{text:String(m.mensaje||"")},bubble);
- }
- if(shouldScroll)el.scrollTop=el.scrollHeight;
-}
-function renderSpecialList(){
- if(!refs.specialList)return;
- clear(refs.specialList);
- if(!specialChats.length){
-  node("p",{className:"ia-special-empty",text:"Todavía no hay chats especiales de repartidores."},refs.specialList);
-  return;
- }
- for(const c of specialChats){
-  const unread=c.estado==="abierto"&&new Date(c.expires_at).getTime()>Date.now()&&
-   (!c.last_owner_read_at||new Date(c.last_visitor_at).getTime()>new Date(c.last_owner_read_at).getTime());
-  const b=node("button",{type:"button",className:"ia-special-entry",
-   text:(unread?"🔴 Nuevo · ":"")+"Casa "+c.casa_numero+" · "+c.empresa+" · "+c.repartidor+
-    (c.estado==="cerrado"?" · Finalizado":"")},refs.specialList);
-  b.onclick=()=>showSpecialConversation(c.id);
- }
-}
-async function loadSpecialChats(){
- if(!ownerSession()||specialLoading)return;
- specialLoading=true;
- if(refs.specialFeedback && !specialChats.length)refs.specialFeedback.textContent="Cargando conversaciones…";
- try{
-  const data=await specialApi("owner_list");
-  specialChats=Array.isArray(data.items)?data.items:[];
-  setSpecialCount(countPendingSpecial(specialChats));
-  renderSpecialList();
-  if(refs.specialFeedback)refs.specialFeedback.textContent="";
- }catch(e){
-  if(refs.specialFeedback)refs.specialFeedback.textContent=e.message||"No se pudieron consultar los chats.";
- }finally{specialLoading=false;}
-}
-function specialListView(){
- specialCurrent=null;
- refreshSpecialOpenButton();
- refs.specialConversation.hidden=true;
- refs.specialListWrap.hidden=false;
- if(refs.specialFeedback)refs.specialFeedback.textContent="";
-}
-async function showSpecialConversation(chatId){
- if(!ownerSession()||!chatId||!refs.specialConversation)return false;
- const entry=specialChats.find(x=>x.id===chatId);
- if(!entry){
-  if(refs.specialFeedback)refs.specialFeedback.textContent="La conversación no se encontró o ya no está disponible.";
-  return false;
- }
- specialCurrent=chatId;
- refs.specialListWrap.hidden=true;
- refs.specialConversation.hidden=false;
- refs.specialTitle.textContent="Casa "+entry.casa_numero+" · "+entry.repartidor;
- refs.specialDetails.textContent=entry.empresa+" · "+entry.motivo+" · Apertura manual exclusiva de Sistema Admin.";
- refs.specialSend.disabled=entry.estado!=="abierto"||new Date(entry.expires_at).getTime()<=Date.now();
- refs.specialInput.disabled=refs.specialSend.disabled;
- refs.specialOpenStatus.textContent=specialRequested.has(chatId)?"Ya se envió una orden de apertura desde este chat.":"La apertura requiere autorización comprobada y confirmación manual.";
- refreshSpecialOpenButton();
- refs.specialStatus.textContent="Cargando mensajes…";
- await readSpecialConversation();
- return true;
-}
-async function readSpecialConversation(){
- const current=specialCurrent;
- if(!ownerSession()||!current||specialReading||!specialSelected||!opened)return;
- specialReading=true;
- try{
-  const data=await specialApi("owner_read",{chat_id:current});
-  if(current!==specialCurrent)return;
-  renderSpecialMessages(data.messages);
-  const active=data.estado==="abierto" &&
-   specialChats.some(c=>c.id===current&&new Date(c.expires_at).getTime()>Date.now());
-  const authorized=!!data.autorizado_at;
-  if(authorized)specialRequested.add(current);
-  refreshSpecialOpenButton();
-  refs.specialInput.disabled=!active;
-  refs.specialSend.disabled=!active;
-  refs.specialStatus.textContent=authorized?
-   "✅ Sistema Admin emitió la orden de apertura. El repartidor tiene 7 minutos para reportar su salida; el portón NO se mantiene abierto. "+
-     (data.salida_reportada_at?"Salida declarada registrada.":"Verifica físicamente la apertura y el paso libre."):
-    active?"Puedes conversar y solicitar una apertura manual. Solo el Owner puede hacerlo.":"Conversación finalizada.";
-  const c=specialChats.find(c=>c.id===current);
-  if(c)c.last_owner_read_at=new Date().toISOString();
-  setSpecialCount(countPendingSpecial(specialChats));
- }catch(e){
-  if(current===specialCurrent)refs.specialStatus.textContent=e.message||"No se pudieron obtener los mensajes.";
- }finally{specialReading=false;}
-}
-async function replySpecialConversation(event){
- event?.preventDefault();
- if(!ownerSession()||!specialCurrent||specialSending)return;
- const current=specialCurrent,mensaje=refs.specialInput.value.trim();
- if(!mensaje)return;
- specialSending=true;refs.specialSend.disabled=true;
- try{
-  const data=await specialApi("owner_reply",{chat_id:current,mensaje});
-  if(current!==specialCurrent)return;
-  refs.specialInput.value="";
-  renderSpecialMessages(data.messages);
-  refs.specialStatus.textContent="Mensaje enviado al repartidor.";
- }catch(e){
-  refs.specialStatus.textContent=e.message||"No se pudo responder.";
- }finally{
-  specialSending=false;
-  if(current===specialCurrent && new Date(specialChats.find(c=>c.id===current)?.expires_at).getTime()>Date.now())
-   refs.specialSend.disabled=false;
- }
-}
-async function closeSpecialConversation(){
- if(!ownerSession()||!specialCurrent)return;
- if(!window.confirm("¿Finalizar este chat? El repartidor ya no podrá enviar mensajes."))return;
- try{
-  await specialApi("owner_close",{chat_id:specialCurrent});
-  specialListView();
-  await loadSpecialChats();
- }catch(e){refs.specialStatus.textContent=e.message||"No se pudo finalizar la conversación.";}
-}
-function stopSpecialPolling(){
- if(specialPolling)clearInterval(specialPolling);
- specialPolling=null;
-}
-function startSpecialPolling(){
- stopSpecialPolling();
- specialPolling=setInterval(async()=>{
-  if(!opened||!specialSelected||!ownerSession())return;
-  if(specialCurrent)await readSpecialConversation();
-  else await loadSpecialChats();
- },5000);
-}
-async function openSpecialTab(chatId=null){
- if(!ownerSession())return false;
- await loadSpecialChats();
- if(chatId)return await showSpecialConversation(chatId);
- specialListView();
- return true;
-}
-
 function restoreChat(){
  const panel=document.getElementById("chatPanel");
  if(!panel||!chatOriginalParent)return;
@@ -277,31 +62,19 @@ function restoreChat(){
 }
 async function switchTab(target,conversationToOpen=null,destinoPreferido=null){
  if(!opened||!refs.chatHost)return false;
- const chat=target==="chat",special=target==="special"&&ownerSession();
+ const chat=target==="chat";
  if(chat&&chatLoading&&chatSelected)return true;
  const revision=++chatRevision;
  if(!chat)chatLoading=false;
- if(target==="special"&&!special)return false;
- chatSelected=chat;specialSelected=special;
- if(!special)stopSpecialPolling();
- refs.aiTab.setAttribute("aria-selected",String(!chat&&!special));
+ chatSelected=chat;
+ refs.aiTab.setAttribute("aria-selected",String(!chat));
  refs.chatTab.setAttribute("aria-selected",String(chat));
- if(refs.specialTab)refs.specialTab.setAttribute("aria-selected",String(special));
- const standard=!chat&&!special;
- refs.aiToolbar.hidden=!standard;
- refs.status.hidden=!standard;
- refs.messages.hidden=!standard;
- refs.compose.hidden=!standard;
+ refs.panel.dataset.tab=chat?"chat":"ia";
+ refs.aiToolbar.hidden=chat;
+ refs.status.hidden=chat;
+ refs.messages.hidden=chat;
+ refs.compose.hidden=chat;
  refs.chatHost.hidden=!chat;
- if(refs.specialHost)refs.specialHost.hidden=!special;
- if(special){
-  restoreChat();
-  if(typeof cerrarChatFlotante==="function")cerrarChatFlotante();
-  refreshChatTab();
-  const ok=await openSpecialTab(conversationToOpen);
-  startSpecialPolling();
-  return ok;
- }
  if(chat){
   if(typeof abrirChatFlotante!=="function"||typeof cerrarChatFlotante!=="function"){
    refs.chatHost.textContent="El chat privado no está disponible en esta sesión.";
@@ -700,9 +473,7 @@ async function open(startTab="ia",selectedConversationId=null){
   void window.IAVoces?.loadForUser(typeof user!=="undefined"?user?.id:null);
   // Si existe un chat pendiente, abrirlo directamente, sin cargar la IA
   // ni esperar llamadas al modelo. El mensaje real se muestra primero.
-  if(refs.specialTab)refs.specialTab.hidden=!ownerSession();
-  if(refs.tabs)refs.tabs.classList.toggle("ia-tabs-three",ownerSession());
-  if(startTab==="chat"||startTab==="special")return await switchTab(startTab,selectedConversationId);
+  if(startTab==="chat")return await switchTab("chat",selectedConversationId);
   // Mostrar el asistente inmediatamente; la respuesta de red no debe cambiar la pestaña elegida.
   await switchTab("ia");
   try{
@@ -719,13 +490,12 @@ async function open(startTab="ia",selectedConversationId=null){
   await loadHistory(revision);
   if(!opened||revision!==openRevision)return;
   refreshChatTab();
-  if(!chatSelected&&!specialSelected&&window.matchMedia("(min-width:701px)").matches)refs.text.focus();
+  if(!chatSelected&&window.matchMedia("(min-width:701px)").matches)refs.text.focus();
  }else{
   ++chatRevision;chatLoading=false;
   window.IAVoces?.close();
   restoreChat();
-  stopSpecialPolling();
-  specialSelected=false;specialCurrent=null;chatSelected=false;
+  chatSelected=false;
   detenerVozIA();
   try{recognizer?.stop();}catch{}
   refs.launch.focus();
@@ -776,67 +546,42 @@ function init(){
  if(!["owner","admin","residente"].includes(typeof profile==="undefined"?null:profile?.rol)||document.getElementById("app")?.classList.contains("hidden"))return false;
  try{
  mount=node("div",{className:"ia-root"},document.body);
- refs.launch=node("button",{className:"ia-launch",type:"button",text:"✦ IA",aria:"Abrir Asistente Residencial IA"},mount);
+ refs.launch=node("button",{className:"ia-launch",type:"button",aria:"Abrir Asistente Residencial IA"},mount);
+ refs.launch.append(iconoIA("sparkle"),node("span",{className:"ia-launch-text",text:"IA"}));
  refs.launch.setAttribute("aria-expanded","false");
- refs.specialBadge=node("span",{className:"ia-special-badge"},refs.launch);
- refs.specialBadge.hidden=true;
  refs.panel=node("section",{className:"ia-panel"},mount);
  refs.panel.hidden=true;refs.panel.setAttribute("aria-label","Asistente Residencial IA");
  refs.panel.setAttribute("role","dialog");refs.panel.setAttribute("aria-modal","true");
+ refs.panel.dataset.tab="ia";
  const head=node("header",{className:"ia-head"},refs.panel);
  const brand=node("div",{className:"ia-brand"},head);
  refs.brandAvatar=node("span",{className:"ia-avatar",text:"✦"},brand);
  const brandText=node("div",{className:"ia-brand-copy"},brand);
  refs.headTitle=node("strong",{className:"ia-head-title",text:"Asistente Residencial IA"},brandText);
  refs.headSubtitle=node("span",{className:"ia-head-subtitle",text:"Consultas seguras"},brandText);
- const close=node("button",{type:"button",className:"ia-close",text:"×",aria:"Cerrar asistente"},head);
+ const close=node("button",{type:"button",className:"ia-close",aria:"Cerrar asistente"},head);
+ close.appendChild(iconoIA("close"));close.title="Cerrar";
  const tabs=node("div",{className:"ia-tabs"},refs.panel);refs.tabs=tabs;tabs.setAttribute("role","tablist");
- refs.aiTab=node("button",{type:"button",className:"ia-tab",text:"✦ Asistente",aria:"Conversar con la IA"},tabs);
- refs.chatTab=node("button",{type:"button",className:"ia-tab",text:"💬 Mensajes",aria:"Abrir chat privado"},tabs);
- refs.specialTab=node("button",{type:"button",className:"ia-tab ia-special-tab",text:"🚚 Especiales",aria:"Chats especiales de repartidores"},tabs);
- refs.specialTab.hidden=!ownerSession();
- tabs.classList.toggle("ia-tabs-three",ownerSession());
- for(const tab of [refs.aiTab,refs.chatTab,refs.specialTab])tab.setAttribute("role","tab");
- refs.aiTab.setAttribute("aria-selected","true");refs.chatTab.setAttribute("aria-selected","false");refs.specialTab.setAttribute("aria-selected","false");
- refs.aiTab.onclick=()=>switchTab("ia");refs.chatTab.onclick=()=>switchTab("chat");refs.specialTab.onclick=()=>switchTab("special");
+ refs.aiTab=node("button",{type:"button",className:"ia-tab",aria:"Conversar con la IA"},tabs);
+ refs.aiTab.append(iconoIA("sparkle"),node("span",{text:"Asistente"}));
+ refs.chatTab=node("button",{type:"button",className:"ia-tab",aria:"Abrir conversaciones privadas"},tabs);
+ refs.chatTab.append(iconoIA("chat"),node("span",{text:"Conversaciones"}));
+ refs.chatBadge=node("span",{className:"ia-tab-badge"},refs.chatTab);refs.chatBadge.hidden=true;
+ for(const tab of [refs.aiTab,refs.chatTab])tab.setAttribute("role","tab");
+ refs.aiTab.setAttribute("aria-selected","true");refs.chatTab.setAttribute("aria-selected","false");
+ refs.aiTab.onclick=()=>switchTab("ia");refs.chatTab.onclick=()=>switchTab("chat");
  refs.aiToolbar=node("div",{className:"ia-top-controls"},refs.panel);
  const controls=refs.aiToolbar;
- refs.history=node("select",{aria:"Historial de conversaciones"},controls);
- const newBtn=node("button",{type:"button",text:"＋",aria:"Nueva conversación"},controls);newBtn.title="Nueva conversación";
- refs.alerts=node("button",{type:"button",text:"🔔",aria:"Alertas de IA"},controls);refs.alerts.title="Ver alertas";
- refs.config=node("button",{type:"button",text:"⚙",aria:"Configurar nombre e icono"},controls);refs.config.hidden=true;refs.config.title="Configurar IA";
+ const historyWrap=node("label",{className:"ia-history"},controls);
+ historyWrap.appendChild(iconoIA("history"));
+ refs.history=node("select",{aria:"Historial de conversaciones"},historyWrap);
+ const toolButton=(icon,label)=>{const b=node("button",{type:"button",className:"ia-tool",aria:label},controls);b.title=label;b.appendChild(iconoIA(icon));return b;};
+ const newBtn=toolButton("plus","Nueva conversación");
+ refs.alerts=toolButton("bell","Alertas de la plataforma");
+ refs.config=toolButton("gear","Configurar nombre e icono");refs.config.hidden=true;
  refs.status=node("p",{className:"ia-status",text:"Verificando acceso…"},refs.panel);
  refs.messages=node("div",{className:"ia-messages"},refs.panel);refs.messages.setAttribute("role","log");refs.messages.setAttribute("aria-live","polite");
  refs.chatHost=node("div",{className:"ia-chat-host"},refs.panel);refs.chatHost.hidden=true;
- refs.specialHost=node("div",{className:"ia-special-host"},refs.panel);refs.specialHost.hidden=true;
- const chatListWrap=refs.specialListWrap=node("section",{className:"ia-special-list-wrap"},refs.specialHost);
- const listHeader=node("div",{className:"ia-special-header"},chatListWrap);
- node("strong",{text:"💬 Repartidores sin autorización"},listHeader);
- const refresh=node("button",{type:"button",text:"↻ Actualizar"},listHeader);
- refresh.onclick=loadSpecialChats;
- node("p",{className:"ia-special-hint",text:"Solo Sistema Admin puede solicitar aperturas manuales. Los controles y bloqueos del ESP32 siguen vigentes."},chatListWrap);
- refs.specialFeedback=node("p",{className:"ia-special-feedback",text:""},chatListWrap);
- refs.specialList=node("div",{className:"ia-special-list"},chatListWrap);
- refs.specialConversation=node("section",{className:"ia-special-conversation"},refs.specialHost);
- refs.specialConversation.hidden=true;
- const conversationHead=node("div",{className:"ia-special-header"},refs.specialConversation);
- const back=node("button",{type:"button",text:"← Chats"},conversationHead);back.onclick=()=>{specialListView();loadSpecialChats();};
- refs.specialTitle=node("strong",{text:"Repartidor"},conversationHead);
- refs.specialDetails=node("p",{className:"ia-special-hint"},refs.specialConversation);
- refs.specialMessages=node("div",{className:"ia-special-messages"},refs.specialConversation);
- refs.specialMessages.setAttribute("role","log");refs.specialMessages.setAttribute("aria-live","polite");
- const specialForm=node("form",{className:"ia-special-compose"},refs.specialConversation);
- specialForm.onsubmit=replySpecialConversation;
- refs.specialInput=node("textarea",{aria:"Respuesta al repartidor"},specialForm);
- refs.specialInput.maxLength=600;refs.specialInput.rows=2;refs.specialInput.required=true;refs.specialInput.placeholder="Escribe tu respuesta…";
- const specialActions=node("div",{className:"ia-special-actions"},specialForm);
- refs.specialSend=node("button",{type:"submit",text:"Responder"},specialActions);
- refs.specialOpenBtn=node("button",{type:"button",className:"ia-special-open-btn",text:"🚪 Abrir portón"},specialActions);
- refs.specialOpenBtn.disabled=true;refs.specialOpenBtn.onclick=openSpecialGate;
- const endSpecial=node("button",{type:"button",text:"Finalizar chat"},specialActions);endSpecial.onclick=closeSpecialConversation;
- refs.specialStatus=node("p",{className:"ia-special-feedback"},refs.specialConversation);
- refs.specialOpenStatus=node("p",{className:"ia-special-feedback",text:""},refs.specialConversation);
- refs.specialOpenStatus.setAttribute("role","status");refs.specialOpenStatus.setAttribute("aria-live","polite");
  refs.compose=node("div",{className:"ia-compose"},refs.panel);
  const compose=refs.compose;
  refs.text=node("textarea",{aria:"Escribe tu consulta"},compose);refs.text.placeholder="Pregúntale algo a tu asistente…";refs.text.rows=2;refs.text.maxLength=900;
@@ -878,8 +623,6 @@ function init(){
   e.preventDefault();if(window.IAVoces?.isOpen())window.IAVoces.close();else open();
  }});
  window.setInterval(()=>{if(opened)refreshChatTab();},4500);
- window.addEventListener("portero-owner-chat-unread",e=>setSpecialCount(e?.detail?.count));
- setSpecialCount(0);
  const originalChatButton=document.getElementById("chatFloatingBtn");
  if(originalChatButton)originalChatButton.classList.add("ia-chat-migrated");
  return true;
@@ -896,13 +639,6 @@ window.iaAbrirAsistente=function(){
  if(!opened)void open();
  else void switchTab("ia");
  return true;
-};
-window.iaAbrirChatEspecial=async function(chatId=null){
- if(!ownerSession())return false;
- if(!mount)init();
- if(!mount)return false;
- if(!opened)return await open("special",chatId);
- return await switchTab("special",chatId);
 };
 // Abrir la conversación exacta desde el recordatorio de pendientes.
 // Nunca envía mensajes automáticamente: el residente debe pulsar Enviar.
