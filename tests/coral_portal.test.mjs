@@ -23,3 +23,11 @@ assert.match(portal,/class="portal-logo"/);
 assert.match(portal,/qr-fuera-servicio\.js\?v=2/);
 assert.doesNotMatch(qr,/#2563eb/);
 console.log("PASS: Coral y portal de visitantes con diseño Beteles.");
+// Coral responde sin mencionar la biblioteca y reconoce a Sistema Admin como su creador.
+const fn=r("supabase/functions/asistente-residencial-ia/index.ts");
+assert.doesNotMatch(fn,/Según la biblioteca oficial/);
+assert.match(fn,/quien te \(creo\|hizo/);
+assert.match(fn,/tú eres mi creador/);
+assert.match(fn,/Nunca menciones que consultas una biblioteca/);
+assert.match(fn,/Te llamas Coral/);
+console.log("PASS: Coral reconoce a su creador y responde directo.");
