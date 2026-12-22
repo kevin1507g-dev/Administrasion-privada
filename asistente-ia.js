@@ -605,7 +605,10 @@ async function call(payload){
    o falla, se usa la voz del dispositivo como antes. */
 const IA_SILENCIO="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 let vozServidorDisponible=true,audioIA=null,audioIAUrl=null,vozTurno=0;
-function vozNaturalElegida(){try{return localStorage.getItem("ia_voz_natural")||"coral";}catch{return "coral";}}
+// Residentes: voz Coral fija para todos. Sistema Admin y Administración pueden elegir.
+const esResidenteIA=()=>typeof profile!=="undefined"&&profile?.rol==="residente";
+function vozNaturalElegida(){if(esResidenteIA())return "coral";try{return localStorage.getItem("ia_voz_natural")||"coral";}catch{return "coral";}}
+window.iaVozFijaResidente=esResidenteIA;
 // En iPhone el audio debe "desbloquearse" dentro del toque del usuario.
 function prepararAudioIA(){
  if(vozNaturalElegida()==="dispositivo"||!vozServidorDisponible)return;
@@ -627,7 +630,7 @@ function hablarDispositivo(texto){
 }
 async function hablarIA(texto,vozForzada=null){
  detenerVozIA();
- const turno=vozTurno,voz=vozForzada||vozNaturalElegida();
+ const turno=vozTurno,voz=esResidenteIA()?"coral":(vozForzada||vozNaturalElegida());
  if(voz!=="dispositivo"&&vozServidorDisponible&&typeof sb!=="undefined"){
   try{
    const {data,error}=await sb.functions.invoke("ia-voz",{body:{text:texto,voice:voz}});

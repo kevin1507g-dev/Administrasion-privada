@@ -227,6 +227,7 @@
  function open(){
   if(!initialized)return;
   loadInputs();
+  ui.vozFija?.();
   ui.overlay.hidden=false;
   ui.select.focus();
   refreshVoices();
@@ -245,7 +246,7 @@
   ui.overlay=node("div","ia-voice-overlay",null,panel);
   ui.overlay.hidden=true;
   ui.overlay.setAttribute("role","presentation");
-  const sheet=node("section","ia-voice-sheet",null,ui.overlay);
+  let sheet=node("section","ia-voice-sheet",null,ui.overlay);
   sheet.setAttribute("role","dialog");
   sheet.setAttribute("aria-modal","true");
   sheet.setAttribute("aria-labelledby","iaVoiceTitle");
@@ -256,6 +257,8 @@
   const closeButton=node("button","ia-voice-close","×",header);
   closeButton.type="button";closeButton.setAttribute("aria-label","Cerrar ajustes de voz");
   closeButton.onclick=close;
+  const naturalBox=node("div","ia-voice-natural",null,sheet);
+  const sheetReal=sheet;sheet=naturalBox;
   node("p","ia-voice-section-caption","VOZ NATURAL (SERVIDOR)",sheet);
   label("Voz natural del asistente","iaVozNatural",sheet);
   const natural=node("select","ia-voice-select",null,sheet);natural.id="iaVozNatural";
@@ -272,6 +275,12 @@
     if(natural.value!=="dispositivo")naturalNota.textContent=ok?"Voz natural funcionando.":"La voz natural aún no está disponible; se usó la del dispositivo.";}
    finally{naturalBtn.disabled=false;}
   };
+  sheet=sheetReal;
+  // Residentes: voz natural Coral fija; solo ven una nota y el botón de muestra.
+  const fijaNota=node("p","ia-voice-note","Tu asistente usa la voz natural Coral, establecida por la administración.",sheet);
+  const fijaBtn=node("button","ia-voice-preview","▶ Escuchar la voz del asistente",sheet);fijaBtn.type="button";
+  fijaBtn.onclick=async()=>{fijaBtn.disabled=true;try{await window.iaHablarPrueba?.("coral");}finally{fijaBtn.disabled=false;}};
+  ui.vozFija=()=>{const fija=window.iaVozFijaResidente?.()===true;naturalBox.style.display=fija?"none":"";fijaNota.style.display=fija?"":"none";fijaBtn.style.display=fija?"":"none";};
   node("p","ia-voice-section-caption","TIPO DE VOZ",sheet);
   const filters=node("div","ia-voice-filters",null,sheet);
   ui.filters=new Map();

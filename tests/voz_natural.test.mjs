@@ -17,6 +17,7 @@ test("ia-voz exige sesión aprobada, limita uso y no guarda el texto",()=>{
  assert.match(s,/estado_registro!=="aprobado"/);
  assert.match(s,/ia_voz_registrar/);
  assert.match(s,/fallback:true/);
+ assert.match(s,/p\.rol==="residente"\?"coral"/);
  assert.doesNotMatch(s,/console\.(log|error)\([^)]*texto/);
  assert.match(sql,/revoke all on function public\.ia_voz_registrar\(uuid,int,int\) from public, anon, authenticated/);
  assert.doesNotMatch(sql,/\btexto\b\s+text/);
@@ -26,6 +27,8 @@ test("El asistente usa la voz natural y cae a la del dispositivo",()=>{
  assert.match(js,/functions\.invoke\("ia-voz"/);
  assert.match(js,/hablarDispositivo\(texto\)/);
  assert.match(voces,/iaVozNatural/);
- assert.match(html,/asistente-ia\.js\?v=20/);
+ assert.match(js,/if\(esResidenteIA\(\)\)return "coral"/);
+ assert.match(voces,/establecida por la administración/);
+ assert.match(html,/asistente-ia\.js\?v=2[01]/);
  new Function(js);new Function(voces);
 });
