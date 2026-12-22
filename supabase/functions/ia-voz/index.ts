@@ -40,7 +40,8 @@ Deno.serve(async(req)=>{
   if(le)return json({error:"No se pudo verificar el límite de voz.",fallback:true},500);
   if(permitido!==true)return json({error:"Límite de voz por hora alcanzado.",fallback:true},429);
   const vozPedida=String(body?.voice||"").toLowerCase();
-  const voz=VOCES.has(vozPedida)?vozPedida:(VOCES.has(Deno.env.get("IA_VOZ")||"")?Deno.env.get("IA_VOZ")!:"coral");
+  // Residentes: voz Coral fija para todos. Sistema Admin y Administración pueden elegir.
+  const voz=p.rol==="residente"?"coral":VOCES.has(vozPedida)?vozPedida:(VOCES.has(Deno.env.get("IA_VOZ")||"")?Deno.env.get("IA_VOZ")!:"coral");
   const r=await fetch("https://api.openai.com/v1/audio/speech",{method:"POST",
    headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
    body:JSON.stringify({model:Deno.env.get("IA_VOZ_MODELO")||"gpt-4o-mini-tts",voice:voz,input:texto,response_format:"mp3",
