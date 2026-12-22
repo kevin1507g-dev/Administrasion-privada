@@ -32,7 +32,7 @@
    }
    const contactos=Array.isArray(seleccion.contactos)?seleccion.contactos:[];
    const resumen=document.createElement("p");resumen.className="muted";
-   resumen.textContent="Casa "+casa.value+" · "+contactos.length+" de 2 contactos registrados · "+contactos.filter(c=>c.verificado===true).length+" verificados por código. Disponibilidad automática según requisitos.";
+   resumen.textContent="Casa "+casa.value+" · "+contactos.length+" de 2 contactos registrados · "+contactos.filter(c=>c.verificado===true).length+" verificados (por código SMS o por Sistema Admin). Disponibilidad automática según requisitos.";
    lista.append(resumen);
    const config=document.createElement("section");
    config.className="card";
@@ -43,7 +43,7 @@
    const principal=contactos.find(c=>c.slot==="principal");
    const rows=[
      ["Estado del servicio","Consultando…"],
-     ["Teléfono principal",principal?(principal.verificado===true?"Registrado y verificado":"Registrado; sin verificación SMS"):"Sin registrar"],
+     ["Teléfono principal",principal?(principal.verificado===true?(principal.origen_registro==="sistema_admin"?"Registrado y verificado por Sistema Admin":"Registrado y verificado por SMS"):"Registrado; sin verificar"):"Sin registrar"],
      ["Autorización administrativa",principal?.origen_registro==="sistema_admin"?"Registrada":"No consta en el registro administrativo"],
      ["Proveedor previsto","Twilio"],
      ["Diagnóstico de Twilio","Sin comprobar"],
@@ -275,8 +275,7 @@
      descripcion.style.margin="6px 0 0";
      descripcion.textContent=contacto
        ? ((contacto.tipo==="fijo"?"Fijo":"Celular")+" · •••• "+String(contacto.ultimos4||"")+
-           (contacto.verificado?" · Verificado":(contacto.origen_registro==="sistema_admin"
-             ?" · Autorización administrativa registrada (sin SMS; no verificado)":" · Sin verificar")))
+           (contacto.verificado?(contacto.origen_registro==="sistema_admin"?" · ✔ Verificado por Sistema Admin":" · ✔ Verificado por SMS"):" · Sin verificar"))
        : "Sin número registrado";
      contenido.append(titulo,descripcion);card.append(contenido);
      if(contacto){
@@ -361,7 +360,7 @@
      if(error||!data?.ok)throw Error(error?.message||"No se pudo guardar.");
      numero.value="";autoriza.checked=false;
      await cargar();
-     estado.textContent="Guardado el teléfono "+nombreSlot(slotCasa)+" de Casa "+numeroCasa+" con autorización administrativa y sin SMS. No equivale a verificación del número. La disponibilidad se actualiza al cumplir los requisitos.";
+     estado.textContent="Guardado el teléfono "+nombreSlot(slotCasa)+" de Casa "+numeroCasa+" y quedó verificado por Sistema Admin (sin código SMS). Ya cuenta para el interfón y los avisos de corte.";
    }catch(err){
      estado.textContent="No se pudo guardar: "+(err?.message||"intenta nuevamente");
    }finally{working=false;bloquear();mostrarContactos();}

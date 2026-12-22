@@ -2072,7 +2072,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div id="interfonResidentesOwner" class="card ownerOnly hidden" style="margin-bottom:14px">
     <h3>🏠 Teléfonos de residentes · Sistema Admin</h3>
-    <p class="muted">Selecciona la casa (40 a 66) y registra o reemplaza el teléfono principal y de respaldo. <strong>No se solicitarán códigos SMS</strong> para este registro administrativo. Los números se guardarán cifrados y no se utilizarán para llamadas ni aperturas hasta completar los requisitos del servicio.</p>
+    <p class="muted">Selecciona la casa (40 a 66) y registra o reemplaza el teléfono principal y de respaldo. <strong>Solo Sistema Admin</strong> puede registrar números sin código SMS: quedan <strong>verificados de inmediato</strong> y cuentan para las llamadas del interfón y los avisos de corte. Los residentes siguen verificando su número con SMS. Los números se guardan cifrados.</p>
     <p id="interfonOwnerEstado" class="muted" role="status" aria-live="polite">Consulta los teléfonos privados de las casas.</p>
     <form id="interfonOwnerFormulario" autocomplete="off">
       <div class="form">
@@ -2100,7 +2100,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
         </div>
         <label class="full" style="display:flex;align-items:flex-start;gap:10px">
           <input id="interfonOwnerAutoriza" type="checkbox" style="width:auto;min-width:18px;margin:4px 0" required>
-          <span>El titular me autorizó a guardar este teléfono para el interfón. No se solicitará SMS. <a href="./aviso-privacidad-interfon.html" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>. El registro no habilita llamadas ni aperturas.</span>
+          <span>El titular me autorizó a guardar este teléfono para el interfón. El número quedará verificado por Sistema Admin sin SMS. <a href="./aviso-privacidad-interfon.html" target="_blank" rel="noopener noreferrer">Aviso de privacidad</a>. Nunca habilita aperturas del portón.</span>
         </label>
       </div>
       <div class="actions" style="margin-top:12px">
@@ -9198,7 +9198,7 @@ async function actualizarVistaActiva(){
 <script src="./acciones-menu.js?v=2"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
 <script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
-<script src="./interfon-residentes-owner.js?v=8"></script>
+<script src="./interfon-residentes-owner.js?v=9"></script>
 <script src="./telefonos-pendientes.js?v=1"></script>
 <script src="./tema-beteles.js?v=2"></script>
 <script src="./telefonos-admin-secciones.js?v=3"></script>
