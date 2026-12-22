@@ -4427,7 +4427,7 @@ async function abrirAsistenteDesdeBoton(){
   if(typeof window.iaAbrirAsistente!=='function'){
    if(!iaRetryScript)iaRetryScript=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='./asistente-ia.js?v=23&retry='+Date.now();
+    script.src='./asistente-ia.js?v=24&retry='+Date.now();
     const timeout=setTimeout(()=>{script.remove();reject(Error('Tiempo de carga agotado'));},10000);
     script.onload=()=>{clearTimeout(timeout);resolve();};
     script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error('No se pudo descargar el asistente'));};
@@ -9330,7 +9330,7 @@ async function actualizarVistaActiva(){
 <script src="./historial-paqueteria.js?v=1"></script>
 <script src="./actualizar-cuadros.js?v=4"></script>
 <script src="./asistente-ia-voces.js?v=4"></script>
-<script src="./asistente-ia.js?v=23"></script>
+<script src="./asistente-ia.js?v=24"></script>
 <script src="./centro-conocimientos-ia.js?v=2"></script>
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./interfon-registro-residente.js?v=1"></script>

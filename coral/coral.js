@@ -91,7 +91,8 @@ $("#nueva").onclick=async()=>{if(ocupada||!confirm("¿Borrar esta conversación 
 
 /* ---------- voz: la misma de la app residencial ---------- */
 const SILENCIO="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-const audio=new Audio();let turno=0,fin=null;
+const VELOCIDAD=1.1;
+const audio=new Audio();audio.defaultPlaybackRate=VELOCIDAD;let turno=0,fin=null;
 $("#speak").checked=pref.get("voz","1")==="1";
 $("#speak").onchange=e=>{pref.set("voz",e.target.checked?"1":"0");e.target.checked?desbloquear():callar()};
 let listo=false;function desbloquear(){if(listo||!$("#speak").checked)return;audio.src=SILENCIO;audio.play().then(()=>{listo=true},()=>{})} // iPhone exige un toque
@@ -124,7 +125,7 @@ async function sonar(t,pedido,n,avance){
  let parar=null;
  try{
   const data=await pedido;if(n!==turno)return;if(!data)throw 0;
-  const u=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));audio.src=u;
+  const u=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));audio.src=u;audio.playbackRate=VELOCIDAD;
   try{await new Promise((ok,no)=>{fin=ok;audio.onended=ok;audio.onerror=no;
    audio.onplaying=()=>{if(parar||n!==turno)return;modo("speak","Hablando");parar=seguir(avance,()=>audio.currentTime/(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:t.length/14))};
    audio.play().catch(no)})}

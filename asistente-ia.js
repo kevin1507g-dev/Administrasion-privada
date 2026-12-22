@@ -284,7 +284,7 @@ function sugerenciasIA(parent,list){
 }
 function addMessage(role,text,extras={}){
  const container=node("div",{className:"ia-message ia-"+role},refs.messages);
- node("div",{className:"ia-message-text",text:String(text||"")},container);
+ const textoEl=node("div",{className:"ia-message-text",text:String(text||"")},container);
  if(Array.isArray(extras.table)&&extras.table.length){
   const tableWrap=node("div",{className:"ia-table-wrap"},container);
   const table=node("table",{},tableWrap);
@@ -363,10 +363,13 @@ function addMessage(role,text,extras={}){
   cancel.onclick=()=>{btn.disabled=true;cancel.disabled=true;cancel.textContent="Descartada";};
  }
  refs.messages.scrollTop=refs.messages.scrollHeight;
+ return textoEl;
 }
+// Ejecuta las funciones junto a la base de datos (us-west-2): cada consulta tarda mucho menos.
+const IA_REGION="?forceFunctionRegion=us-west-2";
 async function call(payload){
  if(typeof sb==="undefined")throw Error("No existe conexión con Supabase.");
- const {data,error}=await sb.functions.invoke("asistente-residencial-ia",{body:payload});
+ const {data,error}=await sb.functions.invoke("asistente-residencial-ia"+IA_REGION,{body:payload});
  if(error){
   let detail=error?.message||"Error de conexión con el asistente.";
   // Mostrar errores JSON de validación de horario/casa enviados por el backend.
@@ -381,6 +384,8 @@ async function call(payload){
 /* Voz natural generada en el servidor (función ia-voz). Si no está configurada
    o falla, se usa la voz del dispositivo como antes. */
 const IA_SILENCIO="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+const IA_VELOCIDAD=1.1;
+let completarTextoIA=null; // muestra el texto completo si se interrumpe la voz
 let vozServidorDisponible=true,audioIA=null,audioIAUrl=null,vozTurno=0;
 // Residentes: voz Coral fija para todos. Sistema Admin y Administración pueden elegir.
 const esResidenteIA=()=>typeof profile!=="undefined"&&profile?.rol==="residente";
@@ -393,6 +398,7 @@ function prepararAudioIA(){
 }
 function detenerVozIA(){
  vozTurno++;
+ const completar=completarTextoIA;completarTextoIA=null;completar?.();
  try{audioIA?.pause();}catch{}
  if(audioIAUrl){try{URL.revokeObjectURL(audioIAUrl);}catch{}audioIAUrl=null;}
  if("speechSynthesis" in window)window.speechSynthesis.cancel();
@@ -405,19 +411,68 @@ function hablarDispositivo(texto){
  else {utterance.lang="es-MX";utterance.rate=1;}
  window.speechSynthesis.speak(utterance);
 }
+async function pedirVozIA(texto,voz){
+ const {data,error}=await sb.functions.invoke("ia-voz"+IA_REGION,{body:{text:texto,voice:voz}});
+ if(error){if(error?.context?.status===503)vozServidorDisponible=false;throw error;}
+ if(!(data instanceof Blob)||!data.size)throw Error("Sin audio");
+ return data;
+}
+async function reproducirIA(data){
+ if(audioIAUrl){try{URL.revokeObjectURL(audioIAUrl);}catch{}}
+ audioIAUrl=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));
+ if(!audioIA)audioIA=new Audio();
+ audioIA.defaultPlaybackRate=IA_VELOCIDAD;
+ audioIA.src=audioIAUrl;audioIA.playbackRate=IA_VELOCIDAD;
+ await audioIA.play();
+}
+// Separa la primera oración para empezar a hablar antes; el resto se prepara al mismo tiempo.
+function dividirVozIA(texto){
+ const m=texto.length>110?texto.match(/^[\s\S]{20,}?[.!?…:](?=\s)|^[\s\S]{20,}?(?=\n)/):null;
+ return m&&texto.slice(m[0].length).trim().length>1?[m[0],texto.slice(m[0].length)]:[texto];
+}
+/* Muestra la respuesta cuando la voz está lista y escribe el texto al ritmo en que se habla.
+   mostrar() agrega el mensaje completo y devuelve su elemento de texto. */
+async function responderConVozIA(completo,mostrar){
+ detenerVozIA();
+ const turno=vozTurno,voz=vozNaturalElegida(),texto=completo.slice(0,600);
+ if(voz==="dispositivo"||!vozServidorDisponible||texto.trim().length<2){mostrar();hablarDispositivo(texto);return;}
+ const partes=dividirVozIA(texto),pedidos=partes.map(t=>pedirVozIA(t,voz).catch(()=>null));
+ const espera=new Promise(r=>setTimeout(r,8000,null)),primera=await Promise.race([pedidos[0],espera]);
+ const el=mostrar();
+ if(turno!==vozTurno)return;
+ if(!primera){hablarDispositivo(texto);return;}
+ completarTextoIA=()=>{el.textContent=completo;refs.messages.scrollTop=refs.messages.scrollHeight;};
+ el.textContent="";
+ void (async()=>{
+  let antes="";
+  for(let i=0;i<partes.length;i++){
+   const data=i?await pedidos[i]:primera;
+   if(turno!==vozTurno)return;
+   if(!data){completarTextoIA?.();completarTextoIA=null;hablarDispositivo(partes[i]);return;}
+   try{await reproducirIA(data);}catch{if(turno===vozTurno){completarTextoIA?.();completarTextoIA=null;hablarDispositivo(texto.slice(antes.length));}return;}
+   await new Promise(fin=>{
+    const paso=()=>{
+     if(turno!==vozTurno||audioIA.ended||audioIA.error||audioIA.paused)return fin();
+     const d=audioIA.duration,f=Math.min(1,audioIA.currentTime/(Number.isFinite(d)&&d>0?d:partes[i].length/14));
+     let k=Math.ceil(partes[i].length*f)+1;while(k<partes[i].length&&/\S/.test(partes[i][k]))k++;
+     const s=antes+partes[i].slice(0,k);
+     if(el.textContent!==s){el.textContent=s;refs.messages.scrollTop=refs.messages.scrollHeight;}
+     setTimeout(paso,60);
+    };paso();});
+   if(turno!==vozTurno)return;
+   antes+=partes[i];el.textContent=antes;
+  }
+  completarTextoIA?.();completarTextoIA=null;
+ })();
+}
 async function hablarIA(texto,vozForzada=null){
  detenerVozIA();
  const turno=vozTurno,voz=esResidenteIA()?"coral":(vozForzada||vozNaturalElegida());
  if(voz!=="dispositivo"&&vozServidorDisponible&&typeof sb!=="undefined"){
   try{
-   const {data,error}=await sb.functions.invoke("ia-voz",{body:{text:texto,voice:voz}});
-   if(error){if(error?.context?.status===503)vozServidorDisponible=false;throw error;}
-   if(!(data instanceof Blob)||!data.size)throw Error("Sin audio");
+   const data=await pedirVozIA(texto,voz);
    if(turno!==vozTurno)return true;
-   audioIAUrl=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));
-   if(!audioIA)audioIA=new Audio();
-   audioIA.src=audioIAUrl;
-   await audioIA.play();
+   await reproducirIA(data);
    return true;
   }catch(err){if(turno!==vozTurno)return true;console.warn("IA: voz natural no disponible, se usa la del dispositivo",err?.message||err);}
  }
@@ -436,8 +491,9 @@ async function send(){
  try{
   const r=await call({kind:"message",message:text,conversationId});
   conversationId=r.conversationId||conversationId;
-  wait.remove();
-  addMessage("assistant",r.answer||"No encontré una respuesta verificable.",{...r,handoffQuestion:text});
+  const respuesta=String(r.answer||"No encontré una respuesta verificable.");
+  const mostrar=()=>{wait.remove();return addMessage("assistant",respuesta,{...r,handoffQuestion:text});};
+  if(voiceEnabled)await responderConVozIA(respuesta,mostrar);else mostrar();
   if(r.scope)refs.messages.setAttribute("data-last-scope",r.scope);
   if(![...refs.history.options].some(x=>x.value===conversationId)){
    const o=node('option',{text:text.slice(0,48)},refs.history);o.value=conversationId;
@@ -446,7 +502,6 @@ async function send(){
   if(r.mode==="limitado_sin_modelo")status("Consultas por reglas: falta configurar el proveedor de IA.");
   else if(r.mode==="reglas_respaldo")status("El proveedor de IA no respondió; contesté con reglas locales.");
   else status("Conectado · "+(r.role==="owner"?"Sistema Admin":r.role));
-  if(voiceEnabled)void hablarIA(String(r.answer||"").slice(0,600));
  }catch(e){wait.remove();status("Error: "+e.message);addMessage("assistant","No pude consultar esa información: "+e.message);}
  finally{busy=false;refs.send.disabled=false;}
 }

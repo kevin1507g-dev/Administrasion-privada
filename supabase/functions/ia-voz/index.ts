@@ -45,7 +45,7 @@ Deno.serve(async(req)=>{
   const r=await fetch("https://api.openai.com/v1/audio/speech",{method:"POST",
    headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
    body:JSON.stringify({model:Deno.env.get("IA_VOZ_MODELO")||"gpt-4o-mini-tts",voice:voz,input:texto,response_format:"mp3",
-    instructions:"Habla en español de México con acento mexicano neutro, tono cálido, amable y natural, ritmo tranquilo. Lee las cantidades de dinero en pesos mexicanos y las fechas de forma natural."}),
+    instructions:"Habla en español de México con acento mexicano neutro, tono cálido, amable y natural. Habla con ritmo ágil y fluido, como en una conversación cotidiana, sin arrastrar las palabras ni hacer pausas largas. Lee las cantidades de dinero en pesos mexicanos y las fechas de forma natural."}),
    signal:AbortSignal.timeout(20000)});
   if(!r.ok){console.error("TTS:",r.status);return json({error:"No se pudo generar la voz.",fallback:true},502);}
   return new Response(r.body,{headers:{...H,"Content-Type":"application/octet-stream","Cache-Control":"no-store"}});
