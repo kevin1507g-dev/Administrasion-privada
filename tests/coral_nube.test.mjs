@@ -15,7 +15,8 @@ function fakeDb(t={}){
    order(k,o){ord.push([k,o?.ascending===false?-1:1]);return q},limit(n){lim=n;return q},range(a,b){rg=[a,b];return q},single(){one=1;return q},maybeSingle(){one=2;return q},
    then(res,rej){try{
     let rows=t[n].filter(r=>f.every(g=>g(r)));
-    if(op==="insert"){const r={id:n==="coral_ordenes"?"o"+(++seq):++seq,activo:true,aprobada:false,creado_at:new Date().toISOString(),creada_at:new Date().toISOString(),...val};t[n].push(r);rows=[r]}
+    if(op==="insert"&&Array.isArray(val)){rows=val.map(v=>{const r={id:++seq,creado_at:new Date().toISOString(),...v};t[n].push(r);return r})}
+    else if(op==="insert"){const r={id:n==="coral_ordenes"?"o"+(++seq):++seq,activo:true,aprobada:false,creado_at:new Date().toISOString(),creada_at:new Date().toISOString(),...val};t[n].push(r);rows=[r]}
     if(op==="upsert"){let r=t[n].find(x=>x[conf]===val[conf]);if(r)Object.assign(r,val);else t[n].push(r={...val});rows=[r]}
     if(op==="update")rows.forEach(r=>Object.assign(r,val));
     if(op==="delete")t[n]=t[n].filter(r=>!rows.includes(r));
@@ -105,4 +106,14 @@ test("PC: las órdenes vencidas no se ejecutan y desvincular corta el acceso",as
  assert.equal((await atenderPc(db,token,{kind:"esperar"},10)).body.orden,null);
  await atender(ctx(db),{kind:"pc_desvincular"});
  assert.equal((await atenderPc(db,token,{kind:"esperar"},10)).status,401);
+});
+
+test("la respuesta se entrega por partes y arma las herramientas fragmentadas",async()=>{
+ const sse=(...ds)=>new Response(ds.map(d=>"data: "+JSON.stringify({choices:[{delta:d}]})+"\n\n").join("")+"data: [DONE]\n\n");
+ const rs=[sse({content:"Reviso."},{tool_calls:[{index:0,id:"a",function:{name:"recordar",arguments:'{"conte'}}]},{tool_calls:[{index:0,function:{arguments:'nido":"té verde"}'}}]}),sse({content:"Ano"},{content:"tado."})];
+ const ev=[],db=fakeDb();
+ const r=await atender({...ctx(db,async()=>rs.shift()),emitir:e=>ev.push(e)},{kind:"mensaje",texto:"hola"});
+ assert.equal(r.texto,"Anotado.");assert.equal(r.memoria[0].contenido,"té verde");
+ assert.deepEqual(ev.map(e=>e.t),["texto","paso","texto","texto","fin"]);
+ assert.deepEqual(db.t.coral_mensajes.map(m=>m.contenido),["hola","Anotado."]);
 });

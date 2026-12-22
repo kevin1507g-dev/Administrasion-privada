@@ -18,6 +18,15 @@ Deno.serve(async(req)=>{
  if(!key)return json({error:"Falta configurar la IA."},503);
  try{
   const body=await req.json().catch(()=>({}));
-  return json(await atender({db,uid:u.user.id,nombre:p.nombre||"Sistema Admin",key,modelo:Deno.env.get("AI_MODEL")||"gpt-4.1-mini",fetch},body));
+  const ctx={db,uid:u.user.id,nombre:p.nombre||"Sistema Admin",key,modelo:Deno.env.get("AI_MODEL")||"gpt-4.1-mini",fetch};
+  if(body?.stream!==true)return json(await atender(ctx,body));
+  // Entrega la respuesta conforme se escribe. Si el teléfono se desconecta, termina y guarda igual.
+  const enc=new TextEncoder();
+  return new Response(new ReadableStream({async start(s){
+   const emitir=(e:unknown)=>{try{s.enqueue(enc.encode("data: "+JSON.stringify(e)+"\n\n"));}catch{/* desconectado */}};
+   try{emitir({t:"estado",...await atender({...ctx,emitir},body)});}
+   catch(e){const m=String((e as Error)?.message||e).slice(0,240);console.error("coral-nube:",m);emitir({t:"error",error:m});}
+   try{s.close();}catch{/* desconectado */}
+  }}),{headers:{...H,"Content-Type":"text/event-stream","Cache-Control":"no-store"}});
  }catch(e){const m=String((e as Error)?.message||e).slice(0,240);console.error("coral-nube:",m);return json({error:m},400);}
 });

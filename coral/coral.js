@@ -4,11 +4,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sb=supabase.createClient("https://nndlfkuelwpwklldvtfo.supabase.co","sb_publishable_f5ZypC_Rs-07K5mKwV-j5A_JrUqHzW_");
 const pref={get(k,d){try{return localStorage.getItem("coral_"+k)??d}catch{return d}},set(k,v){try{localStorage.setItem("coral_"+k,v)}catch{}}};
+// Ejecuta las funciones junto a la base de datos (us-west-2): cada consulta tarda mucho menos.
+const fn=n=>n+"?forceFunctionRegion=us-west-2";
 let dentro=false,ocupada=false,codigo=null;
 
 async function detalle(error,respaldo){try{return (await error.context.clone().json()).error||respaldo}catch{return respaldo}}
 async function api(kind,datos={}){
- const {data,error}=await sb.functions.invoke("coral-nube",{body:{kind,...datos}});
+ const {data,error}=await sb.functions.invoke(fn("coral-nube"),{body:{kind,...datos}});
  if(error){
   const st=error.context?.status,m=await detalle(error,"No pude conectar con Coral. Revisa tu internet.");
   if(st===401||st===403)entrada(st===403?m:"Tu sesión terminó. Entra de nuevo.");
@@ -55,9 +57,28 @@ function bienvenida(){const d=document.createElement("section");d.className="wel
 function ocupar(si){ocupada=si;$("#enviar").disabled=si;$(".thinking")?.remove();if(si){const d=document.createElement("div");d.className="thinking";d.setAttribute("aria-label","Pensando");d.innerHTML="<i></i><i></i><i></i>";$("#msgs").append(d);bajar();modo("think","Pensando…")}}
 async function pedir(kind,datos){
  callar();ocupar(true);pausarMic();
- try{const d=await api(kind,datos);ocupar(false);reposo();pintar(d);if(d.texto){msg("a",d.texto);await hablar(d.texto)}return true}
- catch(e){ocupar(false);msg("a e",e.message);modo("error","Error");return false}
- finally{seguirMic()}}
+ const voz=locutor();let burbuja=null,texto="",pendiente=false,fallo=null;
+ const pinta=()=>{pendiente=false;if(!texto)return;if(!burbuja){$(".thinking")?.remove();burbuja=msg("a","")}burbuja.innerHTML=md(texto);bajar()};
+ try{
+  const r=await api(kind,{...datos,stream:true});
+  const lector=r.body.pipeThrough(new TextDecoderStream()).getReader();let resto="",completo=false;
+  while(true){
+   const {done,value}=await lector.read();if(done)break;
+   const partes=(resto+value).split("\n\n");resto=partes.pop();
+   for(const p of partes){
+    const e=JSON.parse(p.slice(6));
+    if(e.t==="texto"){texto+=e.v;voz.agregar(e.v);if(!pendiente){pendiente=true;requestAnimationFrame(pinta)}}
+    else if(e.t==="paso"){voz.soltar();texto="";if(burbuja){burbuja.remove();burbuja=null}ocupar(true)}
+    else if(e.t==="fin"){if(!texto)voz.agregar(e.texto);texto=e.texto;pinta();voz.cerrar();completo=true;ocupar(false);if(document.body.dataset.mode!=="speak")reposo()}
+    else if(e.t==="error")throw Error(e.error);
+    else if(e.t==="estado"){completo=true;pintar(e)}
+   }}
+  if(!completo)throw Error("Se cortó la conexión. Intenta de nuevo.");
+ }catch(e){fallo=e;voz.cerrar()}
+ ocupar(false);
+ if(fallo){msg("a e",fallo.message);modo("error","Error")}
+ else{await voz.termina;if(voz.vigente())reposo()}
+ seguirMic();return !fallo}
 async function enviar(t){t=(t||"").trim();if(!t||ocupada)return;desbloquear();msg("u",t);await pedir("mensaje",{texto:t})}
 $("#sendF").onsubmit=e=>{e.preventDefault();if(ocupada)return;const t=$("#txt").value;$("#txt").value="";ajustar();enviar(t)};
 function ajustar(){const t=$("#txt");t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,120)+"px"}
@@ -72,17 +93,24 @@ $("#speak").onchange=e=>{pref.set("voz",e.target.checked?"1":"0");e.target.check
 let listo=false;function desbloquear(){if(listo||!$("#speak").checked)return;audio.src=SILENCIO;audio.play().then(()=>{listo=true},()=>{})} // iPhone exige un toque
 function callar(){turno++;audio.pause();window.speechSynthesis?.cancel();fin?.();fin=null}
 const limpio=t=>t.replace(/```[\s\S]*?```/g," ").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*#`_|]/g,"").trim().slice(0,700);
-async function hablar(t){
- t=limpio(t);if(!$("#speak").checked||t.length<2)return;const n=turno;
+// Habla la primera oración en cuanto está lista y prepara el resto mientras suena.
+function locutor(){
+ const n=turno,vigente=()=>n===turno;let buf="",partes=0,cola=Promise.resolve(),listo;
+ const termina=new Promise(r=>listo=r).then(()=>cola);
+ const decir=t=>{t=limpio(t);if(!vigente()||!$("#speak").checked||t.length<2)return;partes++;const audio=pedirVoz(t);cola=cola.then(()=>vigente()&&sonar(t,audio,n))};
+ return {termina,vigente,
+  agregar(v){buf+=v;if(partes)return;const m=buf.match(/^[\s\S]{20,}?[.!?…:](?=\s)|^[\s\S]{20,}?(?=\n)/);if(m){decir(m[0]);buf=buf.slice(m[0].length)}},
+  soltar(){decir(buf);buf=""},cerrar(){this.soltar();listo()}}}
+async function pedirVoz(t){const {data,error}=await sb.functions.invoke(fn("ia-voz"),{body:{text:t,voice:"coral"}}).catch(error=>({error}));return !error&&data instanceof Blob&&data.size?data:null}
+async function sonar(t,pedido,n){
  try{
-  const {data,error}=await sb.functions.invoke("ia-voz",{body:{text:t,voice:"coral"}});
-  if(n!==turno)return;if(error||!(data instanceof Blob)||!data.size)throw 0;
+  const data=await pedido;if(n!==turno)return;if(!data)throw 0;
   const u=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));audio.src=u;
   await new Promise((ok,no)=>{fin=ok;audio.onended=ok;audio.onerror=no;modo("speak","Hablando");audio.play().catch(no)});URL.revokeObjectURL(u);
  }catch{
   if(n===turno&&window.speechSynthesis)await new Promise(ok=>{fin=ok;const s=new SpeechSynthesisUtterance(t);s.lang="es-MX";s.onend=s.onerror=ok;modo("speak","Hablando");speechSynthesis.speak(s);setTimeout(ok,60000)});
  }
- fin=null;reposo()}
+ fin=null}
 $("#headOrb").onclick=$("#core").onclick=callar;
 
 /* ---------- micrófono: conversación continua con la app abierta ---------- */
