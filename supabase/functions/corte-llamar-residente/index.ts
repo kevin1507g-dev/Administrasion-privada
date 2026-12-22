@@ -16,11 +16,13 @@ const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{
  status,headers:{...cors,"Content-Type":"application/json; charset=utf-8"}
 });
 
+// Voz natural (neuronal) para llamadas. Se puede cambiar con el secreto TWILIO_VOZ, p. ej. "Polly.Mia-Generative".
+const VOZ_TWILIO=(()=>{const v=(globalThis.Deno?.env?.get("TWILIO_VOZ")||"").trim();return /^(Polly|Google)\.[A-Za-z0-9-]{2,60}$/.test(v)?v:"Polly.Mia-Neural";})();
 export const xmlTexto=(s:string)=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 export function twimlAviso(mensaje:string):string{
- const voz='<Say language="es-MX" voice="Polly.Mia">'+xmlTexto(mensaje)+'</Say>';
+ const voz='<Say language="es-MX" voice="'+VOZ_TWILIO+'">'+xmlTexto(mensaje)+'</Say>';
  return '<?xml version="1.0" encoding="UTF-8"?><Response><Pause length="1"/>'+voz+
-  '<Pause length="1"/><Say language="es-MX" voice="Polly.Mia">Repito.</Say>'+voz+'<Hangup/></Response>';
+  '<Pause length="1"/><Say language="es-MX" voice="'+VOZ_TWILIO+'">Repito.</Say>'+voz+'<Hangup/></Response>';
 }
 
 const twilio=()=>({sid:env("TWILIO_ACCOUNT_SID"),token:env("TWILIO_AUTH_TOKEN"),from:env("TWILIO_VOICE_FROM")});

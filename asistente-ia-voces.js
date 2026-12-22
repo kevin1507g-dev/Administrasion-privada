@@ -256,6 +256,22 @@
   const closeButton=node("button","ia-voice-close","×",header);
   closeButton.type="button";closeButton.setAttribute("aria-label","Cerrar ajustes de voz");
   closeButton.onclick=close;
+  node("p","ia-voice-section-caption","VOZ NATURAL (SERVIDOR)",sheet);
+  label("Voz natural del asistente","iaVozNatural",sheet);
+  const natural=node("select","ia-voice-select",null,sheet);natural.id="iaVozNatural";
+  for(const [v,t] of [["coral","Coral · femenina cálida (recomendada)"],["nova","Nova · femenina clara"],["shimmer","Shimmer · femenina suave"],["sage","Sage · femenina tranquila"],["ash","Ash · masculina"],["ballad","Ballad · masculina suave"],["echo","Echo · masculina clara"],["onyx","Onyx · masculina grave"],["dispositivo","Usar la voz de mi dispositivo"]]){
+   const o=document.createElement("option");o.value=v;o.textContent=t;natural.append(o);
+  }
+  try{natural.value=localStorage.getItem("ia_voz_natural")||"coral";}catch{}
+  natural.onchange=()=>{try{localStorage.setItem("ia_voz_natural",natural.value);}catch{}};
+  const naturalBtn=node("button","ia-voice-preview","▶ Escuchar voz natural",sheet);naturalBtn.type="button";
+  const naturalNota=node("p","ia-voice-note","Suena igual en todos los celulares. Si no está disponible, se usa la voz del dispositivo de abajo.",sheet);
+  naturalBtn.onclick=async()=>{
+   naturalBtn.disabled=true;
+   try{const ok=await window.iaHablarPrueba?.(natural.value);
+    if(natural.value!=="dispositivo")naturalNota.textContent=ok?"Voz natural funcionando.":"La voz natural aún no está disponible; se usó la del dispositivo.";}
+   finally{naturalBtn.disabled=false;}
+  };
   node("p","ia-voice-section-caption","TIPO DE VOZ",sheet);
   const filters=node("div","ia-voice-filters",null,sheet);
   ui.filters=new Map();

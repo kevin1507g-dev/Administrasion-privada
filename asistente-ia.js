@@ -601,10 +601,56 @@ async function call(payload){
  if(!data||data.error)throw Error(data?.error||"Respuesta inválida del servidor.");
  return data;
 }
+/* Voz natural generada en el servidor (función ia-voz). Si no está configurada
+   o falla, se usa la voz del dispositivo como antes. */
+const IA_SILENCIO="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let vozServidorDisponible=true,audioIA=null,audioIAUrl=null,vozTurno=0;
+function vozNaturalElegida(){try{return localStorage.getItem("ia_voz_natural")||"coral";}catch{return "coral";}}
+// En iPhone el audio debe "desbloquearse" dentro del toque del usuario.
+function prepararAudioIA(){
+ if(vozNaturalElegida()==="dispositivo"||!vozServidorDisponible)return;
+ try{if(!audioIA)audioIA=new Audio();audioIA.src=IA_SILENCIO;const p=audioIA.play();if(p&&p.catch)p.catch(()=>{});}catch{}
+}
+function detenerVozIA(){
+ vozTurno++;
+ try{audioIA?.pause();}catch{}
+ if(audioIAUrl){try{URL.revokeObjectURL(audioIAUrl);}catch{}audioIAUrl=null;}
+ if("speechSynthesis" in window)window.speechSynthesis.cancel();
+}
+function hablarDispositivo(texto){
+ if(!("speechSynthesis" in window))return;
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(texto);
+ if(window.IAVoces)window.IAVoces.configure(utterance);
+ else {utterance.lang="es-MX";utterance.rate=1;}
+ window.speechSynthesis.speak(utterance);
+}
+async function hablarIA(texto,vozForzada=null){
+ detenerVozIA();
+ const turno=vozTurno,voz=vozForzada||vozNaturalElegida();
+ if(voz!=="dispositivo"&&vozServidorDisponible&&typeof sb!=="undefined"){
+  try{
+   const {data,error}=await sb.functions.invoke("ia-voz",{body:{text:texto,voice:voz}});
+   if(error){if(error?.context?.status===503)vozServidorDisponible=false;throw error;}
+   if(!(data instanceof Blob)||!data.size)throw Error("Sin audio");
+   if(turno!==vozTurno)return true;
+   audioIAUrl=URL.createObjectURL(new Blob([data],{type:"audio/mpeg"}));
+   if(!audioIA)audioIA=new Audio();
+   audioIA.src=audioIAUrl;
+   await audioIA.play();
+   return true;
+  }catch(err){if(turno!==vozTurno)return true;console.warn("IA: voz natural no disponible, se usa la del dispositivo",err?.message||err);}
+ }
+ hablarDispositivo(texto);
+ return false;
+}
+window.iaHablarPrueba=async function(voz){prepararAudioIA();return await hablarIA("Hola, soy tu asistente residencial. Así sonará mi voz cuando te responda.",voz);};
+window.iaVozServidorDisponible=()=>vozServidorDisponible;
 async function send(){
  const text=refs.text.value.trim();
  if(!text||busy)return;
  busy=true;refs.send.disabled=true;refs.text.value="";
+ if(voiceEnabled)prepararAudioIA();
  addMessage("user",text);status("Consultando tu pregunta…");
  const wait=loading();
  try{
@@ -620,13 +666,7 @@ async function send(){
   if(r.mode==="limitado_sin_modelo")status("Consultas por reglas: falta configurar el proveedor de IA.");
   else if(r.mode==="reglas_respaldo")status("El proveedor de IA no respondió; contesté con reglas locales.");
   else status("Conectado · "+(r.role==="owner"?"Sistema Admin":r.role));
-  if(voiceEnabled&&"speechSynthesis" in window){
-   window.speechSynthesis.cancel();
-   const utterance=new SpeechSynthesisUtterance(String(r.answer||"").slice(0,600));
-   if(window.IAVoces)window.IAVoces.configure(utterance);
-   else {utterance.lang="es-MX";utterance.rate=1;}
-   window.speechSynthesis.speak(utterance);
-  }
+  if(voiceEnabled)void hablarIA(String(r.answer||"").slice(0,600));
  }catch(e){wait.remove();status("Error: "+e.message);addMessage("assistant","No pude consultar esa información: "+e.message);}
  finally{busy=false;refs.send.disabled=false;}
 }
@@ -683,7 +723,7 @@ async function open(startTab="ia",selectedConversationId=null){
   restoreChat();
   stopSpecialPolling();
   specialSelected=false;specialCurrent=null;chatSelected=false;
-  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  detenerVozIA();
   try{recognizer?.stop();}catch{}
   refs.launch.focus();
   // Al salir del chat inicial se muestra Control Digital, sin quitar el
@@ -821,10 +861,10 @@ function init(){
    refs.headTitle.textContent=c.config.icono+" "+c.config.nombre;status("Configuración guardada.");
   }catch(e){status("No se guardó la configuración: "+e.message);}
  };
- speak.onclick=()=>{voiceEnabled=!voiceEnabled;setAudioIcon(speak,"speaker",voiceEnabled);window.IAVoces?.setEnabled(voiceEnabled);if(!voiceEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();};
+ speak.onclick=()=>{voiceEnabled=!voiceEnabled;setAudioIcon(speak,"speaker",voiceEnabled);window.IAVoces?.setEnabled(voiceEnabled);if(!voiceEnabled)detenerVozIA();};
  try{window.IAVoces?.init({panel:refs.panel,toolbar:refs.aiToolbar,onVoiceChange:enabled=>{
   voiceEnabled=!!enabled;setAudioIcon(speak,"speaker",voiceEnabled);
-  if(!voiceEnabled&&"speechSynthesis" in window)window.speechSynthesis.cancel();
+  if(!voiceEnabled)detenerVozIA();
  }});}catch(err){console.warn("IA: configuración de voz no disponible",err);}
  refs.text.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}};
  newBtn.onclick=async()=>{conversationId=null;await loadHistory();if(window.matchMedia("(min-width:701px)").matches)refs.text.focus();};
