@@ -26,7 +26,6 @@ for(const selector of [
  ".ia-root .ia-panel", ".ia-root .ia-head", ".ia-root .ia-tabs",
  ".ia-root .ia-message", ".ia-root .ia-user", ".ia-root .ia-assistant",
  ".ia-root .ia-compose", ".ia-root .ia-chat-host",
- ".ia-root .ia-special-messages", ".ia-root .ia-special-entry",
  ".ia-root .ia-starters", ".ia-root .ia-launch"
 ]){
  assert.ok(theme.includes(selector),selector+" no tiene diseño moderno");
@@ -39,10 +38,9 @@ assert.match(theme,/:focus-visible/);
 assert.match(js,/ia-welcome-title/);
 assert.match(js,/CONSULTAS RÁPIDAS/);
 assert.match(js,/function reservationWizard\(/);
-assert.match(js,/async function openSpecialGate\(/);
-assert.match(js,/digital_access_request/);
+assert.doesNotMatch(js,/openSpecialGate|digital_access_request/);
 assert.match(js,/window\.iaAbrirChatPendiente/);
-assert.match(js,/window\.iaAbrirChatEspecial/);
+assert.doesNotMatch(js,/window\.iaAbrirChatEspecial/);
 assert.match(js,/async function switchTab\(/);
 assert.match(js,/async function loadHistory\(/);
 assert.match(js,/refs\.mic\.onclick=startListening/);

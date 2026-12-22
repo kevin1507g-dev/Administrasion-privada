@@ -239,7 +239,8 @@
  function init({panel,toolbar,onVoiceChange}){
   if(initialized||!panel||!toolbar)return;
   onToggle=onVoiceChange;
-  ui.trigger=node("button","ia-voice-settings-trigger","Voz",toolbar);
+  ui.trigger=node("button","ia-voice-settings-trigger ia-tool",null,toolbar);
+  ui.trigger.innerHTML='<svg class="ia-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>';
   ui.trigger.type="button";ui.trigger.title="Elegir y probar la voz";
   ui.trigger.setAttribute("aria-label","Configurar voz del asistente");
   ui.trigger.onclick=open;
