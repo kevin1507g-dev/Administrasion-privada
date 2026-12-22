@@ -1,0 +1,21 @@
+// Ejecutar: node tests/coral_telefono.test.mjs
+// Coral por teléfono: solo teléfonos verificados, firma de Twilio y sin datos de otras casas.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const fn=readFileSync(new URL("../supabase/functions/coral-telefono/index.ts",import.meta.url),"utf8");
+const sql=readFileSync(new URL("../database/coral_telefono_20261222.sql",import.meta.url),"utf8");
+assert.match(fn,/X-Twilio-Signature/);
+assert.match(fn,/if\(!\(await firmaValida\(req,params\)\)\)return xml\("<Response><Hangup\/><\/Response>",403\)/);
+assert.match(fn,/rpc\("coral_tel_identificar",\{p_numero:params\.get\("From"\)/);
+assert.match(fn,/input="speech" language="es-MX"/);
+assert.match(fn,/\.eq\("casa_id",casaId\)/);
+assert.doesNotMatch(fn,/digital_access_request|interfon_portero_numero|console\.log\(/);
+assert.doesNotMatch(fn,/params\.get\("From"\)[^;]*console/);
+assert.match(sql,/security definer set search_path=''/);
+assert.match(sql,/t\.verificado_at is not null and t\.consentimiento_at is not null/);
+assert.match(sql,/grant execute on function public\.coral_tel_identificar\(text,text\) to service_role/);
+assert.match(sql,/revoke all on function public\.coral_tel_identificar\(text,text\) from public,anon,authenticated/);
+assert.match(sql,/v_llamadas>=6/);
+assert.match(sql,/v_turnos>13/);
+assert.doesNotMatch(sql,/numero_cifrado[^;]*returning|'numero',/);
+console.log("PASS: Coral por teléfono verifica la firma y el teléfono de la casa.");
