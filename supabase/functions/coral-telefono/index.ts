@@ -98,6 +98,7 @@ function intencion(t:string){
  const m=norm(t);
  if(!m)return "vacio";
  if(/^(no|nada|ninguna|adios|bye|gracias|muchas gracias|no gracias|es todo|eso es todo|nada mas|ya no|hasta luego|ya)( gracias| es todo| nada mas| adios)*$/.test(m))return "despedida";
+ if(/^(si|claro|sip|aja|si por favor|si tengo una duda|si tengo dudas|tengo una duda|una pregunta|si una pregunta)$/.test(m))return "afirmacion";
  if(/\b(comprobante|transferencia que envie|revisaron|aprobaron|rechazaron|reporte de pago)\b/.test(m))return "comprobante";
  if(/\b(como|donde|a que cuenta|clabe|metodo|metodos|forma de pago|formas de pago)\b.*\bpag/.test(m))return "como_pagar";
  if(/\b(ultimo pago|mis pagos|pague|pagado|pagos)\b/.test(m))return "pagos";
@@ -142,14 +143,15 @@ Deno.serve(async(req)=>{
    return colgar("Hola, soy Coral. Por ahora no puedo atender tu llamada. Intenta más tarde.");
   }
   if(paso==="inicio")
-   return preguntar("Hola, soy Coral, la asistente de Privada Valle de los Beteles. Te reconocí como la casa "+id.casa+". ¿Qué quieres saber? Por ejemplo: cuánto debo, o cuál es mi fecha límite.");
+   return preguntar("Hola, soy Coral, la asistente de Privada Valle de los Beteles. Te reconocí como la casa "+id.casa+". ¿Tienes alguna duda sobre tu domicilio? Con gusto te ayudo; puedes preguntarme, por ejemplo, cuánto debes o cuál es tu fecha límite de pago.");
   const pregunta=String(params.get("SpeechResult")||"").trim();
   const tipo=intencion(pregunta);
   if(tipo==="vacio"){
    if(vacio>=1)return colgar("No te escuché. Puedes volver a llamar cuando quieras. Hasta luego.");
-   return preguntar("No te escuché bien. ¿Qué quieres saber? Puedes decir: cuánto debo.",vacio+1);
+   return preguntar("Disculpa, no te escuché bien. ¿Tienes alguna duda sobre tu domicilio? Puedes decirme, por ejemplo: cuánto debo.",vacio+1);
   }
-  if(tipo==="despedida")return colgar("Con gusto. Que tengas un excelente día. Hasta luego.");
+  if(tipo==="afirmacion")return preguntar("Claro, dime, ¿cuál es tu duda?");
+ if(tipo==="despedida")return colgar("Con gusto. Que tengas un excelente día. Hasta luego.");
   const d=await datosCasa(db,id.casa_id);
   let r=tipo==="saldo"?textoSaldo(d):tipo==="fecha"?textoFecha(d):tipo==="comprobante"?textoComprobante(d):
    tipo==="pagos"?textoPagos(d):tipo==="como_pagar"?COMO_PAGAR:(await respuestaLibre(pregunta,d))||AYUDA;

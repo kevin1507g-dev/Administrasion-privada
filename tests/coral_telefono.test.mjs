@@ -19,3 +19,4 @@ assert.match(sql,/v_llamadas>=6/);
 assert.match(sql,/v_turnos>13/);
 assert.doesNotMatch(sql,/numero_cifrado[^;]*returning|'numero',/);
 console.log("PASS: Coral por teléfono verifica la firma y el teléfono de la casa.");
+assert.match(fn,/¿Tienes alguna duda sobre tu domicilio\?/);
