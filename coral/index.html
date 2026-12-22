@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Coral</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0c3924">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coral">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0"></script>
+<style>
+/* Misma identidad que Coral en Administración Residencial: verde Beteles, dorado, coral y aqua. */
+:root{--bg:#08190f;--deep:#0a1f17;--panel:#0e261c;--surface:#123022;--card2:#1d4433;
+ --line:rgba(233,215,160,.13);--line2:rgba(233,215,160,.26);--ink:#f6f1e3;--mut:#b6c3b5;
+ --gold:#d8b45a;--gold2:#ecd79d;--coral:#ff8a70;--coral2:#ff6b5a;--aqua:#5ee6c4;
+ --ok:#4ade80;--warn:#e7c873;--bad:#ff6577;--display:"Space Grotesk",Inter,system-ui,sans-serif;
+ font-family:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;color:var(--ink);background:var(--bg)}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+ background:radial-gradient(700px 380px at 100% 0,rgba(255,138,112,.12),transparent 60%),radial-gradient(640px 420px at 0 100%,rgba(94,230,196,.08),transparent 60%),linear-gradient(180deg,#0c2419,#08190f)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ic{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line2);font-size:13px;font-weight:600}
+.btn:hover{background:var(--card2);border-color:rgba(255,138,112,.5)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.bad{border-color:rgba(255,101,119,.6);color:#ffb3bd}
+.item .btn{min-height:34px;padding:5px 12px;margin-top:6px}
+.primary{background:linear-gradient(135deg,var(--coral),#ffb08a 55%,var(--warn))!important;color:#3a120a!important;border:0!important;border-radius:999px!important;font-weight:800!important;box-shadow:0 8px 22px rgba(255,138,112,.3)}
+input,select,textarea{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 11px;min-height:40px;color-scheme:dark}
+select option{background:#123022;color:#f6f1e3}
+input::placeholder,textarea::placeholder{color:#8fa292}
+input:focus,textarea:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,138,112,.2);outline:none}
+
+/* Esfera de Coral */
+.orb{position:relative;display:block;flex:none;width:44px;height:44px;border-radius:50%;padding:0;border:0;
+ background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 6%,transparent 22%),radial-gradient(circle at 70% 75%,rgba(94,230,196,.85),transparent 55%),radial-gradient(circle at 30% 70%,rgba(231,200,115,.9),transparent 58%),radial-gradient(circle at 60% 35%,var(--coral),var(--coral2) 70%);
+ box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 0 18px rgba(255,138,112,.35),0 0 36px rgba(94,230,196,.18);animation:breathe 4.2s ease-in-out infinite}
+.orb::before{content:"";position:absolute;inset:-5px;border-radius:50%;
+ background:conic-gradient(transparent 0 20%,rgba(255,138,112,.85) 30%,transparent 42%,rgba(94,230,196,.75) 62%,transparent 75%,rgba(231,200,115,.8) 88%,transparent);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));animation:spin 7s linear infinite}
+.orb.big{width:96px;height:96px}.orb.big::before{inset:-12px}
+body[data-mode=think] .orb::before{animation-duration:1.6s}
+body[data-mode=speak] .orb{animation-duration:1.1s}
+body[data-mode=error] .orb{filter:grayscale(.75) brightness(.8)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.06);filter:saturate(1.25) brightness(1.06)}}
+
+header{position:relative;flex:none;display:flex;align-items:center;gap:14px;min-height:76px;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;
+ background:linear-gradient(120deg,rgba(12,57,36,.95),rgba(17,72,47,.85) 55%,rgba(60,40,32,.75))}
+header::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,var(--coral),var(--warn),var(--aqua),transparent);opacity:.85}
+.brand{min-width:0;margin-right:auto}
+.name{display:block;font:700 20px/1.2 var(--display);background:linear-gradient(90deg,#fff4ec,#ffd2c4 45%,var(--warn));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{display:block;margin-top:2px;color:#d9cfb6;font-size:12px;font-weight:600}
+.dots{display:flex;gap:14px;font-size:12px;font-weight:600;color:var(--mut)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6f8274;margin-right:6px}
+.dot.on{background:var(--aqua);box-shadow:0 0 8px var(--aqua)}.dot.busy{background:var(--warn);box-shadow:0 0 8px var(--warn)}.dot.err{background:var(--bad)}
+header .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);border-radius:999px}
+#natBtn.on{border-color:var(--aqua);color:var(--aqua)}#muteBtn{width:40px;padding:0}#muteBtn.on{border-color:var(--warn);color:var(--warn)}
+#stopBtn{border-color:rgba(255,101,119,.65);color:#ffd0d6;font-weight:800}#stopBtn.active{background:var(--bad);color:#2b0509}
+
+/* Pestañas segmentadas */
+.seg{display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);border-radius:999px}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:6px 8px;border:0;border-radius:999px;background:none;color:var(--mut);font-size:13px;font-weight:700}
+.seg button:hover{color:var(--ink)}
+.seg button.sel{background:linear-gradient(135deg,#fff3ea,#ffe0d4);color:#5a1f13;box-shadow:0 4px 16px rgba(255,138,112,.25)}
+.seg .ic{width:18px;height:18px}.seg .sel .ic{color:#d9432f}
+.mobnav{display:none}
+#pendBadge{min-width:20px;padding:2px 6px;border-radius:999px;background:var(--coral2);color:#2b0905;font-size:11px}#pendBadge:empty{display:none}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:290px minmax(0,1fr) 340px;gap:14px;padding:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.panel{background:rgba(14,38,28,.78);border:1px solid var(--line2);border-radius:18px;padding:16px;overflow:auto;min-height:0;scrollbar-color:#2f5a44 transparent}
+.panel h3{margin:0 0 12px;font:700 15px var(--display);color:var(--gold2)}
+.grow{flex:1}
+#chat{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden}
+#core{flex:none;display:flex;flex-direction:column;align-items:center;gap:22px;padding:30px 16px 14px;cursor:pointer}
+#coreIn{transform:scale(var(--lv,1));transition:transform .09s linear}
+#stateLbl{font-size:12px;font-weight:600;color:var(--mut)}
+#stateLbl::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--aqua);box-shadow:0 0 8px var(--aqua)}
+body[data-mode=think] #stateLbl::before{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+body[data-mode=error] #stateLbl::before{background:var(--bad);box-shadow:none}
+#msgs{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px;scrollbar-color:#2f5a44 transparent}
+.m{max-width:88%;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:linear-gradient(135deg,#1f6b45,#24764e);border:1px solid rgba(94,230,196,.25);border-bottom-right-radius:6px;color:#fff}
+.m.a{align-self:flex-start;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-bottom-left-radius:6px}
+.m.t{align-self:flex-start;padding:2px 6px;font:12px ui-monospace,Consolas,monospace;color:var(--mut)}
+.m.e{border-color:var(--bad);color:#ffd0d6}
+.m.a code{background:rgba(0,0,0,.35);padding:1px 5px;border-radius:5px;font-family:ui-monospace,Consolas,monospace;overflow-x:auto}
+.thinking{align-self:flex-start;display:flex;gap:6px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.thinking i{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--coral),var(--warn));animation:hop 1.1s infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.welcome h2{margin:0 0 6px;font:700 22px/1.25 var(--display);color:#ffe3d8;text-wrap:balance}
+.welcome p{margin:0 0 16px;color:var(--mut);font-size:14px;line-height:1.5}
+.starters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+.starters button{min-height:46px;padding:10px 12px;text-align:left;border-radius:14px;border:1px solid rgba(255,138,112,.28);background:rgba(255,138,112,.06);font-size:13px;font-weight:600}
+.starters button:hover{border-color:rgba(255,138,112,.6);background:rgba(255,138,112,.12)}
+form.send{flex:none;padding:12px 14px;background:rgba(5,16,11,.55);border-top:1px solid rgba(255,255,255,.09)}
+form.send textarea{display:block;width:100%;resize:none;border-radius:16px;font-size:16px;line-height:1.4;padding:11px 14px}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.round{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);cursor:pointer}
+.round:hover{border-color:rgba(255,138,112,.6)}
+.round input,.pill input{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+.round:has(:checked){background:#14563a;border-color:var(--gold)}.round .y{display:none}.round:has(:checked) .y{display:block}.round:has(:checked) .n{display:none}
+.round:has(:focus-visible),.pill:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+#mic.on{background:var(--coral2);border-color:var(--coral2);color:#2b0905}
+.pill{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.pill:has(:checked){background:#14563a;border-color:var(--gold);color:var(--ink)}
+.row .primary{margin-left:auto;min-height:44px;padding:0 22px;font-size:14px}
+
+.bar{height:8px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden;margin:6px 0 12px}
+.bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#27895a,var(--aqua));transition:width .6s}
+.bar.hi>i{background:linear-gradient(90deg,var(--warn),var(--coral2))}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:1.7;font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.item{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--surface);line-height:1.5;overflow-wrap:anywhere}
+small{color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mut)}
+.tag.critical{color:#ffb3bd;border-color:rgba(255,101,119,.6)}.tag.sensitive{color:var(--warn);border-color:rgba(231,200,115,.6)}.tag.ok{color:var(--ok)}
+.confirm{border-color:var(--gold);background:rgba(216,180,90,.1)}
+.confirm pre{white-space:pre-wrap;font-size:12px;max-height:140px;overflow:auto;margin:8px 0}
+.tabs{margin-bottom:14px}
+#remF{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}#remF div{display:flex;gap:8px}#remWhen{flex:1;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:8px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child{text-align:right}
+#login{position:fixed;inset:0;display:none;place-items:center;background:linear-gradient(160deg,#0c3924,#08190f);z-index:10}
+#login .panel{width:min(400px,92vw);display:flex;flex-direction:column;gap:14px;padding:28px 24px;overflow:visible}
+#login .orb{margin:0 auto 6px;width:72px;height:72px}#login h2{margin:0;text-align:center;font:700 24px var(--display)}#login small{line-height:1.5}
+#toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:9}
+#toast div{background:var(--card2);border:1px solid var(--coral);padding:11px 15px;border-radius:14px;max-width:320px;font-size:14px;box-shadow:0 12px 30px rgba(3,14,9,.5)}
+#offline{position:fixed;top:0;left:0;right:0;z-index:20;background:#8a2318;color:#fff;text-align:center;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;font-size:13px;font-weight:600}
+@media(max-width:1100px){header .dots{display:none}
+ .mobnav{display:flex;flex:none;margin:12px 14px 0}
+ main{grid-template-columns:minmax(0,1fr)}.right,.left{display:none}
+ main.show-left .left,main.show-right .right{display:flex;overflow:auto}main.show-left .center,main.show-right .center{display:none}
+ .left .panel,.right .panel{flex:none;overflow:visible}}
+@media(max-width:760px){header{gap:12px;padding-left:14px;padding-right:12px}header .lbl{display:none}header .btn{width:40px;padding:0}
+ .mobnav{margin:10px 12px 0}main{padding:10px 0 0}main.show-left,main.show-right{padding:10px 12px}
+ #chat{border-width:1px 0 0;border-radius:0}form.send{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+ #core{padding:8px 16px 4px}#coreIn{display:none}.starters{grid-template-columns:1fr 1fr}
+ #toast{left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom))}#toast div{max-width:none}}
+@media(prefers-reduced-motion:reduce){.orb,.orb::before,.thinking i{animation:none}#coreIn{transition:none}}
+
+/* Ajustes de la versión en la nube */
+@media(min-width:1101px){main{grid-template-columns:320px minmax(0,1fr) 340px}}
+header #nueva{width:auto;padding:0 16px}
+#pend:not(:empty)+.send{margin-top:12px}
+#remF select{flex:1;min-width:0}#remF .btn{flex:none}
+.fila{display:flex;align-items:flex-start;gap:10px}.fila>div{flex:1;min-width:0}
+.x{flex:none;width:36px;height:36px;margin:-4px -6px -4px 0;border:0;border-radius:50%;background:none;color:var(--mut);font-size:20px;line-height:1}.x:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+.nota{margin:0 0 12px;color:var(--mut);font-size:13px;line-height:1.5}
+.codigo{margin:12px 0;padding:14px;border-radius:14px;border:1px solid var(--gold);background:rgba(216,180,90,.1);text-align:center;font:700 24px ui-monospace,Consolas,monospace;letter-spacing:.06em;user-select:all}
+pre.cmd{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.35);font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;user-select:all}
+.acciones{display:flex;gap:8px;flex-wrap:wrap}
+#pend:not(:empty){flex:none;padding:12px 14px 0;max-height:45%;overflow:auto}
+.m.a a{color:var(--gold2)}
+</style>
+</head>
+<body data-mode="idle">
+<div id="login"><form class="panel" id="loginF">
+  <span class="orb"></span>
+  <h2>Entrar a Coral</h2>
+  <small>Usa tu cuenta de Sistema Admin de Privada Beteles.</small>
+  <input id="usu" placeholder="Correo o nombre completo" aria-label="Correo o nombre completo" autocomplete="username" autocapitalize="none" required>
+  <input id="pas" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
+  <button class="btn primary" id="entrar">Entrar</button><small id="logErr" role="alert" style="color:#ffb3bd"></small>
+</form></div>
+
+<header>
+  <button class="orb" id="headOrb" aria-label="Coral. Toca para que deje de hablar"></button>
+  <div class="brand"><strong class="name">Coral</strong><span class="sub"><i class="dot" id="dPc"></i><span id="pcLbl">Tu asistente personal</span></span></div>
+  <button class="btn" id="nueva" aria-label="Nueva conversación">Nueva</button>
+</header>
+<nav class="mobnav seg" aria-label="Secciones"><button data-v="center" class="sel"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5Z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/></svg>Asistente</button><button data-v="left">Avisos</button><button data-v="right">Control</button></nav>
+
+<main id="main">
+  <section class="col left">
+    <div class="panel grow"><h3>Recordatorios</h3>
+      <p class="nota">Llegan como notificación de la app Privada Beteles.</p>
+      <form id="remF">
+        <input id="remMsg" placeholder="¿Qué te recuerdo?" aria-label="Recordatorio" maxlength="300" required>
+        <input id="remWhen" type="datetime-local" aria-label="Fecha y hora" required>
+        <div><select id="remRep" aria-label="Repetir"><option value="no">Una vez</option><option value="diario">Cada día</option><option value="semanal">Cada semana</option><option value="mensual">Cada mes</option></select><button class="btn">Crear</button></div>
+      </form>
+      <div class="list" id="rems"></div>
+    </div>
+  </section>
+
+  <section class="col center">
+    <div class="panel" id="chat">
+      <div id="core"><div id="coreIn"><span class="orb big"></span></div><div id="stateLbl" role="status">En espera</div></div>
+      <div id="msgs" role="log" aria-live="polite"></div>
+      <div class="list" id="pend"></div>
+      <form class="send" id="sendF">
+        <textarea id="txt" rows="1" maxlength="4000" placeholder="Pregúntale a Coral…" aria-label="Escribe tu mensaje"></textarea>
+        <div class="row">
+          <button type="button" class="round" id="mic" title="Conversar por voz" aria-label="Conversar por voz"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="11.6" rx="3"/><path d="M5.2 10.4v1.8a6.8 6.8 0 0 0 13.6 0v-1.8M12 19v2.5M8.5 21.5h7"/></svg></button>
+          <label class="round" title="Respuestas habladas"><input type="checkbox" id="speak" aria-label="Respuestas habladas"><svg class="ic y" viewBox="0 0 24 24"><path d="M11 5.5 6.7 9H3.5v6h3.2l4.3 3.5v-13Z"/><path d="M15.2 9.2a4.4 4.4 0 0 1 0 5.6M18.2 6.4a8.3 8.3 0 0 1 0 11.2"/></svg><svg class="ic n" viewBox="0 0 24 24"><path d="M11 5.5 6.7 9H3.5v6h3.2l4.3 3.5v-13Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg></label>
+          <label class="pill" title="Con la app abierta, responde cuando dices «Hey, Coral»"><input type="checkbox" id="wake">«Hey, Coral»</label>
+          <button class="btn primary" id="enviar">Enviar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="panel"><h3>Tu PC (opcional)</h3><div id="pc"></div></div>
+    <div class="panel grow"><h3>Lo que recuerdo de ti</h3><div class="list" id="mem"></div>
+      <button class="btn" id="salir" style="margin-top:18px">Cerrar sesión</button></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<div id="offline" hidden>Sin conexión a internet</div>
+<script src="./coral.js?v=1"></script>
+</body>
+</html>
