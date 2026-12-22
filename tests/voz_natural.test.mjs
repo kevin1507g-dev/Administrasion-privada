@@ -29,6 +29,6 @@ test("El asistente usa la voz natural y cae a la del dispositivo",()=>{
  assert.match(voces,/iaVozNatural/);
  assert.match(js,/if\(esResidenteIA\(\)\)return "coral"/);
  assert.match(voces,/establecida por la administración/);
- assert.match(html,/asistente-ia\.js\?v=2[0-2]/);
+ assert.match(html,/asistente-ia\.js\?v=2[0-3]/);
  new Function(js);new Function(voces);
 });

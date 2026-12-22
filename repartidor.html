@@ -3,50 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#0a1f17">
 <title>Acceso de visitas y repartidores · Privada Beteles</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-:root{--bg:#0f172a;--card:#111827;--line:#334155;--text:#f8fafc;--muted:#94a3b8;--green:#22c55e;--blue:#38bdf8;--red:#ef4444}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding:20px}
-.wrap{width:min(560px,100%);margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:16px}
-h1,h2{margin-top:0}.choice{padding:20px;text-align:left;margin-top:12px;border:1px solid #475569;background:#1e293b;color:#fff}.choice strong{display:block;font-size:1.1rem}.choice span{display:block;font-weight:400;color:#cbd5e1;margin-top:7px;line-height:1.4}.choice:focus-visible{outline:3px solid #38bdf8}.back{background:transparent;border:1px solid #475569;margin-top:16px}.muted{color:var(--muted)}label{display:block;color:#cbd5e1;margin:14px 0 6px}
-input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#020617;color:white}
-textarea{min-height:90px;resize:vertical}button{width:100%;border:0;border-radius:12px;padding:13px 16px;font-weight:800;cursor:pointer;background:#334155;color:white}.primary{background:var(--green);color:#052e16}.hidden{display:none!important}
-.status{font-size:20px;font-weight:800}.answer{font-size:25px;font-weight:900;margin-top:10px}.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#1e293b;color:#cbd5e1}
-.footer{text-align:center;color:var(--muted);font-size:.9rem;margin:20px 0}.loader{display:inline-block;width:18px;height:18px;border:3px solid #475569;border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
-.portero-status{margin-top:15px;padding:12px;border:1px solid #334155;border-radius:12px;line-height:1.55}
+/* Portal de acceso · tema Beteles (verde profundo y dorado). Solo presentación. */
+:root{--bg:#07170f;--card:rgba(16,41,29,.82);--line:rgba(225,198,121,.16);--line2:rgba(225,198,121,.32);--text:#f3f0e6;--muted:#a9bdb0;
+ --green:#5fcb97;--gold:#e1c679;--gold2:#a97c30;--deep:#0c3924;--blue:#7cc4e8;--red:#f08a86}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));
+ background:radial-gradient(900px 520px at 85% -10%,rgba(225,198,121,.13),transparent 60%),
+ radial-gradient(700px 520px at -10% 30%,rgba(95,203,151,.10),transparent 60%),linear-gradient(180deg,#0a2117,#07170f 60%);background-attachment:fixed}
+.wrap{width:min(560px,100%);margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;margin-top:14px;
+ box-shadow:0 18px 50px rgba(0,0,0,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+h1,h2{margin-top:0;font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h2{font-size:1.35rem}
+.muted{color:var(--muted)}
+label{display:block;color:#d5e1d8;margin:15px 0 7px;font-weight:600;font-size:.93rem}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:14px;border:1px solid var(--line2);border-radius:13px;background:rgba(5,18,12,.75);color:var(--text);transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:#7f9587}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(225,198,121,.22)}
+textarea{min-height:90px;resize:vertical}
+button{width:100%;border:1px solid var(--line2);border-radius:14px;padding:14px 16px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.06);color:var(--text);transition:transform .12s,background .15s,border-color .15s}
+button:active:not(:disabled){transform:scale(.99)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary{background:linear-gradient(135deg,#e1c679,#b88a3a);color:#231904;border-color:rgba(255,255,255,.2);box-shadow:0 8px 22px rgba(225,198,121,.18)}
+.primary:hover:not(:disabled){background:linear-gradient(135deg,#ecd594,#c4963f)}
+.hidden{display:none!important}
+/* Encabezado */
+.portal-head{display:flex;align-items:center;gap:14px}
+.portal-logo{width:58px;height:58px;flex:none;border-radius:16px;background:#f3f1ea;border:1px solid rgba(225,198,121,.55);display:grid;place-items:center;padding:7px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.portal-logo img{width:100%;height:100%;object-fit:contain}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:rgba(225,198,121,.12);border:1px solid var(--line2);color:var(--gold);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+.portal-title{margin:10px 0 0;font-size:clamp(1.6rem,6vw,2.1rem);line-height:1.1}
+.portal-sub{margin:12px 0 0;line-height:1.55}
+/* Opciones de entrada */
+.choice{display:grid;grid-template-columns:52px minmax(0,1fr) 22px;align-items:center;gap:14px;padding:18px;text-align:left;margin-top:12px;
+ border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);border-radius:18px}
+.choice:hover:not(:disabled){background:rgba(255,255,255,.07);border-color:rgba(225,198,121,.55)}
+.choice-icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:rgba(225,198,121,.12);border:1px solid var(--line2)}
+.choice-body{min-width:0}
+.choice strong{display:block;font-size:1.08rem;font-family:"Space Grotesk",Inter,sans-serif}
+.choice-body>span{display:block;font-weight:400;color:#c9d6cd;margin-top:6px;line-height:1.45;font-size:.93rem}
+.choice-arrow{color:var(--gold);font-size:1.4rem;font-weight:700;justify-self:end}
+.back{background:transparent;margin-top:16px}
+.status{font-size:20px;font-weight:800}.answer{font-size:25px;font-weight:900;margin-top:10px}
+.footer{text-align:center;color:var(--muted);font-size:.85rem;margin:22px 0 6px;line-height:1.5}
+.loader{display:inline-block;width:18px;height:18px;border:3px solid rgba(225,198,121,.25);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
+.portero-status{margin-top:15px;padding:13px;border:1px solid var(--line2);border-radius:13px;line-height:1.55;background:rgba(5,18,12,.5)}
 .portero-status[hidden]{display:none}
-.portero-choice{border-color:#22c55e;background:#123021}
-.portero-choice strong{color:#b7f7cf}
-.portero-small{font-size:.9rem;line-height:1.45}
-.portero-tag{font-size:.8rem;color:#a7f3d0;font-weight:700;letter-spacing:.02em}
-.ownerChatBubble{padding:10px 12px;border-radius:13px;background:#1e293b;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
-.ownerChatBubble.owner{background:#164e63;margin-left:auto}
-.ownerChatBubble small{display:block;opacity:.75;font-size:11px;margin-bottom:4px}
-.ownerChatMessages{border:1px solid #334155;background:#0b1626;border-radius:14px;min-height:180px;max-height:360px;overflow-y:auto;padding:12px;margin:14px 0}
+.portero-choice{border-color:rgba(95,203,151,.6);background:linear-gradient(135deg,rgba(30,107,69,.38),rgba(12,57,36,.5))}
+.portero-choice .choice-icon{background:rgba(95,203,151,.15);border-color:rgba(95,203,151,.5)}
+.portero-choice strong{color:#c8f5dc}
+.portero-small{font-size:.88rem;line-height:1.5}
+.portero-tag{display:inline-block!important;font-size:.7rem!important;color:var(--gold)!important;font-weight:800!important;letter-spacing:.1em;margin:0 0 4px!important;text-transform:uppercase}
+.ownerChatBubble{padding:10px 12px;border-radius:13px;background:#183a29;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.ownerChatBubble.owner{background:#1e6b45;margin-left:auto}
+.ownerChatBubble small{display:block;opacity:.8;font-size:11px;margin-bottom:4px;color:var(--gold)}
+.ownerChatMessages{border:1px solid var(--line);background:rgba(5,18,12,.6);border-radius:14px;min-height:180px;max-height:360px;overflow-y:auto;padding:12px;margin:14px 0}
+@media(max-width:430px){.choice{grid-template-columns:44px minmax(0,1fr) 14px;gap:12px;padding:16px}.choice-icon{width:44px;height:44px;font-size:22px;border-radius:13px}
+ .portal-logo{width:50px;height:50px}.pill{font-size:.68rem;letter-spacing:.04em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
-    <div class="pill">🏢 Privada Beteles</div>
-    <h1 style="margin-top:14px">🚪 Acceso de visitantes</h1>
-    <p class="muted">Selecciona el motivo de tu visita para continuar.</p>
+    <div class="portal-head">
+      <div class="portal-logo"><img src="./logo-beteles.svg" alt="Privada Valle de los Beteles"></div>
+      <div><div class="pill">Portero Virtual en línea</div>
+      <h1 class="portal-title">Acceso de visitantes</h1></div>
+    </div>
+    <p class="muted portal-sub">Bienvenido a Privada Valle de los Beteles. Elige cómo vas a ingresar; avisaremos a la casa sin compartir sus datos.</p>
   </div>
 
   <div id="accessChoice" class="card">
     <h2>¿Cómo deseas ingresar?</h2>
     <button type="button" class="choice portero-choice" onclick="seleccionarEntrada('portero')">
-      <span class="portero-tag">MODO MIXTO</span>
-      <strong>🤖 Portero Inteligente</strong>
-      <span>Para repartidores, proveedores, técnicos y visitas: completa tus datos y solicita acceso al residente. No necesitas registrarte previamente.</span>
+      <span class="choice-icon" aria-hidden="true">🤖</span>
+      <span class="choice-body">
+        <span class="portero-tag">Sin registro previo</span>
+        <strong>Portero Inteligente</strong>
+        <span>Repartidores, proveedores, técnicos y visitas: completa tus datos y pide acceso a la casa.</span>
+      </span>
+      <span class="choice-arrow" aria-hidden="true">›</span>
     </button>
     <button type="button" class="choice" onclick="seleccionarEntrada('codigo')">
-      <strong>🔑 Soy visita con código</strong>
-      <span>Un residente me compartió un código temporal o permanente autorizado.</span>
+      <span class="choice-icon" aria-hidden="true">🔑</span>
+      <span class="choice-body">
+        <strong>Tengo un código de visita</strong>
+        <span>Un residente me compartió un código temporal o permanente autorizado.</span>
+      </span>
+      <span class="choice-arrow" aria-hidden="true">›</span>
     </button>
+    <p class="footer">🔒 Conexión segura. Tus datos solo se usan para avisar a la casa y quedan registrados por seguridad.</p>
   </div>
 
   <div class="card hidden" id="porteroCard">
@@ -1151,7 +1210,7 @@ window.addEventListener('beforeunload',detenerConsulta);
  window.addEventListener("pagehide",()=>{if(busy)finish();});
 })();
 </script>
-<script src="./qr-fuera-servicio.js?v=1"></script>
+<script src="./qr-fuera-servicio.js?v=2"></script>
 <script src="./interfon-llamada-portero.js?v=5"></script>
 <script src="./interfon-webrtc.js?v=1" defer></script>
 </body>

@@ -1,0 +1,128 @@
+/* Coral · identidad futurista del asistente residencial.
+ * Capa final: se carga después de asistente-ia-pro.css. Solo apariencia.
+ * Paleta: verde Beteles profundo + dorado, con acento coral y destellos aqua.
+ */
+.ia-root{
+ --cr-coral:#ff8a70;--cr-coral-2:#ff6b5a;--cr-aqua:#5ee6c4;--cr-gold:#e7c873;
+ --cr-glass:rgba(14,38,28,.78);--cr-glass-2:rgba(255,255,255,.045);
+ --cr-line:rgba(255,255,255,.09);--cr-glow:rgba(255,138,112,.35);
+}
+
+/* Esfera de Coral (avatar y botón) */
+.ia-root .ia-orb{
+ position:relative;display:inline-block;flex:none;border-radius:50%!important;overflow:visible!important;
+ background:
+  radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 6%,transparent 22%),
+  radial-gradient(circle at 70% 75%,rgba(94,230,196,.85),transparent 55%),
+  radial-gradient(circle at 30% 70%,rgba(231,200,115,.9),transparent 58%),
+  radial-gradient(circle at 60% 35%,var(--cr-coral),var(--cr-coral-2) 70%)!important;
+ box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 0 18px var(--cr-glow),0 0 36px rgba(94,230,196,.18)!important;
+ animation:cr-breathe 4.2s ease-in-out infinite;
+ font-size:0!important;color:transparent!important;
+}
+.ia-root .ia-orb::before{
+ content:"";position:absolute;inset:-5px;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,138,112,.85) 30%,transparent 42%,rgba(94,230,196,.75) 62%,transparent 75%,rgba(231,200,115,.8) 88%,transparent);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+ animation:cr-spin 7s linear infinite;
+}
+.ia-root .ia-head .ia-avatar.ia-orb{width:44px!important;height:44px!important;flex:0 0 44px!important;border:0!important}
+.ia-root .ia-orb-sm{width:26px;height:26px}
+.ia-root .ia-orb-sm::before{inset:-4px}
+@keyframes cr-spin{to{transform:rotate(360deg)}}
+@keyframes cr-breathe{0%,100%{transform:scale(1);filter:saturate(1)}50%{transform:scale(1.06);filter:saturate(1.25) brightness(1.06)}}
+
+/* Botón flotante */
+.ia-root .ia-launch,.ia-root .ia-launch:not(:hover){
+ gap:10px!important;padding:0 18px 0 12px!important;border-radius:999px!important;min-height:54px!important;
+ background:linear-gradient(140deg,rgba(10,31,23,.92),rgba(16,58,40,.92))!important;
+ border:1px solid rgba(255,138,112,.55)!important;
+ box-shadow:0 12px 30px rgba(3,14,9,.45),0 0 0 4px rgba(255,138,112,.10),0 0 28px rgba(255,138,112,.22)!important;
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ font-family:"Space Grotesk",Inter,system-ui,sans-serif!important;letter-spacing:.4px!important;
+}
+.ia-root .ia-launch:hover:not(:disabled){background:linear-gradient(140deg,#0f3a2a,#185a3e)!important;box-shadow:0 14px 34px rgba(3,14,9,.5),0 0 0 5px rgba(255,138,112,.16),0 0 34px rgba(255,138,112,.32)!important}
+
+/* Panel de vidrio con aurora */
+.ia-root .ia-panel{
+ background:
+  radial-gradient(520px 260px at 100% 0%,rgba(255,138,112,.12),transparent 60%),
+  radial-gradient(460px 300px at 0% 100%,rgba(94,230,196,.08),transparent 60%),
+  linear-gradient(180deg,#0c2419,#08190f)!important;
+ border:1px solid rgba(255,255,255,.1)!important;
+ box-shadow:0 30px 90px rgba(2,10,6,.6),0 0 0 1px rgba(255,138,112,.12),0 0 60px rgba(255,138,112,.08)!important;
+}
+.ia-root .ia-head{
+ position:relative;overflow:hidden;
+ background:linear-gradient(120deg,rgba(12,57,36,.95),rgba(17,72,47,.85) 55%,rgba(60,40,32,.75))!important;
+ border-bottom:1px solid transparent!important;
+}
+.ia-root .ia-head::before{
+ content:"";position:absolute;inset:auto 0 0 0;height:1px;
+ background:linear-gradient(90deg,transparent,var(--cr-coral),var(--cr-gold),var(--cr-aqua),transparent);opacity:.85;
+}
+.ia-root .ia-head::after{
+ content:""!important;display:block!important;position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.07) 45%,transparent 60%);
+ transform:translateX(-100%);animation:cr-sheen 9s ease-in-out infinite;
+}
+@keyframes cr-sheen{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.ia-root .ia-head-title{
+ font-family:"Space Grotesk",Inter,system-ui,sans-serif!important;font-size:19px!important;font-weight:700!important;letter-spacing:.2px!important;
+ background:linear-gradient(90deg,#fff4ec,#ffd2c4 45%,var(--cr-gold));-webkit-background-clip:text;background-clip:text;color:transparent!important;
+}
+.ia-root .ia-head-subtitle{color:#d9cfb6!important;letter-spacing:.6px!important;text-transform:uppercase;font-size:10.5px!important}
+.ia-root .ia-close{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important;border-radius:50%!important}
+
+/* Pestañas */
+.ia-root .ia-tabs{background:rgba(0,0,0,.28)!important;border-color:var(--cr-line)!important;border-radius:999px!important}
+.ia-root .ia-tabs .ia-tab{border-radius:999px!important}
+.ia-root .ia-tabs .ia-tab[aria-selected="true"]{
+ background:linear-gradient(135deg,#fff3ea,#ffe0d4)!important;color:#5a1f13!important;
+ box-shadow:0 4px 16px rgba(255,138,112,.25)!important;
+}
+.ia-root .ia-tabs .ia-tab[aria-selected="true"] .ia-icon{color:var(--cr-coral-2)}
+.ia-root .ia-tab-badge{background:var(--cr-coral-2)!important}
+
+/* Herramientas */
+.ia-root .ia-tool,.ia-root .ia-history,.ia-root .ia-voice-settings-trigger{
+ background:var(--cr-glass-2)!important;border-color:var(--cr-line)!important;
+ backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.ia-root .ia-tool:hover,.ia-root .ia-voice-settings-trigger:hover{border-color:rgba(255,138,112,.5)!important;box-shadow:0 0 14px rgba(255,138,112,.18)!important}
+.ia-root .ia-status::before{background:var(--cr-aqua)!important;box-shadow:0 0 8px var(--cr-aqua)!important}
+
+/* Mensajes */
+.ia-root .ia-message.ia-user,.ia-root .ia-user{
+ background:linear-gradient(135deg,#1f6b45,#2b8a5c)!important;border:1px solid rgba(94,230,196,.25)!important;
+ box-shadow:0 6px 18px rgba(0,0,0,.25)!important;
+}
+.ia-root .ia-message.ia-assistant,.ia-root .ia-assistant{
+ background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important;
+ border-left:2px solid var(--cr-coral)!important;
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.ia-root .ia-welcome-title{
+ font-family:"Space Grotesk",Inter,system-ui,sans-serif!important;
+ background:linear-gradient(90deg,#fff4ec,#ffb9a6 50%,var(--cr-gold));-webkit-background-clip:text;background-clip:text;color:transparent!important;
+}
+.ia-root .ia-starters button{border-color:rgba(255,138,112,.28)!important;background:rgba(255,138,112,.06)!important}
+.ia-root .ia-starters button:hover{border-color:rgba(255,138,112,.6)!important;background:rgba(255,138,112,.12)!important}
+
+/* Indicador "pensando" */
+.ia-root .ia-thinking span{background:linear-gradient(135deg,var(--cr-coral),var(--cr-gold))!important;box-shadow:0 0 8px var(--cr-glow)}
+
+/* Redacción */
+.ia-root .ia-compose{background:rgba(5,16,11,.55)!important;border-top:1px solid var(--cr-line)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ia-root .ia-compose textarea{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.12)!important;border-radius:16px!important}
+.ia-root .ia-compose textarea:focus{border-color:var(--cr-coral)!important;box-shadow:0 0 0 3px rgba(255,138,112,.2),0 0 22px rgba(255,138,112,.15)!important;outline:none!important}
+.ia-root .ia-actions .ia-send,.ia-root .ia-actions .ia-send:hover:not(:disabled){
+ background:linear-gradient(135deg,var(--cr-coral),#ffb08a 55%,var(--cr-gold))!important;color:#3a120a!important;border:0!important;
+ box-shadow:0 8px 22px rgba(255,138,112,.3)!important;border-radius:999px!important;
+}
+.ia-root .ia-audio-control{border-radius:50%!important;background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important}
+
+@media(prefers-reduced-motion:reduce){
+ .ia-root .ia-orb,.ia-root .ia-orb::before,.ia-root .ia-head::after{animation:none!important}
+}
