@@ -18,7 +18,9 @@ Deno.serve(async(req)=>{
  if(!key)return json({error:"Falta configurar la IA."},503);
  try{
   const body=await req.json().catch(()=>({}));
-  const ctx={db,uid:u.user.id,nombre:p.nombre||"Sistema Admin",key,modelo:Deno.env.get("AI_MODEL")||"gpt-4.1-mini",fetch};
+  // Las acciones usan la sesión del usuario: aplican sus permisos y la auditoría de la app.
+  const dbu=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")!,{...opt,global:{headers:{Authorization:"Bearer "+jwt}}});
+  const ctx={db,dbu,uid:u.user.id,nombre:p.nombre||"Sistema Admin",key,modelo:Deno.env.get("AI_MODEL")||"gpt-4.1-mini",fetch};
   if(body?.stream!==true)return json(await atender(ctx,body));
   // Entrega la respuesta conforme se escribe. Si el teléfono se desconecta, termina y guarda igual.
   const enc=new TextEncoder();

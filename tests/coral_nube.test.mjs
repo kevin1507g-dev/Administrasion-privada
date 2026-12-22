@@ -7,7 +7,7 @@ import {atenderPc} from "../supabase/functions/coral-pc/core.ts";
 // Imitación mínima del cliente de Supabase en memoria.
 function fakeDb(t={}){
  let seq=100;
- const db={t,from(n){t[n]??=[];let op="select",val,f=[],ord=[],lim,rg,one=0,opt={},conf,ret=false;
+ const db={t,rpcs:[],rpc:(n,a)=>{db.rpcs.push([n,a]);const m={coral_esquema:{casas:["id","numero"],profiles:["id","nombre","email"],chat_mensajes:["id","mensaje"]},digital_access_status:a?.p_command?{command_state:"pulse_confirmed"}:{allowed:true},digital_access_request:"cmd"};return Promise.resolve({data:m[n]??{ok:true},error:null})},from(n){t[n]??=[];let op="select",val,f=[],ord=[],lim,rg,one=0,opt={},conf,ret=false;
   const q={select(_c,o){if(op==="select")opt=o||{};ret=true;return q},insert(v){op="insert";val=v;return q},update(v){op="update";val=v;return q},delete(){op="delete";return q},
    upsert(v,o){op="upsert";val=v;conf=o.onConflict;return q},
    eq:(k,v)=>(f.push(r=>String(r[k])===String(v)),q),neq:(k,v)=>(f.push(r=>r[k]!==v),q),gt:(k,v)=>(f.push(r=>r[k]>v),q),gte:(k,v)=>(f.push(r=>r[k]>=v),q),
@@ -48,7 +48,7 @@ test("finanzas del mes y diciembre a enero",async()=>{
 test("res_consulta rechaza tablas y columnas privadas",async()=>{
  const c=ctx(fakeDb({casas:[{id:1,numero:"7"}]}));
  await assert.rejects(herramienta(c,"res_consulta",{tabla:"push_subscriptions"}));
- await assert.rejects(herramienta(c,"res_consulta",{tabla:"profiles",filtros:[{columna:"email",op:"eq",valor:"x"}]}));
+ await assert.rejects(herramienta(c,"res_consulta",{tabla:"profiles",filtros:[{columna:"login_nombre_normalizado",op:"eq",valor:"x"}]}));
  await assert.rejects(herramienta(c,"res_consulta",{tabla:"casas",filtros:[{columna:"id",op:"delete",valor:"x"}]}));
  assert.equal((await herramienta(c,"res_consulta",{tabla:"casas",filtros:[{columna:"numero",op:"eq",valor:"7"}]})).total,1);
 });
@@ -116,4 +116,43 @@ test("la respuesta se entrega por partes y arma las herramientas fragmentadas",a
  assert.equal(r.texto,"Anotado.");assert.equal(r.memoria[0].contenido,"té verde");
  assert.deepEqual(ev.map(e=>e.t),["texto","paso","texto","texto","fin"]);
  assert.deepEqual(db.t.coral_mensajes.map(m=>m.contenido),["hola","Anotado."]);
+});
+
+const conU=(db,f)=>({...ctx(db,f),dbu:db});
+test("acciones: proponer no ejecuta, aprobar sí y una sola vez",async()=>{
+ const db=fakeDb({casas:[{id:"k",numero:"52"}],cuotas:[]});
+ const r=await atender(conU(db,ia(llama("app_cuota_crear",{casa:"52",concepto:"Multa",monto:150,vencimiento:"2026-12-31"}),{content:"Apruébala."})),{kind:"mensaje",texto:"crea cuota"});
+ assert.equal(db.t.cuotas.length,0);assert.match(r.por_aprobar[0].argumentos.resumen,/Casa 52[\s\S]*150\.00/);
+ const id=r.por_aprobar[0].id;
+ const {db:_,...x}=await atender(conU(db,ia({content:"Hecho."})),{kind:"resolver",id,aprobar:true});
+ assert.equal(x.texto,"Hecho.");assert.equal(db.t.cuotas.length,1);assert.equal(db.t.cuotas[0].monto,150);
+ assert.equal(db.t.coral_ordenes[0].estado,"hecha");
+ await assert.rejects(atender(conU(db),{kind:"resolver",id,aprobar:true}));assert.equal(db.t.cuotas.length,1);
+});
+test("acciones: rechazar no cambia nada y la PC nunca recibe acciones de la app",async()=>{
+ const {db,token}=await vinculada();
+ const r=await atender(conU(db,ia(llama("app_porton_abrir",{}),{content:"?"})),{kind:"mensaje",texto:"abre el portón"});
+ assert.equal((await atenderPc(db,token,{kind:"esperar"},10)).body.orden,null);
+ assert.ok(Date.parse(db.t.coral_ordenes[0].vence_at)-Date.now()<=90000);
+ await atender(conU(db),{kind:"resolver",id:r.por_aprobar[0].id,aprobar:false});
+ assert.ok(!db.rpcs.some(x=>x[0]==="digital_access_request"));
+});
+test("acciones: validan duplicados, montos y comprobantes ya resueltos",async()=>{
+ const {ACCIONES:A}=await import("../supabase/functions/coral-nube/acciones.ts");
+ const db=fakeDb({casas:[{id:"k",numero:"52"}],cuotas:[{id:1,casa_id:"k",concepto:"Multa",vencimiento:"2026-12-31",estado:"pendiente",monto:5}],reportes_pago:[{id:"r",estado:"aprobado"}],controles_residenciales:[{id:"c",casa_id:"k",estado:"suspendido",bloqueo_owner:true}]}),c=conU(db);
+ await assert.rejects(A.cuota_crear.preparar(c,{casa:"52",concepto:"multa",monto:5,vencimiento:"2026-12-31"}),/Ya existe/);
+ await assert.rejects(A.gasto_registrar.preparar(c,{fecha:"2026-12-01",categoria:"Otro",concepto:"x",monto:-1}));
+ await assert.rejects(A.comprobante_resolver.preparar(c,{id:"r",aprobar:false,motivo:"no"}));
+ await assert.rejects(A.controles_casa.preparar(c,{casa:"52",accion:"reactivar"}),/bloqueo exclusivo/);
+ const p=await A.pago_registrar.preparar(c,{cuota_id:1,monto:5,metodo:"Efectivo"});await A.pago_registrar.ejecutar(c,p.args,"orden-1");
+ assert.equal(db.rpcs.at(-1)[1].p_solicitud_uuid,"orden-1");
+});
+test("la guía encuentra temas y secciones",async()=>{
+ const g=await herramienta(ctx(fakeDb({ia_conocimientos:[]})),"plataforma_guia",{tema:"reportar una fuga de agua"});
+ assert.match(g.como_se_usa[0].titulo,/falla/i);assert.ok(g.secciones["Cuotas"]);
+});
+test("los chats se leen con la sesión del usuario",async()=>{
+ const servicio=fakeDb({chat_mensajes:[{id:1,mensaje:"ajeno"}]}),propia=fakeDb({chat_mensajes:[]});
+ assert.equal((await herramienta({...ctx(servicio),dbu:propia},"res_consulta",{tabla:"chat_mensajes"})).total,0);
+ await assert.rejects(herramienta(ctx(servicio),"res_consulta",{tabla:"chat_mensajes"}));
 });

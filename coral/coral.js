@@ -50,7 +50,7 @@ function md(t){return esc(t).replace(/```([\s\S]*?)```/g,(_,c)=>'<code style="di
 const bajar=()=>{$("#msgs").scrollTop=1e9};
 function msg(c,t){$(".welcome")?.remove();const d=document.createElement("div");d.className="m "+c;if(c==="a")d.innerHTML=md(t);else d.textContent=t;$("#msgs").append(d);bajar();return d}
 function bienvenida(){const d=document.createElement("section");d.className="welcome";
- d.innerHTML='<h2>Hola, soy Coral. ¿En qué te ayudo hoy?</h2><p>Puedo consultar el residencial, buscar en internet y avisarte de lo que me pidas.</p><div class="starters"></div>';
+ d.innerHTML='<h2>Hola, soy Coral. ¿En qué te ayudo hoy?</h2><p>Conozco toda la plataforma: puedo consultarla, explicarte cómo se usa y hacer cambios cuando los apruebes.</p><div class="starters"></div>';
  for(const q of ["Resumen de hoy del residencial","Casas con más adeudos","Ingresos y gastos de este mes","¿Qué hay por atender?","¿Qué recordatorios tengo?","¿Qué puedes hacer?"]){
   const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>enviar(q);d.lastChild.append(b)}
  $("#msgs").append(d)}
@@ -165,7 +165,7 @@ $("#wake").onchange=e=>{if(e.target.checked){activaHasta=0;oyendo?reposo():micOn
 const NOMBRES={write_file:"Escribir un archivo",create_folder:"Crear una carpeta",move_path:"Mover",copy_path:"Copiar",delete_path:"Enviar a la papelera",open_app:"Abrir",close_app:"Cerrar una aplicación",media_key:"Controlar el sonido"};
 const cuando=s=>new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",dateStyle:"medium",timeStyle:"short"}).format(new Date(s));
 function pintar(d){
- if(d.por_aprobar)$("#pend").innerHTML=d.por_aprobar.map(o=>`<div class="item confirm"><b>${esc(NOMBRES[o.herramienta]||o.herramienta)} en tu PC</b><pre>${esc(Object.entries(o.argumentos).map(([k,v])=>k+": "+(typeof v==="string"?v:JSON.stringify(v))).join("\n"))}</pre><div class="acciones"><button class="btn ok" data-ok="${esc(o.id)}">Aprobar</button><button class="btn bad" data-no="${esc(o.id)}">Rechazar</button></div></div>`).join("");
+ if(d.por_aprobar)$("#pend").innerHTML=d.por_aprobar.map(o=>`<div class="item confirm"><b>${o.herramienta.startsWith("app_")?"¿Lo hago en Privada Beteles?":esc(NOMBRES[o.herramienta]||o.herramienta)+" en tu PC"}</b><pre>${esc(o.argumentos.resumen||Object.entries(o.argumentos).map(([k,v])=>k+": "+(typeof v==="string"?v:JSON.stringify(v))).join("\n"))}</pre><div class="acciones"><button class="btn ok" data-ok="${esc(o.id)}">Aprobar</button><button class="btn bad" data-no="${esc(o.id)}">Rechazar</button></div></div>`).join("");
  const x=(tipo,id,que)=>`<button class="x" data-${tipo}="${Number(id)}" aria-label="Borrar: ${esc(que)}">×</button>`;
  if(d.recordatorios)$("#rems").innerHTML=d.recordatorios.map(r=>`<div class="item fila"><div><b>${esc(r.mensaje)}</b><br><small>${esc(cuando(r.proximo_at))}${r.repetir==="no"?"":" · "+esc(r.repetir)}</small></div>${x("rem",r.id,r.mensaje)}</div>`).join("")||"<small>No tienes recordatorios.</small>";
  if(d.memoria)$("#mem").innerHTML=d.memoria.map(m=>`<div class="item fila"><div>${esc(m.contenido)}</div>${x("mem",m.id,m.contenido)}</div>`).join("")||"<small>Todavía nada. Dime «recuerda que…».</small>";
