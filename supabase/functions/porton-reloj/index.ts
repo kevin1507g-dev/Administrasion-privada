@@ -22,16 +22,26 @@ export const ACCIONES:Record<string,{a:string,nombre:string}>={
 export function leerAccion(v:unknown){
  return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g,"_");
 }
+// El enlace se busca en los encabezados (Authorization primero) y, si el atajo lo puso en el cuerpo JSON
+// (como nombre o como valor de un campo), también ahí. Nunca en la dirección.
+export function buscarToken(auth:string,cuerpo:any):string|null{
+ const re=/\bbt_[0-9a-f]{64}\b/;
+ const m=auth.match(re);if(m)return m[0];
+ if(cuerpo&&typeof cuerpo==="object")for(const [k,v] of Object.entries(cuerpo)){
+  const x=String(k).match(re)||String(v??"").match(re);if(x)return x[0];
+ }
+ return null;
+}
 const hora=(iso:string)=>{try{return new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mexico_City",hour:"numeric",minute:"2-digit"}).format(new Date(iso));}catch{return "";}};
 const dormir=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 
 Deno.serve(async(req)=>{
  if(req.method!=="POST")return texto("Usa POST.",405);
- const auth=req.headers.get("Authorization")||"";
- const token=auth.replace(/^Bearer\s+/i,"").trim();
- if(!/^bt_[0-9a-f]{64}$/.test(token))return texto("❌ Atajo sin enlace válido. Genera uno en la app: Control digital, Apple Watch.",401);
  let cuerpo:any={};
  try{const t=await req.text();cuerpo=t?JSON.parse(t):{};}catch{cuerpo={};}
+ // Primero Authorization; si el encabezado tiene otro nombre («autorizacion»…), se busca en todos.
+ const token=buscarToken([req.headers.get("Authorization")||"",...[...req.headers.values()]].join(" "),cuerpo);
+ if(!token)return texto("❌ Atajo sin enlace válido. Pega en Encabezados: nombre Authorization, valor Bearer bt_… (lo generas en la app: Control digital, Apple Watch).",401);
  const clave=leerAccion(cuerpo?.accion??new URL(req.url).searchParams.get("accion")??"porton");
  const acc=ACCIONES[clave];
  if(!acc)return texto("❌ Acción desconocida. Usa: porton, 2hojas, peatonal, basura, paqueteria o estado.",400);

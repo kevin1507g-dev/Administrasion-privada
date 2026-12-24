@@ -21,13 +21,13 @@ assert.match(sql,/public\.parcel_window_manage\('start'\)/);
 assert.match(sql,/set_config\('request\.jwt\.claim\.sub',t\.usuario_id::text,true\)/);
 assert.match(sql,/n>=30/);
 // La función no exige JWT pero valida el formato del enlace y solo lo lee del encabezado.
-assert.match(fn,/\^bt_\[0-9a-f\]\{64\}\$/);
+assert.match(fn,/bt_\[0-9a-f\]\{64\}/);
 assert.match(fn,/req\.headers\.get\("Authorization"\)/);
 assert.doesNotMatch(fn,/searchParams\.get\("token"\)/);
 assert.match(fn,/pulse_confirmed/);
 // La tarjeta es solo de Sistema Admin y no guarda el enlace en el navegador.
 assert.match(html,/id="controlRelojCard" class="card ownerOnly hidden"/);
-assert.match(html,/control-reloj\.js\?v=1/);
+assert.match(html,/control-reloj\.js\?v=2/);
 assert.match(js,/rol\(\)!=="owner"/);
 assert.doesNotMatch(js,/localStorage|sessionStorage/);
 console.log("PASS: Control Digital desde Apple Watch solo para Sistema Admin.");
