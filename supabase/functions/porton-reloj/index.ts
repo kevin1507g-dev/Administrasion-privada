@@ -22,7 +22,7 @@ export const ACCIONES:Record<string,{a:string,nombre:string}>={
 export function leerAccion(v:unknown){
  return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/\s+/g,"_");
 }
-// El enlace se busca en el encabezado Authorization y, si el atajo lo puso en el cuerpo JSON
+// El enlace se busca en los encabezados (Authorization primero) y, si el atajo lo puso en el cuerpo JSON
 // (como nombre o como valor de un campo), también ahí. Nunca en la dirección.
 export function buscarToken(auth:string,cuerpo:any):string|null{
  const re=/\bbt_[0-9a-f]{64}\b/;
@@ -39,7 +39,8 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return texto("Usa POST.",405);
  let cuerpo:any={};
  try{const t=await req.text();cuerpo=t?JSON.parse(t):{};}catch{cuerpo={};}
- const token=buscarToken(req.headers.get("Authorization")||"",cuerpo);
+ // Primero Authorization; si el encabezado tiene otro nombre («autorizacion»…), se busca en todos.
+ const token=buscarToken([req.headers.get("Authorization")||"",...[...req.headers.values()]].join(" "),cuerpo);
  if(!token)return texto("❌ Atajo sin enlace válido. Pega en Encabezados: nombre Authorization, valor Bearer bt_… (lo generas en la app: Control digital, Apple Watch).",401);
  const clave=leerAccion(cuerpo?.accion??new URL(req.url).searchParams.get("accion")??"porton");
  const acc=ACCIONES[clave];
