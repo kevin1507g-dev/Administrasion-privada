@@ -1,0 +1,11 @@
+/* Tarjeta «Apple Watch y Atajos» (Control digital, solo Sistema Admin). */
+#controlRelojCard{margin-top:14px}
+.crl-acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.crl-guia{margin-top:10px}
+.crl-guia ol{padding-left:20px;line-height:1.5}
+.crl-campo{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin:8px 0}
+.crl-campo .muted{grid-column:1/-1;font-size:13px}
+.crl-campo code{overflow-wrap:anywhere;font-size:12px;padding:8px;border-radius:8px;background:rgba(127,127,127,.12)}
+.crl-tabla{border-collapse:collapse;margin:8px 0}
+.crl-tabla th,.crl-tabla td{text-align:left;padding:4px 12px 4px 0}
+.crl-usos{padding-left:18px;font-size:14px}
