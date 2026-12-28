@@ -366,7 +366,8 @@ function entorno({rol="residente",reportes=[],escaneos=[],invoke,errorMotivo=fal
  ["reportePagoForm","rpCuotas","rpMetodo","rpSinCuentas","rpArchivo","rpEscaneo","rpEscaner","rpVista","rpDatos","rpFolio","rpMonto","rpTerminacion","rpFecha",
   "rpFolioNota","rpMontoNota","rpTerminacionNota","rpFechaNota","rpValidacion","rpEnviar","rpMisReportes",
   "reportesPagoAdmin","reportesPagoAprobados","reportesPagoAprobadosN","reportesPagoHistorial","reportesPagoHistorialN","reportesPagoAviso",
-  "reportesPagoRepetidos","reportesPagoRepetidosN"].forEach(el);
+  "reportesPagoRepetidos","reportesPagoRepetidosN",
+  "rpPruebaArchivo","rpPruebaClabe","rpPruebaTerm","rpPruebaTitular","rpPruebaBanco","rpPruebaBtn","rpPruebaResultado","rpPruebaCuentasTxt"].forEach(el);
  const llamadas=[],subidas=[],invocaciones=[],alertas=[],selects=[];
  const tabla=t=>({cols:"",select(c){this.cols=c;selects.push([t,c]);return this},order(){return this},
   limit:async function(){
@@ -376,6 +377,7 @@ function entorno({rol="residente",reportes=[],escaneos=[],invoke,errorMotivo=fal
  const ctx={console,Intl,Number,String,Math,Date,Array,Set,Map,Promise,JSON,Object,RegExp,Error,
   setTimeout,clearTimeout,URL:{createObjectURL:()=>"blob:vista"},crypto:{randomUUID:()=>"11111111-2222-3333-4444-555555555555"},
   alert:m=>alertas.push(m),confirm:()=>true,
+  FileReader:class{readAsDataURL(b){this.result="data:"+(b.type||"image/jpeg")+";base64,QUJDRA==";setTimeout(()=>this.onload(),0);}},
   profile:{rol,casa_id:"c1"},user:{id:"aaaaaaaa-0000-0000-0000-000000000001"},casaNumero:id=>({c1:"12",c2:"7"})[id]||"?",
   cuotas:[{id:1,casa_id:"c1",concepto:"Nov",monto:600,vencimiento:"2026-11-10",estado:"pendiente"},
    {id:2,casa_id:"c1",concepto:"Dic",monto:600,vencimiento:"2026-12-10",estado:"pendiente"}],
@@ -541,8 +543,8 @@ test("pantalla: aviso honesto de que el comprobante se lee con IA y elementos nu
  assert.doesNotMatch(html,/Se lee en tu teléfono; solo se guarda una copia/);
  assert.match(html,/<div id="rpEscaner"><\/div>/);
  assert.match(html,/id="reportesPagoRepetidos"/);
- assert.match(html,/reporte-pago\.js\?v=4/);
- assert.match(html,/reporte-pago\.css\?v=3/);
+ assert.match(html,/reporte-pago\.js\?v=5/);
+ assert.match(html,/reporte-pago\.css\?v=4/);
 });
 
 test("documento: prompt, esquema y CLABE idénticos al código",()=>{
@@ -552,3 +554,98 @@ test("documento: prompt, esquema y CLABE idénticos al código",()=>{
  const val=leer("supabase/functions/escanear-comprobante/validacion.ts");
  assert.ok(doc.includes(val.slice(val.indexOf("const PESOS_CLABE"),val.indexOf("// Claves de banco")).trim()),"CLABE");
 });
+
+// ---------------------------------------------------------------- probar el lector
+const PRUEBA=(o={})=>({ok:true,prueba:true,modelo:"gpt-4.1",ms:5200,tokens:2900,sha256:"ab".repeat(32),comparado_con:"registradas",cuentas:2,
+ metodo_pago_id:9,decision:"auto",riesgo:"bajo",
+ extraccion:{es_comprobante:true,tipo_operacion:"spei",estado_operacion:"liquidada",monto:1100,confianza:0.92,campos_dudosos:["numero_referencia"],senales_alteracion:["tipografía <distinta>"]},
+ normalizado:{monto:1100,moneda:"MXN",fecha_hora:"2026-12-27T22:15:00.000Z",fecha_operacion:"2026-12-27",banco_emisor:"BBVA",banco_receptor:"Banorte",
+  cuenta_destino_clabe:CLABE,cuenta_destino_terminacion:CLABE.slice(-4),nombre_beneficiario:"ADMIN <b>",clave_rastreo:"MBAN01002612270012345678",
+  numero_referencia:"1227",folio_operacion:null,concepto:null},
+ hallazgos:[{codigo:"clabe",nivel:"ok",mensaje:"CLABE destino válida."},{codigo:"ya_subido",nivel:"aviso",mensaje:"Ya se subió (casa 12).",bloquea:true},
+  {codigo:"fecha",nivel:"error",mensaje:"Fecha futura.",bloquea:true}],
+ forense:{tipo:"image/jpeg",bytes:184320,editor:null},...o});
+
+test("probar el lector: valida, envía como un residente, muestra todo y no guarda nada",async()=>{
+ let resp=PRUEBA();
+ const t=entorno({rol:"admin",invoke:b=>b.prueba?{data:resp,error:null}:{data:null,error:{message:"no"}}});
+ await t.ctx.reportePagoCargar();
+ assert.match(t.els.rpPruebaCuentasTxt.textContent,/las 2 cuentas registradas/);
+ await t.els.rpPruebaBtn.h.click();
+ assert.match(t.els.rpPruebaResultado.innerHTML,/Elige un comprobante/);
+ t.els.rpPruebaArchivo.files=[{name:"recibo.docx",type:"application/msword",size:10}];
+ await t.els.rpPruebaBtn.h.click();
+ assert.match(t.els.rpPruebaResultado.innerHTML,/Sube una imagen JPG, PNG o WEBP, o un PDF/);
+ t.els.rpPruebaArchivo.files=[{name:"foto.png",type:"image/png",size:11*1024*1024}];
+ await t.els.rpPruebaBtn.h.click();
+ assert.match(t.els.rpPruebaResultado.innerHTML,/menos de 10 MB/);
+ t.els.rpPruebaArchivo.files=[{name:"foto <1>.png",type:"image/png",size:3000}];
+ t.els.rpPruebaClabe.value="0721 8000";
+ await t.els.rpPruebaBtn.h.click();
+ assert.match(t.els.rpPruebaResultado.innerHTML,/La CLABE debe tener 18 dígitos/);
+ assert.equal(t.invocaciones.length,0);
+ // Sin cuenta de prueba: compara con las registradas. La foto se recomprime como la de un residente.
+ t.els.rpPruebaClabe.value="";
+ await t.els.rpPruebaBtn.h.click();
+ const body=plano(t.invocaciones.at(-1)[1].body);
+ assert.deepEqual(body,{prueba:true,archivo_base64:"QUJDRA==",tipo:"image/jpeg"});
+ const r=t.els.rpPruebaResultado.innerHTML;
+ assert.match(r,/✅ Se aprobaría solo/);
+ assert.match(r,/Lo que leyó de “foto &lt;1&gt;\.png”/);
+ assert.match(r,new RegExp(CLABE));
+ assert.match(r,/ADMIN &lt;b&gt;/);
+ assert.match(r,/SPEI/);assert.match(r,/Liquidada/);assert.match(r,/\$1,100\.00/);assert.match(r,/92%/);
+ assert.match(r,/Folio de operación<\/span><br><span class="rp-falta">no se leyó/);
+ assert.match(r,/Dudas al leer: referencia\./);
+ assert.match(r,/Señales de edición que vio la IA: tipografía &lt;distinta&gt;/);
+ // Primero los errores, luego los avisos y al final lo correcto.
+ assert.ok(r.indexOf("Fecha futura")<r.indexOf("Ya se subió")&&r.indexOf("Ya se subió")<r.indexOf("CLABE destino válida"));
+ assert.match(r,/Se comparó con las 2 cuentas registradas\. Coincide con Banorte\./);
+ assert.match(r,/Imagen JPG · 180 KB/);
+ assert.match(r,/Verificar en Banxico \(CEP\)/);
+ assert.match(r,/no se guardó nada ni se registró ningún pago/);
+ assert.equal(t.subidas.length,0,"no sube nada a Storage");
+ assert.equal(t.llamadas.filter(([f])=>f==="reportar_pago").length,0,"no reporta ningún pago");
+ assert.equal(t.els.rpPruebaBtn.disabled,false);
+ // Con cuenta de prueba, PDF y resultado de repetido.
+ resp=PRUEBA({decision:"rechazar",riesgo:"alto",comparado_con:"cuenta_prueba",cuentas:1,metodo_pago_id:0,
+  forense:{tipo:"application/pdf",bytes:52000,editor:"iLovePDF",pdf:{productor:"iLovePDF",actualizaciones:2,texto_agregado:true}}});
+ t.els.rpPruebaArchivo.files=[{name:"spei.pdf",type:"application/pdf",size:52000}];
+ t.els.rpPruebaClabe.value=CLABE;t.els.rpPruebaTitular.value="Administración";
+ await t.els.rpPruebaBtn.h.click();
+ const b2=plano(t.invocaciones.at(-1)[1].body);
+ assert.equal(b2.tipo,"application/pdf");
+ assert.deepEqual(b2.cuenta,{clabe:CLABE,terminacion:"",beneficiario:"Administración",banco:""});
+ const r2=t.els.rpPruebaResultado.innerHTML;
+ assert.match(r2,/🚫 Se rechazaría solo/);
+ assert.match(r2,/Se comparó con la cuenta de prueba que escribiste\. Coincide con la cuenta de prueba\./);
+ assert.match(r2,/PDF · 51 KB · editado con iLovePDF · generado por iLovePDF · 2 guardado\(s\) encima · con texto agregado/);
+ // Error del servidor: se muestra y el botón vuelve a quedar disponible.
+ t.ctx.sb.functions.invoke=async()=>({data:null,error:{message:"x",context:{clone:()=>({json:async()=>({error:"Llegaste al límite de análisis de comprobantes por hoy."})})}}});
+ await t.els.rpPruebaBtn.h.click();
+ assert.match(t.els.rpPruebaResultado.innerHTML,/❌ Llegaste al límite/);
+ assert.equal(t.els.rpPruebaBtn.disabled,false);
+});
+
+test("probar el lector: sin métodos de pago pide la CLABE; está en la pantalla de la administración",async()=>{
+ const t=entorno({rol:"admin"});
+ t.ctx.metodosPago=[];
+ await t.ctx.reportePagoCargar();
+ assert.match(t.els.rpPruebaCuentasTxt.textContent,/Aún no hay métodos de pago registrados: escribe aquí tu CLABE/);
+ const tarjeta=html.slice(html.indexOf('id="reportesPagoCard"'),html.indexOf("</section>",html.indexOf('id="reportesPagoCard"')));
+ assert.match(tarjeta,/🧪 Probar el lector de comprobantes/);
+ assert.match(tarjeta,/No se guarda nada ni se registra ningún pago/);
+ for(const id of ["rpPruebaArchivo","rpPruebaClabe","rpPruebaTerm","rpPruebaTitular","rpPruebaBanco","rpPruebaBtn","rpPruebaResultado"])
+  assert.match(tarjeta,new RegExp(`id="${id}"`),id);
+ assert.match(html,/<div class="card adminOnly" id="reportesPagoCard">/);
+});
+
+test("función: la prueba es solo para la administración y no registra nada",()=>{
+ const funcion=leer("supabase/functions/escanear-comprobante/index.ts");
+ const bloque=funcion.slice(funcion.indexOf("if (body.prueba === true)"),funcion.indexOf("let path ="));
+ assert.match(bloque,/if \(!personal\) return json\(\{ ok: false, error: "Solo la administración puede probar el lector\." \}, 403\)/);
+ assert.match(bloque,/comprobante_permitir_escaneo/);
+ assert.doesNotMatch(bloque,/comprobante_registrar|\.insert\(|\.update\(|storage/);
+ assert.ok(funcion.indexOf("if (body.prueba === true)")<funcion.indexOf("comprobante_registrar"));
+});
+

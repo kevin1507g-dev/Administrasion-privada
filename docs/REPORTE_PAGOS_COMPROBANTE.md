@@ -55,3 +55,4 @@ Migración: `database/escaner_comprobantes_20261228.sql`. Detalle completo: [`ES
 - Al elegir el comprobante, la app lo sube y la función `escanear-comprobante` lo analiza (IA de visión + validaciones antifraude). La lectura en el teléfono (Tesseract/pdf.js) queda solo como respaldo; en ese caso el pago pasa a revisión.
 - **La aprobación automática ya no depende de lo que diga el teléfono.** `reportar_pago` compara contra el análisis del servidor (`p_comprobante_id`); sin análisis, el reporte queda *Por revisar* (`motivo_revision`).
 - Comprobantes repetidos (mismo archivo o misma clave de rastreo) se rechazan solos y se avisa a la administración.
+- **🧪 Probar el lector de comprobantes** (Administración): analiza cualquier comprobante y muestra lo que leyó, cada validación y si se aprobaría solo, sin guardar nada.

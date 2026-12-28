@@ -19,10 +19,10 @@ test("escanear-comprobante: flujo completo con cliente y OpenAI simulados",async
  const T={profiles:[{id:U1,rol:"residente",activo:true,estado_registro:"aprobado",casa_id:"c1"},{id:U2,rol:"residente",activo:true,estado_registro:"aprobado",casa_id:"c2"},
    {id:ADM,rol:"admin",activo:true,estado_registro:"aprobado",casa_id:null}],
   metodos_pago:[{id:7,nombre:"Banorte",banco:"Banorte",beneficiario:"ADMINISTRACION PRIVADA",numero_cuenta:CLABE,terminaciones:["7897"],activo:true}],
-  comprobantes_transferencia:[], reportes_pago:[{id:"11111111-0000-0000-0000-00000000000r",casa_id:"c1",residente_id:U1,comprobante_path:`comprobantes/${U1}/22222222-0000-0000-0000-000000000002.pdf`}]};
+  casas:[{id:"c1",numero:"12"},{id:"c2",numero:"7"}], comprobantes_transferencia:[], reportes_pago:[{id:"11111111-0000-0000-0000-00000000000r",casa_id:"c1",residente_id:U1,comprobante_path:`comprobantes/${U1}/22222222-0000-0000-0000-000000000002.pdf`}]};
  const llamadas={rpc:[],openai:0,limite:0};
  function q(tabla){const f=[];let upd=null;const api={
-  select(){return api},eq(c,v){f.push(r=>r[c]===v);return api},is(c,v){f.push(r=>(r[c]??null)===v);return api},
+  select(){return api},limit(){return api},in(c,v){f.push(r=>v.includes(r[c]));return api},eq(c,v){f.push(r=>r[c]===v);return api},is(c,v){f.push(r=>(r[c]??null)===v);return api},
   update(o){upd=o;return api},
   then(ok,mal){try{const rows=T[tabla].filter(r=>f.every(g=>g(r)));if(upd)rows.forEach(r=>Object.assign(r,upd));ok({data:rows,error:null});}catch(e){mal(e)}},
   async maybeSingle(){const rows=T[tabla].filter(r=>f.every(g=>g(r)));return {data:rows[0]??null,error:null}},
@@ -35,7 +35,7 @@ test("escanear-comprobante: flujo completo con cliente y OpenAI simulados",async
    if(n==="comprobante_diagnostico_ok")return {data:a.p_secret==="secreto-de-prueba-0123456789abcdef",error:null};
    if(n==="comprobante_permitir_escaneo"){llamadas.limite++;return {data:llamadas.limite<=50,error:null};}
    if(n==="comprobante_registrar"){const id="e"+(T.comprobantes_transferencia.length+1);
-    T.comprobantes_transferencia.push({...a.p,id,duplicado_de:null});llamadas.ultimo=a.p;
+    T.comprobantes_transferencia.push({...a.p,id,duplicado_de:null,vigente:true});llamadas.ultimo=a.p;
     return {data:{id,decision:a.p.decision,riesgo:a.p.riesgo,duplicado:false,hallazgos:a.p.hallazgos},error:null};}
    return {data:null,error:{message:"rpc desconocida"}};},
   storage:{from:()=>({download:async p=>p.includes("/33333333-")?{data:null,error:{message:"not found"}}
@@ -76,6 +76,27 @@ test("escanear-comprobante: flujo completo con cliente y OpenAI simulados",async
  ok(llamadas.parte.type==="file","PDF enviado como archivo");
  [s,j]=await llamar({reporte_id:"11111111-0000-0000-0000-000000000001"},{jwt:"t-adm"});ok(s===200&&j.ya_analizado,"segundo análisis del mismo reporte: el guardado");
  [s,j]=await llamar({path:ruta(U1,"33333333")},{jwt:"t-u1"});ok(s===404,"archivo que no existe → 404");
+ // Probar el lector (Administración): analiza y no guarda nada.
+ const B64=PNG.toString("base64"), CLABE_PRUEBA="032180000118359719";
+ let oa=llamadas.openai, guardados=T.comprobantes_transferencia.length, registros=llamadas.rpc.filter(x=>x==="comprobante_registrar").length;
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png"},{jwt:"t-u1"});ok(s===403&&llamadas.openai===oa,"residente no puede usar la prueba");
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png",cuenta:{clabe:"032180000118359710"}},{jwt:"t-adm"});ok(s===400&&llamadas.openai===oa,"prueba con CLABE inválida → 400 sin llamar a la IA");
+ [s,j]=await llamar({prueba:true,archivo_base64:"%%%no-base64",tipo:"image/png"},{jwt:"t-adm"});ok(s===400,"prueba con archivo ilegible → 400");
+ T.reportes_pago[0].estado="aprobado";
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png"},{jwt:"t-adm"});
+ ok(s===200&&j.prueba&&j.decision==="rechazar"&&j.riesgo==="alto"&&j.hallazgos.some(x=>x.codigo==="duplicado"&&/casa 12/.test(x.mensaje)),"prueba: comprobante ya usado en un pago → se rechazaría");
+ ok(j.comparado_con==="registradas"&&j.cuentas===1&&j.metodo_pago_id===7&&j.extraccion.cuenta_destino_clabe===CLABE,"prueba: compara con las cuentas registradas y muestra la CLABE completa");
+ T.reportes_pago[0].estado="rechazado";
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png"},{jwt:"t-adm"});
+ ok(s===200&&j.decision==="revisar"&&j.hallazgos.some(x=>x.codigo==="ya_subido")&&!j.hallazgos.some(x=>x.codigo==="duplicado"),"prueba: subido pero no usado → revisión");
+ const copia=T.comprobantes_transferencia.splice(0);
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png"},{jwt:"t-adm"});ok(s===200&&j.decision==="auto"&&j.riesgo==="bajo","prueba: comprobante nuevo y correcto → se aprobaría solo");
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png",cuenta:{clabe:CLABE_PRUEBA,beneficiario:"Otra Persona"}},{jwt:"t-adm"});
+ ok(s===200&&j.comparado_con==="cuenta_prueba"&&j.cuentas===1&&j.decision==="revisar"&&j.hallazgos.some(x=>x.nivel==="error"),"prueba con otra cuenta: la cuenta destino no coincide → revisión");
+ [s,j]=await llamar({prueba:true,archivo_base64:B64,tipo:"image/png",cuenta:{clabe:CLABE}},{jwt:"t-adm"});
+ ok(s===200&&j.metodo_pago_id===0&&j.decision==="auto","prueba con la misma CLABE como cuenta de prueba → coincide");
+ T.comprobantes_transferencia.push(...copia);
+ ok(T.comprobantes_transferencia.length===guardados&&llamadas.rpc.filter(x=>x==="comprobante_registrar").length===registros,"la prueba no guardó nada");
  // Diagnóstico.
  [s,j]=await llamar({archivo_base64:PNG.toString("base64"),tipo:"image/png"},{headers:{"x-diagnostico-secret":"malo"}});ok(s===401,"diagnóstico con secreto malo → 401");
  const antes=T.comprobantes_transferencia.length;

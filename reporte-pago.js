@@ -555,7 +555,105 @@
   await cargar();
  };
 
- function pintar(){pintarResidente();pintarAdmin();}
+ // ---------------- Probar el lector (Administración) ----------------
+ // Analiza un comprobante como si lo subiera un residente, sin guardar nada (escanear-comprobante, prueba).
+ let probando=false;
+ const leerBase64=blob=>new Promise((ok,mal)=>{const r=new FileReader();
+  r.onload=()=>ok(String(r.result).replace(/^data:[^,]*,/,""));r.onerror=()=>mal(new Error("No se pudo leer el archivo."));r.readAsDataURL(blob);});
+ const VEREDICTO={
+  auto:["✅ Se aprobaría solo","Si un residente sube este comprobante y no cambia ningún dato, el pago se aprueba automáticamente."],
+  revisar:["🔎 Quedaría por revisar","El pago llegaría a “Por revisar” para que lo apruebes o lo rechaces."],
+  rechazar:["🚫 Se rechazaría solo","Este comprobante ya se usó en otro pago."]};
+ const TIPO_OP={spei:"SPEI",mismo_banco:"Mismo banco",deposito:"Depósito",tarjeta:"Tarjeta",codi_dimo:"CoDi / DiMo",otro:"Otro",desconocido:"No identificado"};
+ const ESTADO_OP={liquidada:"Liquidada",en_proceso:"En proceso",programada:"Programada",rechazada:"Rechazada",devuelta:"Devuelta",desconocido:"No indicado"};
+ const CAMPO_TXT={monto:"monto",moneda:"moneda",fecha_hora:"fecha y hora",banco_emisor:"banco emisor",banco_receptor:"banco receptor",
+  cuenta_destino_clabe:"CLABE destino",cuenta_destino_terminacion:"terminación de la cuenta",nombre_beneficiario:"beneficiario",
+  clave_rastreo:"clave de rastreo",numero_referencia:"referencia",folio_operacion:"folio de operación",concepto:"concepto"};
+ const metodosActivos=()=>lista("metodosPago").filter(m=>m&&m.activo!==false);
+ function pintarPruebaCuentas(){
+  const el=$("rpPruebaCuentasTxt");if(!el)return;
+  const n=metodosActivos().length;
+  el.textContent=n?`Si lo dejas vacío, se compara con ${n===1?"la cuenta registrada":`las ${n} cuentas registradas`} en Métodos de pago.`
+   :"Aún no hay métodos de pago registrados: escribe aquí tu CLABE para probar la comparación de la cuenta destino.";
+ }
+ function resultadoPrueba(d,nombre){
+  const x=d.extraccion||{}, n=d.normalizado||{}, fo=d.forense||{};
+  const [titulo,expl]=VEREDICTO[d.decision]||[d.decision,""];
+  const val=v=>v==null||v===""?'<span class="rp-falta">no se leyó</span>':h(v);
+  const term=n.cuenta_destino_terminacion||(n.cuenta_destino_clabe?String(n.cuenta_destino_clabe).slice(-4):"");
+  const filas=[
+   ["Tipo de operación",TIPO_OP[x.tipo_operacion]||x.tipo_operacion],["Estado",ESTADO_OP[x.estado_operacion]||x.estado_operacion],
+   ["Monto",n.monto!=null?pesos(n.monto)+(n.moneda&&n.moneda!=="MXN"?" "+n.moneda:""):null],
+   ["Fecha y hora",n.fecha_hora?fechaHora(n.fecha_hora):n.fecha_operacion?fecha(n.fecha_operacion):null],
+   ["Banco emisor",n.banco_emisor],["Banco receptor",n.banco_receptor],
+   ["Cuenta destino",n.cuenta_destino_clabe||(term?"••••"+term:null)],["Beneficiario",n.nombre_beneficiario],
+   ["Clave de rastreo",n.clave_rastreo],["Referencia",n.numero_referencia],["Folio de operación",n.folio_operacion],["Concepto",n.concepto],
+   ["Confianza de la IA",x.confianza!=null?Math.round(Number(x.confianza)*100)+"%":null]];
+  const hs=Array.isArray(d.hallazgos)?d.hallazgos:[];
+  const orden={error:0,aviso:1,ok:2};
+  const hall=hs.length?`<ul class="rp-hallazgos">${[...hs].sort((a,b)=>(orden[a.nivel]??3)-(orden[b.nivel]??3)).map(y=>
+   `<li class="rp-h-${h(y.nivel)}">${y.nivel==="error"?"❌":y.nivel==="aviso"?"⚠️":"✓"} ${h(y.mensaje)}</li>`).join("")}</ul>`:"";
+  const dudosos=(x.campos_dudosos||[]).map(c=>CAMPO_TXT[c]||c);
+  const alter=(x.senales_alteracion||[]).filter(Boolean);
+  const m=d.metodo_pago_id===0?"la cuenta de prueba":metodosActivos().find(y=>String(y.id)===String(d.metodo_pago_id))?.nombre;
+  const cuentaTxt=d.comparado_con==="cuenta_prueba"?"Se comparó con la cuenta de prueba que escribiste."
+   :d.cuentas?`Se comparó con ${d.cuentas===1?"la cuenta registrada":`las ${d.cuentas} cuentas registradas`}.`
+   :"No hay cuentas registradas: la cuenta destino no se pudo comparar.";
+  const pdf=fo.pdf;
+  const archivoTxt=[fo.tipo?({"image/jpeg":"Imagen JPG","image/png":"Imagen PNG","image/webp":"Imagen WEBP","application/pdf":"PDF"})[fo.tipo]||fo.tipo:"Tipo no reconocido",
+   fo.bytes?Math.max(1,Math.round(fo.bytes/1024))+" KB":"",fo.editor?"editado con "+fo.editor:"",
+   pdf?.productor?"generado por "+pdf.productor:"",pdf&&pdf.actualizaciones>0?`${pdf.actualizaciones} guardado(s) encima`:"",
+   pdf?.texto_agregado?"con texto agregado":""].filter(Boolean).join(" · ");
+  const cep=n.clave_rastreo&&x.tipo_operacion!=="mismo_banco"?`<div class="rp-cep"><a href="${CEP}" target="_blank" rel="noopener">🏦 Verificar en Banxico (CEP)</a>
+   <span class="muted">Datos para el formulario: fecha ${h(n.fecha_operacion||"—")} · clave de rastreo ${h(n.clave_rastreo)} · emisor ${h(n.banco_emisor||"—")} · receptor ${h(n.banco_receptor||"—")} · cuenta ${h(n.cuenta_destino_clabe||(term?"••••"+term:"—"))} · monto ${h(n.monto!=null?Number(n.monto).toFixed(2):"—")}</span></div>`:"";
+  return `<div class="rp-escaner rp-esc-${h(d.decision)} rp-riesgo-${h(d.riesgo)}">
+   <div class="rp-fila"><span class="rp-veredicto">${h(titulo)}</span><span class="badge">riesgo ${h(d.riesgo)}</span></div>
+   <div class="muted">${h(expl)}${x.es_comprobante===false?" La IA no lo reconoció como un comprobante de pago.":""}</div>
+   <div class="rp-prueba-sec">📄 Lo que leyó de “${h(nombre)}”</div>
+   <div class="rp-grid">${filas.map(([k,v])=>`<div><span class="muted">${h(k)}</span><br>${val(v)}</div>`).join("")}</div>
+   ${dudosos.length?`<div class="rp-h-aviso">⚠️ Dudas al leer: ${h(dudosos.join(", "))}.</div>`:""}
+   ${alter.length?`<div class="rp-h-aviso">⚠️ Señales de edición que vio la IA: ${h(alter.join("; "))}</div>`:""}
+   <div class="rp-prueba-sec">🛡️ Validaciones</div>
+   ${hall||'<p class="muted">Sin validaciones.</p>'}
+   <div class="muted">🏦 ${h(cuentaTxt)}${m?` Coincide con ${h(m)}.`:""}</div>
+   <div class="muted">🗂️ Archivo: ${h(archivoTxt)}</div>
+   ${cep}
+   <details style="margin-top:8px"><summary>Ver detalle técnico</summary>
+    <div class="muted">Modelo ${h(d.modelo||"—")} · ${h(((Number(d.ms)||0)/1000).toFixed(1))} s · ${h(d.tokens??"—")} tokens · SHA-256 ${h(String(d.sha256||"").slice(0,16))}…</div>
+    <pre class="rp-json">${h(JSON.stringify(x,null,2))}</pre>
+   </details>
+   <div class="muted" style="margin-top:6px">🧪 Prueba: no se guardó nada ni se registró ningún pago.</div>
+  </div>`;
+ }
+ async function probarLector(){
+  if(probando)return;
+  const out=$("rpPruebaResultado"),btn=$("rpPruebaBtn"),f=$("rpPruebaArchivo")?.files?.[0];
+  const error=m=>{if(out)out.innerHTML=`<div class="rp-motivo">❌ ${h(m)}</div>`;};
+  if(!f)return error("Elige un comprobante (foto, captura o PDF).");
+  const pdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);
+  if(!pdf&&!/^image\//.test(f.type||""))return error("Sube una imagen JPG, PNG o WEBP, o un PDF.");
+  if(f.size>MAX_BYTES)return error("El comprobante debe pesar menos de 10 MB.");
+  const clabe=String($("rpPruebaClabe")?.value||"").replace(/\D/g,""), term=String($("rpPruebaTerm")?.value||"").replace(/\D/g,"");
+  if(clabe&&clabe.length!==18)return error("La CLABE debe tener 18 dígitos.");
+  if(!clabe&&term&&term.length!==4)return error("La terminación debe tener 4 dígitos.");
+  const cuenta=clabe||term?{clabe,terminacion:term,beneficiario:$("rpPruebaTitular")?.value||"",banco:$("rpPruebaBanco")?.value||""}:null;
+  probando=true;if(btn)btn.disabled=true;
+  if(out)out.innerHTML='<div class="muted">🤖 Analizando con IA… (unos segundos)</div>';
+  try{
+   // Igual que con los residentes: las fotos se recomprimen antes de enviarse.
+   let blob=f,tipo=pdf?"application/pdf":f.type;
+   if(!pdf&&typeof window.comprobanteComprimir==="function"){
+    const c=await window.comprobanteComprimir(f).catch(()=>null);
+    if(c){blob=c;tipo=c.type||"image/jpeg";}
+   }
+   const d=await escanear({prueba:true,archivo_base64:await leerBase64(blob),tipo,...(cuenta?{cuenta}:{})});
+   if(out)out.innerHTML=resultadoPrueba(d,f.name);
+  }catch(e){error(e?.message||e);}
+  finally{probando=false;if(btn)btn.disabled=false;}
+ }
+ window.reportePagoProbar=probarLector;
+
+ function pintar(){pintarResidente();pintarAdmin();pintarPruebaCuentas();}
 
  window.reportePagoCargar=cargar;
  window.reportePagoPintar=pintar;
@@ -565,6 +663,7 @@
  function iniciar(){
   $("rpArchivo")?.addEventListener("change",()=>elegirArchivo());
   $("rpEnviar")?.addEventListener("click",enviar);
+  $("rpPruebaBtn")?.addEventListener("click",probarLector);
   $("rpMetodo")?.addEventListener("change",validar);
   ["rpFolio","rpMonto","rpTerminacion","rpFecha"].forEach(id=>$(id)?.addEventListener("input",validar));
   // Recargar reportes cada vez que la app recarga sus datos.

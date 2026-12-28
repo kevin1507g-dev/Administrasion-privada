@@ -4,11 +4,13 @@
 //
 //  - Residente:               { path }        su comprobante ya subido (comprobantes/<uid>/<uuid>.<ext>).
 //  - Administración / Owner:  { reporte_id }  analiza un reporte que no pasó por el escáner.
+//  - Administración / Owner:  { prueba: true, archivo_base64, tipo?, cuenta? }  "Probar el lector": analiza
+//                              un archivo y dice qué pasaría si un residente lo subiera. No guarda nada.
 //  - Diagnóstico (sin guardar nada): header x-diagnostico-secret (Vault: comprobantes_diagnostico_secret)
 //                              + { archivo_base64, tipo?, metodos? }.
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import { ErrorExtraccion, extraerConIA } from "./extraccion.ts";
-import { analizarArchivo, combinar, type MetodoPago, validarComprobante } from "./validacion.ts";
+import { analizarArchivo, clabeValida, combinar, type Hallazgo, type MetodoPago, type Resultado, validarComprobante } from "./validacion.ts";
 
 const H = {
   "Access-Control-Allow-Origin": "*",
@@ -48,6 +50,51 @@ async function metodosActivos(db: SupabaseClient): Promise<MetodoPago[]> {
     .select("id,nombre,banco,beneficiario,numero_cuenta,terminaciones,activo").eq("activo", true);
   if (error) throw new Error("No se pudieron leer las cuentas de la administración.");
   return (data || []) as MetodoPago[];
+}
+
+// Cuenta opcional con la que se compara en "Probar el lector" (en vez de las cuentas registradas).
+function cuentaDePrueba(c: unknown): MetodoPago | null {
+  if (!c || typeof c !== "object") return null;
+  const o = c as Record<string, unknown>;
+  const clabe = String(o.clabe ?? "").replace(/\D/g, "");
+  const term = String(o.terminacion ?? "").replace(/\D/g, "");
+  if (clabe && !clabeValida(clabe)) throw new ErrorEntrada("La CLABE de la cuenta de prueba no es válida (revisa los 18 dígitos).");
+  if (!clabe && term.length !== 4) return null;
+  const texto = (v: unknown) => String(v ?? "").trim().slice(0, 120) || null;
+  return { id: 0, nombre: "Cuenta de prueba", banco: texto(o.banco), beneficiario: texto(o.beneficiario),
+    numero_cuenta: clabe || null, terminaciones: [clabe ? clabe.slice(-4) : term], activo: true };
+}
+
+// "Probar el lector": ¿el comprobante ya está registrado? Solo consulta; no guarda ni avisa a nadie.
+async function yaRegistrado(db: SupabaseClient, sha: string, n: Resultado["normalizado"]) {
+  const campos = "id,casa_id,reporte_id,creado_at";
+  const filas: { id: string; casa_id: string | null; reporte_id: string | null; creado_at: string }[] = [];
+  const a = await db.from("comprobantes_transferencia").select(campos).eq("vigente", true).eq("archivo_sha256", sha).limit(5);
+  filas.push(...(a.data || []));
+  if (n.clave_rastreo) {
+    let q = db.from("comprobantes_transferencia").select(campos).eq("vigente", true).eq("clave_rastreo", n.clave_rastreo);
+    q = n.fecha_operacion ? q.eq("fecha_operacion", n.fecha_operacion) : q.is("fecha_operacion", null);
+    const b = await q.limit(5);
+    for (const x of b.data || []) if (!filas.some((y) => y.id === x.id)) filas.push(x);
+  }
+  if (!filas.length) return { hallazgos: [] as Hallazgo[], usado: false };
+  const reportes = filas.map((x) => x.reporte_id).filter(Boolean) as string[];
+  const { data: reps } = reportes.length
+    ? await db.from("reportes_pago").select("id,estado").in("id", reportes) : { data: [] as { id: string; estado: string }[] };
+  const usado = ((reps || []) as { estado: string }[]).some((x) => x.estado === "pendiente" || x.estado === "aprobado");
+  const casas = filas.map((x) => x.casa_id).filter(Boolean) as string[];
+  const { data: cs } = casas.length
+    ? await db.from("casas").select("id,numero").in("id", casas) : { data: [] as { id: string; numero: string }[] };
+  const nums = [...new Set(((cs || []) as { numero: string }[]).map((x) => x.numero))].join(", ");
+  const de = nums ? ` (casa ${nums})` : "";
+  return {
+    usado,
+    hallazgos: [usado
+      ? { codigo: "duplicado", nivel: "error", bloquea: true,
+          mensaje: `Este comprobante ya se usó en un pago${de}. Si un residente lo sube, se rechazará solo.` }
+      : { codigo: "ya_subido", nivel: "aviso", bloquea: true,
+          mensaje: `Este comprobante ya se subió${de}, pero aún no se usa en un pago. Si otra casa lo sube, pasará a revisión.` }] as Hallazgo[],
+  };
 }
 
 // Respuesta a la app, armada desde la fila guardada (igual si es nueva o si ya existía).
@@ -116,6 +163,26 @@ Deno.serve(async (req) => {
       return json({ ok: false, error: "Tu cuenta no puede analizar comprobantes." }, 403);
     }
     const personal = p.rol === "admin" || p.rol === "owner";
+
+    // ---------- Probar el lector (Administración / Sistema Admin): analiza y no guarda nada.
+    if (body.prueba === true) {
+      if (!personal) return json({ ok: false, error: "Solo la administración puede probar el lector." }, 403);
+      if (!key) return json({ ok: false, error: "El escáner con IA no está configurado." }, 503);
+      const prueba = cuentaDePrueba(body.cuenta);
+      let bytes: Uint8Array;
+      try { bytes = deBase64(String(body.archivo_base64 || "")); } catch (_) { throw new ErrorEntrada("No se pudo leer el archivo."); }
+      const { data: permitido } = await db.rpc("comprobante_permitir_escaneo", { p_usuario: p.id, p_limite: 200 });
+      if (permitido !== true) return json({ ok: false, error: "Llegaste al límite de análisis de comprobantes por hoy." }, 429);
+      const metodos = prueba ? [prueba] : await metodosActivos(db);
+      const r = await analizar(bytes, metodos, key, modelo, String(body.tipo || "") || null);
+      const reg = await yaRegistrado(db, r.sha, r.v.normalizado);
+      const v = reg.hallazgos.length ? combinar(r.v, reg.hallazgos) : r.v;
+      console.log("escanear-comprobante prueba:", JSON.stringify({ decision: reg.usado ? "rechazar" : v.decision, tipo: r.tipo, ms: r.ia.ms, tokens: r.ia.tokens }));
+      return json({ ok: true, prueba: true, modelo: r.ia.modelo, ms: r.ia.ms, tokens: r.ia.tokens, sha256: r.sha,
+        comparado_con: prueba ? "cuenta_prueba" : "registradas", cuentas: metodos.length,
+        extraccion: r.ia.datos, normalizado: v.normalizado, metodo_pago_id: v.metodo_pago_id, hallazgos: v.hallazgos,
+        decision: reg.usado ? "rechazar" : v.decision, riesgo: reg.usado ? "alto" : v.riesgo, forense: r.archivo.forense });
+    }
 
     let path = "", casa: string | null = null, reporte: string | null = null, subidoPor: string | null = p.id;
     if (personal && typeof body.reporte_id === "string") {
