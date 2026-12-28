@@ -1,5 +1,6 @@
 #!/bin/bash
-# Pruebas de la migración database/escaner_comprobantes_20261228.sql en un PostgreSQL LOCAL (15 o más).
+# Pruebas de las migraciones database/escaner_comprobantes_20261228.sql y reporte_pago_solo_comprobante_20261228.sql
+# en un PostgreSQL LOCAL (15 o más).
 # No toca producción: crea una base temporal con la estructura de las tablas reales (00_base.sql),
 # aplica la migración dos veces y corre los escenarios (registro, duplicados, reportar_pago, permisos
 # y carreras simultáneas).
@@ -12,8 +13,10 @@ Q="psql -X -q -At -d $BASE"
 salida=$(mktemp); trap 'rm -f "$salida"; psql -X -q -c "drop database if exists $BASE" >/dev/null 2>&1' EXIT
 $P -c "create database $BASE" || exit 1
 $P -d "$BASE" -f "$DIR/00_base.sql" -f "$DIR/01_viejo.sql" || exit 1
-for i in 1 2; do $P -d "$BASE" -1 -f "$RAIZ/database/escaner_comprobantes_20261228.sql" >/dev/null 2>&1 || { echo "FALLA: la migración no se aplicó (vuelta $i)"; exit 1; }; done
-echo "ok  migración aplicada dos veces"
+for m in escaner_comprobantes_20261228 reporte_pago_solo_comprobante_20261228; do
+ for i in 1 2; do $P -d "$BASE" -1 -f "$RAIZ/database/$m.sql" >/dev/null 2>&1 || { echo "FALLA: $m no se aplicó (vuelta $i)"; exit 1; }; done
+done
+echo "ok  migraciones aplicadas dos veces"
 $P -d "$BASE" -f "$DIR/10_datos.sql" || exit 1
 for f in 20_registrar 30_reportar 40_permisos; do $P -d "$BASE" -f "$DIR/$f.sql" >>"$salida" 2>&1 || true; done
 # Carrera 1: dos casas registran el mismo archivo a la vez → uno vigente, el otro a revisión.

@@ -144,7 +144,7 @@ function entorno({rol="residente",reportes=[],resumen={deuda:1100,cuota_mensual:
  const els={};
  const el=id=>els[id]??=({id,value:"",textContent:"",innerHTML:"",hidden:false,disabled:false,files:[],addEventListener(){}});
  ["reportePagoForm","rpCuotas","rpMetodo","rpSinCuentas","rpArchivo","rpEscaneo","rpVista","rpDatos","rpFolio","rpMonto","rpTerminacion","rpFecha",
-  "rpFolioNota","rpMontoNota","rpTerminacionNota","rpFechaNota","rpValidacion","rpEnviar","rpMisReportes",
+  "rpValidacion","rpEnviar","rpMisReportes",
   "reportesPagoAdmin","reportesPagoAprobados","reportesPagoAprobadosN","reportesPagoHistorial","reportesPagoHistorialN","reportesPagoAviso"].forEach(el);
  const llamadas=[];const contador=[];
  const ctx={console,Intl,Number,String,Math,Date,Array,Set,Map,Promise,JSON,Object,
@@ -175,9 +175,8 @@ test("residente: deuda, mensualidad, cuentas con terminación y reportes propios
  assert.match(els.rpCuotas.innerHTML,/Mensualidad<\/span><br><b>\$600\.00/);
  assert.match(els.rpCuotas.innerHTML,/Dic · \$500\.00/);
  assert.doesNotMatch(els.rpCuotas.innerHTML,/Pagada/);
- assert.match(els.rpMetodo.innerHTML,/BBVA · termina en 4821/);
+ assert.match(els.rpMetodo.innerHTML,/<b>BBVA<\/b> · termina en 4821/);
  assert.doesNotMatch(els.rpMetodo.innerHTML,/Efectivo/);
- assert.equal(els.rpMetodo.value,"7");
  assert.match(els.rpMisReportes.innerHTML,/En revisión/);
  assert.match(els.rpMisReportes.innerHTML,/F&lt;1&gt;/);
  assert.match(els.rpMisReportes.innerHTML,/Cancelar reporte/);

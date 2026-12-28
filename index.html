@@ -279,7 +279,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
-<link rel="stylesheet" href="./reporte-pago.css?v=4" />
+<link rel="stylesheet" href="./reporte-pago.css?v=5" />
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
@@ -1646,12 +1646,12 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div class="card residentOnly" id="reportePagoCard">
     <h3>📤 Reportar un pago</h3>
-    <p class="muted">Sube la foto, captura o PDF de tu comprobante de transferencia. El escáner lee el monto, la fecha, la clave de rastreo y la cuenta destino, y revisa que el pago sea a la cuenta de la administración y que el comprobante no se haya usado antes. Si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
+    <p class="muted"><b>Solo sube tu comprobante de transferencia</b> (foto, captura o PDF). El escáner lee el monto, la fecha, la clave de rastreo y la cuenta destino directamente del comprobante; no tienes que escribir nada y los datos no se pueden cambiar. Revisa que el pago sea a la cuenta de la administración y que el comprobante no se haya usado antes. Si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
     <div id="reportePagoForm">
       <label>1. Tu deuda</label>
       <div id="rpCuotas" class="rp-cuotas"></div>
-      <label for="rpMetodo">2. ¿A qué cuenta de la administración pagaste?</label>
-      <select id="rpMetodo"></select>
+      <label>2. Cuentas de la administración</label>
+      <div id="rpMetodo" class="rp-cuentas"></div>
       <p id="rpSinCuentas" class="muted" hidden>La administración aún no registra la terminación de sus cuentas. Avísale para poder reportar pagos aquí.</p>
       <label for="rpArchivo">3. Comprobante (foto, captura de pantalla o PDF)</label>
       <input id="rpArchivo" type="file" accept="image/*,application/pdf">
@@ -1659,11 +1659,13 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <div id="rpEscaneo" class="rp-escaneo" role="status" aria-live="polite"></div>
       <div id="rpEscaner"></div>
       <div id="rpVista"></div>
-      <div id="rpDatos" class="form" hidden>
-        <div><label for="rpFolio">Folio / clave de rastreo / no. de operación</label><input id="rpFolio" maxlength="50" autocomplete="off"><div id="rpFolioNota" class="fileHint"></div></div>
-        <div><label for="rpMonto">Monto pagado</label><input id="rpMonto" type="number" min="0.01" step="0.01" inputmode="decimal"><div id="rpMontoNota" class="fileHint"></div></div>
-        <div><label for="rpTerminacion">Terminación de la cuenta destino (4 dígitos)</label><input id="rpTerminacion" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off"><div id="rpTerminacionNota" class="fileHint"></div></div>
-        <div><label for="rpFecha">Fecha del pago</label><input id="rpFecha" type="date"><div id="rpFechaNota" class="fileHint"></div></div>
+      <div id="rpDatos" class="rp-datos" hidden>
+        <div class="rp-datos-titulo">🔒 Datos leídos de tu comprobante <span class="muted">(no se pueden cambiar)</span></div>
+        <div><span class="muted">Clave de rastreo / folio</span><b id="rpFolio"></b></div>
+        <div><span class="muted">Monto pagado</span><b id="rpMonto"></b></div>
+        <div><span class="muted">Cuenta destino</span><b id="rpTerminacion"></b></div>
+        <div><span class="muted">Fecha del pago</span><b id="rpFecha"></b></div>
+        <p class="fileHint">Si algún dato está mal leído, sube otra foto más clara del mismo comprobante o acude a la administración.</p>
       </div>
       <div id="rpValidacion" class="rp-validacion" aria-live="polite"></div>
       <button id="rpEnviar" class="primary" type="button" disabled style="margin-top:12px">📤 Enviar pago</button>
@@ -9464,7 +9466,7 @@ async function actualizarVistaActiva(){
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./comprobante-ocr.js?v=3"></script>
-<script src="./reporte-pago.js?v=5"></script>
+<script src="./reporte-pago.js?v=6"></script>
 <script src="./cuotas-secciones.js?v=2"></script>
 <script src="./panel-admin-secciones.js?v=7"></script>
 <script src="./accesos-secciones.js?v=2"></script>
