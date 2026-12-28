@@ -285,7 +285,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
 <link rel="stylesheet" href="./telefonos-admin-secciones.css?v=4" />
 <link rel="stylesheet" href="./control-reloj.css?v=1" />
-<link rel="stylesheet" href="./mapa-casas.css?v=1" />
+<link rel="stylesheet" href="./mapa-casas.css?v=2" />
 <link rel="stylesheet" href="./fotos-perfil.css?v=1" />
 <link rel="stylesheet" href="./interfon-voice-preparacion.css?v=1" />
 <link rel="stylesheet" href="./interfon-whatsapp-demo.css?v=1" />
@@ -4536,12 +4536,23 @@ async function enter(){
  // Ventana para registrar y verificar el celular del residente (Portero Virtual).
  if(profile.rol==='residente')window.interfonRegistroResidenteIniciar?.();
 }
+// Supabase entrega como máximo 1000 filas por consulta: se piden por páginas para no perder historial.
+async function todasLasFilas(consulta,tam=1000){
+ const filas=[];
+ for(let desde=0;desde<200000;desde+=tam){
+  const {data,error}=await consulta().range(desde,desde+tam-1);
+  if(error)return {data:filas.length?filas:null,error};
+  filas.push(...(data||[]));
+  if(!data||data.length<tam)break;
+ }
+ return {data:filas,error:null};
+}
 async function loadAll(){
  const [ca,pr,cu,pa,vi,ac,ev,ct,ga,mp,av,rp,inc,im,ia,en,cs,cm,nt,nl,pk,rs,dc,em]=await Promise.all([
    sb.from('casas').select('*').order('numero',{ascending:true}),
    ['owner','admin','residente'].includes(profile.rol)?sb.from('profiles').select('*').order('nombre'):Promise.resolve({data:[profile]}),
-   sb.from('cuotas').select('*').order('created_at',{ascending:false}),
-   sb.from('pagos').select('*').order('created_at',{ascending:false}),
+   todasLasFilas(()=>sb.from('cuotas').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
+   todasLasFilas(()=>sb.from('pagos').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
    sb.from('visitas').select('*').order('created_at',{ascending:false}),
    ['owner','admin','guardia'].includes(profile.rol)?sb.from('accesos').select('*').order('created_at',{ascending:false}):Promise.resolve({data:[]}),
    sb.from('eventos').select('*').order('fecha',{ascending:true}).order('hora',{ascending:true}),
@@ -7192,7 +7203,51 @@ function renderEmergencia(){
 
 
 // Ficha de la casa (Historial por casa). El personal elige la casa en el mapa; el residente ve la suya.
-let fichaCasaFiltro='todo';
+let fichaCasaFiltro='todo',fichaCasaTodo=false;
+const fichaAccesos=new Map(); // casaId -> {t, lista|null, error}
+function fichaCasaVerTodo(){fichaCasaTodo=!fichaCasaTodo;renderHistorial();}
+async function fichaCargarAccesos(casaId){
+ const c=fichaAccesos.get(casaId);
+ if(c&&(c.cargando||Date.now()-c.t<60000))return;
+ fichaAccesos.set(casaId,{t:Date.now(),cargando:true,lista:c?.lista||null});
+ const {data,error}=await sb.rpc('historial_casa_accesos',{p_casa:casaId,p_limite:7});
+ fichaAccesos.set(casaId,{t:Date.now(),lista:error?null:(data||[]),error:error?(error.message||'Error'):null});
+ if(String(document.getElementById('histResidente')?.value||profile?.casa_id||'')===String(casaId)||!isAdminProfileRole(profile?.rol))renderHistorial();
+}
+function fichaAccesosHtml(casaId){
+ const c=fichaAccesos.get(casaId);
+ if(!c||(!c.lista&&!c.error))return '<p class="muted">Cargando accesos…</p>';
+ if(c.error)return '<p class="muted">No se pudieron cargar los accesos: '+esc(c.error)+'</p>';
+ if(!c.lista.length)return '<p class="muted">Sin accesos registrados.</p>';
+ const PUERTA={porton:'🚗 Portón',porton_2hojas:'🚗 Portón (2 hojas)',peatonal:'🚶 Peatonal'};
+ const MEDIO={app:'App',huella:'Huella',paqueteria:'Paquetería'};
+ const EST={pulse_confirmed:'✅ Abrió',dispatched:'⏳ Enviado',expired:'⌛ Sin respuesta',cancelled:'✖️ Cancelado',pending:'⏳ Pendiente'};
+ return '<ul class="fc-lista">'+c.lista.map(a=>{
+  const p=a.actor_id&&profiles.find(x=>x.id===a.actor_id);
+  const av=window.fotoPerfilAvatar?fotoPerfilAvatar(p||{nombre:a.quien},34):'';
+  return '<li class="fc-item">'+av+'<div class="fc-txt"><strong>'+esc(a.quien||'—')+'</strong><span>'+esc(PUERTA[a.puerta]||a.puerta||'')+' · '+esc(MEDIO[a.medio]||a.medio||'')+'</span></div><div class="fc-der"><span class="fc-e">'+esc(EST[a.estado]||a.estado||'')+'</span><span class="muted">'+(a.fecha?fechaHora(a.fecha):'')+'</span></div></li>';
+ }).join('')+'</ul>';
+}
+function fichaPagosPorMesHtml(qs,ps){
+ const mesDe=f=>{const d=f?new Date(String(f).length<=10?f+'T12:00:00':f):null;return d&&!isNaN(d)?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):'sin-fecha';};
+ const meses=new Map(),add=(k,x)=>{if(!meses.has(k))meses.set(k,[]);meses.get(k).push(x);};
+ const hoy=new Date().toISOString().slice(0,10);
+ qs.forEach(q=>{
+  const pq=ps.filter(p=>String(p.cuota_id)===String(q.id));
+  const pagado=pq.reduce((a,p)=>a+Number(p.monto||0),0),monto=Number(q.monto||0),saldo=Math.max(0,monto-pagado);
+  const ultimo=pq.map(p=>p.fecha||p.created_at).filter(Boolean).sort().pop();
+  const estado=saldo<=0.009?['✅ Pagada','fc-ok']:pagado>0?['🟡 Parcial','fc-par']:(q.vencimiento&&String(q.vencimiento).slice(0,10)<hoy?['🔴 Vencida','fc-ven']:['⏳ Pendiente','fc-pen']);
+  add(mesDe(q.vencimiento||q.created_at),{c:q.concepto||'Cuota',monto,pagado,saldo,estado,ultimo,metodo:[...new Set(pq.map(p=>p.metodo).filter(Boolean))].join(', ')});
+ });
+ ps.filter(p=>!p.cuota_id||!qs.some(q=>String(q.id)===String(p.cuota_id))).forEach(p=>add(mesDe(p.fecha||p.created_at),{c:'Pago sin cuota',monto:0,pagado:Number(p.monto||0),saldo:0,estado:['💵 Pago','fc-ok'],ultimo:p.fecha||p.created_at,metodo:p.metodo||''}));
+ if(!meses.size)return '<p class="muted">Sin cuotas ni pagos registrados.</p>';
+ const nombreMes=k=>k==='sin-fecha'?'Sin fecha':(t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(k+'-15T12:00:00').toLocaleDateString('es-MX',{month:'long',year:'numeric'}));
+ return '<div class="fc-meses">'+[...meses.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([k,xs])=>{
+  const tot=xs.reduce((a,x)=>a+x.pagado,0),sal=xs.reduce((a,x)=>a+x.saldo,0);
+  return '<div class="fc-mes"><div class="fc-mes-enc"><strong>'+esc(nombreMes(k))+'</strong><span>Pagado '+money(tot)+(sal>0.009?' · <b class="fc-rojo-t">Debe '+money(sal)+'</b>':'')+'</span></div>'+
+   xs.map(x=>'<div class="fc-mes-fila"><span>'+esc(x.c)+(x.metodo?' <small class="muted">· '+esc(x.metodo)+'</small>':'')+'</span><span class="fc-est '+x.estado[1]+'">'+esc(x.estado[0])+'</span><span class="fc-mes-m">'+(x.monto?money(x.monto)+' · ':'')+'pagó '+money(x.pagado)+(x.ultimo?' <small class="muted">'+esc(String(x.ultimo).slice(0,10))+'</small>':'')+'</span></div>').join('')+'</div>';
+ }).join('')+'</div>';
+}
 function fichaCasaFiltrar(t){fichaCasaFiltro=t;renderHistorial();}
 function fichaCasaCerrar(){const s=document.getElementById('histResidente');if(s)s.value='';renderHistorial();}
 function renderHistorial(){
@@ -7216,21 +7271,26 @@ function renderHistorial(){
  rss.forEach(x=>acts.push({k:'reserva',f:x.created_at||x.fecha,d:x.area||'',e:x.estado||''}));
  acts.sort((a,b)=>new Date(b.f||0)-new Date(a.f||0));
  if(!TIPOS[fichaCasaFiltro]&&fichaCasaFiltro!=='todo')fichaCasaFiltro='todo';
- const vista=acts.filter(a=>fichaCasaFiltro==='todo'||a.k===fichaCasaFiltro).slice(0,50);
+ const filtradas=acts.filter(a=>fichaCasaFiltro==='todo'||a.k===fichaCasaFiltro),vista=fichaCasaTodo?filtradas:filtradas.slice(0,50);
  const n={cuota:qs.length,pago:ps.length,visita:vs.length,mant:reps.length,paquete:pks.length,reserva:rss.length};
  const kpi=(t,v,cls='')=>'<div class="fc-kpi '+cls+'"><span>'+t+'</span><strong>'+v+'</strong></div>';
  const chip=(k,txt,c)=>'<button type="button" class="fc-chip'+(fichaCasaFiltro===k?' fc-on':'')+'" onclick="fichaCasaFiltrar(\''+k+'\')">'+txt+(c!=null?' <b>'+c+'</b>':'')+'</button>';
  ficha.innerHTML='<div class="card fc'+(est?' mc-'+est.estado:'')+'">'+
   '<div class="fc-enc"><div class="mc-techo fc-techo"><span class="mc-num">'+esc(numero)+'</span></div>'+
   '<div class="fc-tit"><h3>Casa '+esc(numero)+'</h3><p class="muted">'+(est?esc(est.icono+' '+est.txt)+' · ':'')+(residentes.length===1?'1 residente':residentes.length+' residentes')+'</p>'+
-  (admin&&residentes.length?'<p class="fc-res">'+residentes.map(p=>'<span class="fp-fila">'+(window.fotoPerfilAvatar?fotoPerfilAvatar(p,26):'')+esc(p.nombre||'Residente')+'</span>').join(' ')+'</p>':'')+'</div>'+
+  '</div>'+
   (admin?'<button type="button" class="mini fc-x" onclick="fichaCasaCerrar()" aria-label="Cerrar ficha">✕</button>':'')+'</div>'+
+  (residentes.length?'<div class="fc-gente">'+residentes.map(p=>'<div class="fc-persona">'+(window.fotoPerfilAvatar?fotoPerfilAvatar(p,56):'')+'<span>'+esc(p.nombre||'Residente')+'</span></div>').join('')+'</div>':'')+
   '<div class="fc-kpis">'+kpi('Deuda',money(deuda),deuda>0.009?'fc-rojo':'fc-verde')+kpi('Pagos',n.pago)+kpi('Visitas',n.visita)+kpi('Reportes',n.mant)+kpi('Paquetes',n.paquete)+kpi('Reservaciones',n.reserva)+'</div>'+
-  '<h4 class="fc-h">Actividad reciente</h4>'+
+  '<h4 class="fc-h">🚪 Últimos 7 accesos</h4>'+fichaAccesosHtml(casaId)+
+  '<h4 class="fc-h">📅 Pagos por mes</h4>'+fichaPagosPorMesHtml(qs,ps)+
+  '<h4 class="fc-h">Toda la actividad</h4>'+
   '<div class="fc-filtros">'+chip('todo','Todo',acts.length)+Object.entries(TIPOS).filter(([k])=>n[k]).map(([k,[i,t]])=>chip(k,i+' '+t,n[k])).join('')+'</div>'+
   '<ul class="fc-lista">'+(vista.map(a=>'<li class="fc-item"><span class="fc-ico" aria-hidden="true">'+TIPOS[a.k][0]+'</span><div class="fc-txt"><strong>'+esc(TIPOS[a.k][2])+'</strong><span>'+esc(a.d||'')+'</span></div><div class="fc-der"><span class="fc-e">'+esc(a.e||'')+'</span><span class="muted">'+(a.f?fechaHora(a.f):'')+'</span></div></li>').join('')||'<li class="muted fc-item">Sin actividad registrada.</li>')+'</ul>'+
+  (filtradas.length>50?'<button type="button" class="mini fc-todo" onclick="fichaCasaVerTodo()">'+(fichaCasaTodo?'Ver solo los últimos 50':'Ver todo ('+filtradas.length+')')+'</button>':'')+
  '</div>';
  window.fotoPerfilHidratar?.(ficha);
+ fichaCargarAccesos(casaId);
 }
 function resumenDeudaCasa(casaId){
  const hoy=new Date().toISOString().slice(0,10),qs=cuotas.filter(q=>String(casaIdDeRegistro(q))===String(casaId));let deuda=0,pagadoTotal=0,vencidas=0,pendientes=0;
