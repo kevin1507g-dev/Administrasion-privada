@@ -279,7 +279,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
-<link rel="stylesheet" href="./reporte-pago.css?v=2" />
+<link rel="stylesheet" href="./reporte-pago.css?v=3" />
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
@@ -1646,7 +1646,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div class="card residentOnly" id="reportePagoCard">
     <h3>📤 Reportar un pago</h3>
-    <p class="muted">Sube la foto, captura o PDF de tu comprobante de transferencia. El sistema lee el folio, el monto y la terminación de la cuenta, y si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
+    <p class="muted">Sube la foto, captura o PDF de tu comprobante de transferencia. El escáner lee el monto, la fecha, la clave de rastreo y la cuenta destino, y revisa que el pago sea a la cuenta de la administración y que el comprobante no se haya usado antes. Si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
     <div id="reportePagoForm">
       <label>1. Tu deuda</label>
       <div id="rpCuotas" class="rp-cuotas"></div>
@@ -1655,8 +1655,9 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <p id="rpSinCuentas" class="muted" hidden>La administración aún no registra la terminación de sus cuentas. Avísale para poder reportar pagos aquí.</p>
       <label for="rpArchivo">3. Comprobante (foto, captura de pantalla o PDF)</label>
       <input id="rpArchivo" type="file" accept="image/*,application/pdf">
-      <div class="fileHint">Se lee en tu teléfono; solo se guarda una copia para que la administración la revise.</div>
+      <div class="fileHint">Para leerlo, el servidor lo envía a un servicio de inteligencia artificial (OpenAI); se guarda una copia para que la administración la revise. Si el escáner no está disponible, se lee en tu teléfono y el pago pasa a revisión.</div>
       <div id="rpEscaneo" class="rp-escaneo" role="status" aria-live="polite"></div>
+      <div id="rpEscaner"></div>
       <div id="rpVista"></div>
       <div id="rpDatos" class="form" hidden>
         <div><label for="rpFolio">Folio / clave de rastreo / no. de operación</label><input id="rpFolio" maxlength="50" autocomplete="off"><div id="rpFolioNota" class="fileHint"></div></div>
@@ -1673,7 +1674,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 
   <div class="card adminOnly" id="reportesPagoCard">
     <h3>📥 Pagos reportados por residentes</h3>
-    <p class="muted">Los residentes suben su comprobante y el sistema lee el folio, el monto y la terminación de la cuenta. Si los datos se leyeron sin cambios y la terminación es de tu cuenta, el pago <b>se aprueba solo</b> (cubre la deuda y el excedente adelanta mensualidades). Un folio repetido se rechaza solo. Aquí quedan para revisión los que el residente corrigió a mano. Verifica en tu banco los aprobados: Sistema Admin puede rechazar y revertir cualquiera.</p>
+    <p class="muted">Los residentes suben su comprobante y el escáner del servidor lo analiza con IA: lee los datos y valida la CLABE (dígito verificador), la clave de rastreo SPEI, que la cuenta destino sea tuya, la fecha, el estado de la operación y señales de edición. Si todo está bien y el residente no cambió nada, el pago <b>se aprueba solo</b> (cubre la deuda y el excedente adelanta mensualidades). Un comprobante o folio repetido se rechaza solo. Aquí quedan para revisión los demás, con el análisis del escáner. Verifica en tu banco los aprobados: Sistema Admin puede rechazar y revertir cualquiera.</p>
     <div id="reportesPagoAviso" class="rp-aviso"></div>
     <h4 style="margin:14px 0 4px">⏳ Por revisar</h4>
     <div id="reportesPagoAdmin"><p class="muted">Cargando…</p></div>
@@ -1682,6 +1683,9 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     </details>
     <details style="margin-top:14px"><summary>❌ Rechazados y cancelados <span id="reportesPagoHistorialN"></span></summary>
       <div id="reportesPagoHistorial"></div>
+    </details>
+    <details style="margin-top:14px"><summary>🚫 Intentos con comprobante repetido <span id="reportesPagoRepetidosN"></span></summary>
+      <div id="reportesPagoRepetidos"></div>
     </details>
   </div>
 
@@ -9444,7 +9448,7 @@ async function actualizarVistaActiva(){
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./comprobante-ocr.js?v=3"></script>
-<script src="./reporte-pago.js?v=3"></script>
+<script src="./reporte-pago.js?v=4"></script>
 <script src="./cuotas-secciones.js?v=2"></script>
 <script src="./panel-admin-secciones.js?v=7"></script>
 <script src="./accesos-secciones.js?v=2"></script>
