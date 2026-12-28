@@ -392,6 +392,29 @@ Reglas de la función:
 - Si el archivo ya tiene análisis, se devuelve sin volver a pagar la IA.
 - Los registros (`console.log`) solo llevan la decisión, el riesgo, el tipo de archivo, el tiempo y los tokens: nunca nombres, cuentas, montos ni rutas.
 
+**🧪 Probar el lector de comprobantes** (Cuotas → 📥 Pagos reportados, solo Administración y Sistema Admin):
+
+- Subes cualquier comprobante (foto, captura o PDF) y ves lo que haría el escáner si lo subiera un residente.
+- La pantalla muestra:
+  - el veredicto: ✅ se aprobaría solo, 🔎 quedaría por revisar o 🚫 se rechazaría por repetido;
+  - todos los datos que leyó, marcando los que no pudo leer;
+  - las dudas de la IA y las señales de edición que vio;
+  - cada validación, con los errores primero;
+  - el análisis del archivo (tipo, tamaño, editor, guardados encima);
+  - los datos para el CEP de Banxico;
+  - el detalle técnico: modelo, tiempo, tokens y el JSON completo.
+- Opcional: escribe una CLABE o terminación, el titular y el banco para compararlo con esa cuenta en vez de los métodos de pago registrados. Sirve para probar la comparación de la cuenta destino aunque todavía no haya métodos de pago.
+- **No se guarda nada:**
+  - no sube el archivo a Storage;
+  - no registra el análisis;
+  - no crea reportes ni pagos;
+  - no envía avisos.
+
+  Solo consulta si el comprobante ya estaba registrado, para avisar que sería un duplicado.
+- Las fotos se recomprimen antes de enviarse, igual que las de los residentes, para que el resultado sea el mismo.
+- Cuenta para el límite de 200 análisis por día del personal.
+- Petición: `{ "prueba": true, "archivo_base64": "...", "tipo": "image/jpeg", "cuenta"?: { "clabe", "terminacion", "beneficiario", "banco" } }`, con la sesión de Administración o Sistema Admin. Un residente recibe 403.
+
 **Modo diagnóstico** (para probar sin guardar nada):
 
 - encabezado `x-diagnostico-secret` con el valor del secreto `comprobantes_diagnostico_secret` del Vault;

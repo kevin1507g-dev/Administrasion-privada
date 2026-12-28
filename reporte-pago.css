@@ -37,3 +37,15 @@
 #cuotas .rp-cep{margin-top:8px;display:grid;gap:2px}
 #cuotas .rp-cep a{font-weight:600;color:#7dd3fc}
 #cuotas .rp-cep .muted{font-size:.85em;overflow-wrap:anywhere}
+/* Probar el lector de comprobantes (administración) */
+#cuotas .rp-prueba-form{display:grid;gap:10px;margin:10px 0}
+#cuotas .rp-prueba-form label{display:grid;gap:4px}
+#cuotas .rp-prueba-cuenta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0;padding:10px 12px;border:1px solid #334155;border-radius:12px}
+#cuotas .rp-prueba-cuenta legend{padding:0 6px;font-weight:600}
+#cuotas .rp-prueba-cuenta p{grid-column:1/-1;margin:0}
+#cuotas .rp-prueba-form button{justify-self:start}
+#cuotas .rp-veredicto{font-size:1.15em;font-weight:700}
+#cuotas .rp-hallazgos .rp-h-ok{color:#bbf7d0}
+#cuotas .rp-falta{color:#94a3b8;font-style:italic}
+#cuotas .rp-prueba-sec{margin:10px 0 4px;font-weight:600}
+#cuotas .rp-json{max-height:320px;overflow:auto;padding:10px;border-radius:10px;background:#020617;color:#cbd5e1;font-size:.82em;white-space:pre-wrap;overflow-wrap:anywhere}

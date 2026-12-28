@@ -279,7 +279,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
-<link rel="stylesheet" href="./reporte-pago.css?v=3" />
+<link rel="stylesheet" href="./reporte-pago.css?v=4" />
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
@@ -1686,6 +1686,22 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     </details>
     <details style="margin-top:14px"><summary>🚫 Intentos con comprobante repetido <span id="reportesPagoRepetidosN"></span></summary>
       <div id="reportesPagoRepetidos"></div>
+    </details>
+    <details style="margin-top:14px" id="rpPrueba"><summary>🧪 Probar el lector de comprobantes</summary>
+      <p class="muted">Sube cualquier comprobante (foto, captura o PDF) para ver qué lee el escáner y qué validaciones pasa, como si lo subiera un residente. <b>No se guarda nada ni se registra ningún pago.</b> Para leerlo se envía a la IA (OpenAI).</p>
+      <div class="rp-prueba-form">
+        <label>Comprobante<input type="file" id="rpPruebaArchivo" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+        <fieldset class="rp-prueba-cuenta">
+          <legend>Compararlo con una cuenta (opcional)</legend>
+          <p class="muted" id="rpPruebaCuentasTxt">Si lo dejas vacío, se compara con los métodos de pago registrados.</p>
+          <label>CLABE (18 dígitos)<input id="rpPruebaClabe" inputmode="numeric" maxlength="22" autocomplete="off" placeholder="Ej. 072180001234567897"></label>
+          <label>o terminación (4 dígitos)<input id="rpPruebaTerm" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="7897"></label>
+          <label>Titular<input id="rpPruebaTitular" maxlength="120" autocomplete="off" placeholder="Nombre del beneficiario"></label>
+          <label>Banco<input id="rpPruebaBanco" maxlength="60" autocomplete="off" placeholder="Banorte"></label>
+        </fieldset>
+        <button type="button" id="rpPruebaBtn" class="primary">🤖 Analizar comprobante</button>
+      </div>
+      <div id="rpPruebaResultado"></div>
     </details>
   </div>
 
@@ -9448,7 +9464,7 @@ async function actualizarVistaActiva(){
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./comprobante-ocr.js?v=3"></script>
-<script src="./reporte-pago.js?v=4"></script>
+<script src="./reporte-pago.js?v=5"></script>
 <script src="./cuotas-secciones.js?v=2"></script>
 <script src="./panel-admin-secciones.js?v=7"></script>
 <script src="./accesos-secciones.js?v=2"></script>
