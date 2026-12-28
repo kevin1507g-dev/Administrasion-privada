@@ -286,6 +286,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./telefonos-admin-secciones.css?v=4" />
 <link rel="stylesheet" href="./control-reloj.css?v=1" />
 <link rel="stylesheet" href="./mapa-casas.css?v=1" />
+<link rel="stylesheet" href="./fotos-perfil.css?v=1" />
 <link rel="stylesheet" href="./interfon-voice-preparacion.css?v=1" />
 <link rel="stylesheet" href="./interfon-whatsapp-demo.css?v=1" />
 <link rel="stylesheet" href="./actualizar-cuadros.css?v=2" />
@@ -458,8 +459,21 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     </select>
   </div>
   <button type="button" class="appTopbarLink residentAdminOnly" onclick="show('notificaciones')">🔔 Notificaciones</button>
+  <button id="miFotoBtn" type="button" class="fp-btn" onclick="fotoPerfilAbrir()" hidden aria-label="Mi foto de perfil"></button>
   <button id="uiThemeButton" type="button" class="uiThemeButton" onclick="toggleUiTheme()" aria-label="Cambiar tema de colores" title="Cambiar tema visual">☀️</button>
 </header>
+
+<dialog id="miFotoDialog" class="fp-dialog" aria-labelledby="miFotoTit">
+ <form method="dialog" class="fp-form">
+  <h3 id="miFotoTit">📷 Mi foto de perfil</h3>
+  <div id="miFotoPrevia" class="fp-previa"></div>
+  <p class="muted fp-nota">Solo la ven tú, Administración y Sistema Admin.</p>
+  <label class="fp-subir">Elegir foto<input id="miFotoInput" type="file" accept="image/jpeg,image/png,image/webp" onchange="fotoPerfilSubir(this.files[0]);this.value=''"></label>
+  <button id="miFotoQuitar" type="button" class="danger" onclick="fotoPerfilQuitar()" hidden>Quitar foto</button>
+  <p id="miFotoMsg" class="fp-msg" aria-live="polite"></p>
+  <button class="mini" value="cerrar">Cerrar</button>
+ </form>
+</dialog>
 
 <section id="inicio" class="active">
 <div class="dashboardHero">
@@ -3186,7 +3200,7 @@ function renderResidentes(){
   });
 
   body.innerHTML = lista.map(x=>`<tr class="perfil-${x.rol==='residente'?'residente':x.rol==='admin'?'admin':x.rol==='owner'?'owner':'otro'}">
-    <td>${esc(x.nombre||'')}</td>
+    <td><span class="fp-fila">${window.fotoPerfilAvatar?fotoPerfilAvatar(x,30):''}${esc(x.nombre||'')}${profile?.rol==='owner'&&x.foto_path&&x.id!==user?.id?` <button type="button" class="mini" title="Quitar foto inapropiada" onclick="fotoPerfilQuitar('${x.id}')">🚫📷</button>`:''}</span></td>
     <td><strong>${esc(x.unidad||'')}</strong></td>
     <td>${esc(x.rol==='owner'?'👑 Sistema Admin':(x.rol||''))}</td>
     <td>${x.estado_registro==='pendiente'
@@ -3205,6 +3219,7 @@ function renderResidentes(){
           : '<span class="muted">—</span>'))}
     </td>
   </tr>`).join('');
+  window.fotoPerfilHidratar?.(body);
 }
 
 async function eliminarPago(id){
@@ -4491,6 +4506,7 @@ async function enter(){
  document.querySelectorAll('.paymentMethodsOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
  document.querySelectorAll('.cameraOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
  document.querySelectorAll('.residentAdminOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
+ window.fotoPerfilBoton?.();
  // Iniciar IA antes de cargar módulos ajenos y consultas remotas.
  if(typeof window.aiInitialize==='function')window.aiInitialize();
  cFecha.value=new Date().toISOString().slice(0,10); if(document.getElementById('resFecha')) resFecha.value=new Date().toISOString().slice(0,10);
@@ -7207,13 +7223,14 @@ function renderHistorial(){
  ficha.innerHTML='<div class="card fc'+(est?' mc-'+est.estado:'')+'">'+
   '<div class="fc-enc"><div class="mc-techo fc-techo"><span class="mc-num">'+esc(numero)+'</span></div>'+
   '<div class="fc-tit"><h3>Casa '+esc(numero)+'</h3><p class="muted">'+(est?esc(est.icono+' '+est.txt)+' · ':'')+(residentes.length===1?'1 residente':residentes.length+' residentes')+'</p>'+
-  (admin&&residentes.length?'<p class="fc-res">'+residentes.map(p=>esc(p.nombre||'Residente')).join(' · ')+'</p>':'')+'</div>'+
+  (admin&&residentes.length?'<p class="fc-res">'+residentes.map(p=>'<span class="fp-fila">'+(window.fotoPerfilAvatar?fotoPerfilAvatar(p,26):'')+esc(p.nombre||'Residente')+'</span>').join(' ')+'</p>':'')+'</div>'+
   (admin?'<button type="button" class="mini fc-x" onclick="fichaCasaCerrar()" aria-label="Cerrar ficha">✕</button>':'')+'</div>'+
   '<div class="fc-kpis">'+kpi('Deuda',money(deuda),deuda>0.009?'fc-rojo':'fc-verde')+kpi('Pagos',n.pago)+kpi('Visitas',n.visita)+kpi('Reportes',n.mant)+kpi('Paquetes',n.paquete)+kpi('Reservaciones',n.reserva)+'</div>'+
   '<h4 class="fc-h">Actividad reciente</h4>'+
   '<div class="fc-filtros">'+chip('todo','Todo',acts.length)+Object.entries(TIPOS).filter(([k])=>n[k]).map(([k,[i,t]])=>chip(k,i+' '+t,n[k])).join('')+'</div>'+
   '<ul class="fc-lista">'+(vista.map(a=>'<li class="fc-item"><span class="fc-ico" aria-hidden="true">'+TIPOS[a.k][0]+'</span><div class="fc-txt"><strong>'+esc(TIPOS[a.k][2])+'</strong><span>'+esc(a.d||'')+'</span></div><div class="fc-der"><span class="fc-e">'+esc(a.e||'')+'</span><span class="muted">'+(a.f?fechaHora(a.f):'')+'</span></div></li>').join('')||'<li class="muted fc-item">Sin actividad registrada.</li>')+'</ul>'+
  '</div>';
+ window.fotoPerfilHidratar?.(ficha);
 }
 function resumenDeudaCasa(casaId){
  const hoy=new Date().toISOString().slice(0,10),qs=cuotas.filter(q=>String(casaIdDeRegistro(q))===String(casaId));let deuda=0,pagadoTotal=0,vencidas=0,pendientes=0;
@@ -9391,6 +9408,7 @@ async function actualizarVistaActiva(){
 <script src="./coral-telefono-personal.js?v=2"></script>
 <script src="./control-reloj.js?v=2"></script>
 <script src="./mapa-casas.js?v=1"></script>
+<script src="./fotos-perfil.js?v=1"></script>
 <script src="./telefonos-admin-secciones.js?v=4"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
 <script>

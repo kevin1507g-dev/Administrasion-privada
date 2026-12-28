@@ -1,0 +1,20 @@
+// Foto de perfil: bucket privado, cada quien la suya, solo el personal ve las ajenas.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const leer=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const sql=leer("database/fotos_perfil_20261228.sql"),js=leer("fotos-perfil.js"),html=leer("index.html");
+assert.match(sql,/'avatares','avatares',false/);
+assert.match(sql,/"avatar ver"[\s\S]*foldername\(name\)\)\[1\]=\(select auth\.uid\(\)\)::text[\s\S]*in \('admin','owner'\)/);
+assert.match(sql,/"avatar subir propio"[\s\S]*'\^'\|\|\(select auth\.uid\(\)\)::text/);
+assert.match(sql,/rol='owner'/);
+assert.match(sql,/zz_proteger_foto_path/);
+assert.doesNotMatch(js,/getPublicUrl/);
+assert.match(js,/createSignedUrls/);
+const {iniciales,avatar}=createRequire(import.meta.url)("../fotos-perfil.js");
+assert.equal(iniciales("kevin gómez"),"KG");
+assert.equal(iniciales(""),"?");
+assert.doesNotMatch(avatar({nombre:'<img onerror=x>',foto_path:'"x'}),/<img/);
+assert.match(html,/id="miFotoBtn"/);
+assert.match(html,/fotos-perfil\.js\?v=1/);
+console.log("PASS: foto de perfil.");
