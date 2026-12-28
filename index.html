@@ -279,12 +279,14 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
-<link rel="stylesheet" href="./reporte-pago.css?v=2" />
+<link rel="stylesheet" href="./reporte-pago.css?v=3" />
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
 <link rel="stylesheet" href="./telefonos-admin-secciones.css?v=4" />
 <link rel="stylesheet" href="./control-reloj.css?v=1" />
+<link rel="stylesheet" href="./mapa-casas.css?v=2" />
+<link rel="stylesheet" href="./fotos-perfil.css?v=1" />
 <link rel="stylesheet" href="./interfon-voice-preparacion.css?v=1" />
 <link rel="stylesheet" href="./interfon-whatsapp-demo.css?v=1" />
 <link rel="stylesheet" href="./actualizar-cuadros.css?v=2" />
@@ -457,8 +459,21 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     </select>
   </div>
   <button type="button" class="appTopbarLink residentAdminOnly" onclick="show('notificaciones')">🔔 Notificaciones</button>
+  <button id="miFotoBtn" type="button" class="fp-btn" onclick="fotoPerfilAbrir()" hidden aria-label="Mi foto de perfil"></button>
   <button id="uiThemeButton" type="button" class="uiThemeButton" onclick="toggleUiTheme()" aria-label="Cambiar tema de colores" title="Cambiar tema visual">☀️</button>
 </header>
+
+<dialog id="miFotoDialog" class="fp-dialog" aria-labelledby="miFotoTit">
+ <form method="dialog" class="fp-form">
+  <h3 id="miFotoTit">📷 Mi foto de perfil</h3>
+  <div id="miFotoPrevia" class="fp-previa"></div>
+  <p class="muted fp-nota">Solo la ven tú, Administración y Sistema Admin.</p>
+  <label class="fp-subir">Elegir foto<input id="miFotoInput" type="file" accept="image/jpeg,image/png,image/webp" onchange="fotoPerfilSubir(this.files[0]);this.value=''"></label>
+  <button id="miFotoQuitar" type="button" class="danger" onclick="fotoPerfilQuitar()" hidden>Quitar foto</button>
+  <p id="miFotoMsg" class="fp-msg" aria-live="polite"></p>
+  <button class="mini" value="cerrar">Cerrar</button>
+ </form>
+</dialog>
 
 <section id="inicio" class="active">
 <div class="dashboardHero">
@@ -1631,7 +1646,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   </div>
   <div class="card residentOnly" id="reportePagoCard">
     <h3>📤 Reportar un pago</h3>
-    <p class="muted">Sube la foto, captura o PDF de tu comprobante de transferencia. El sistema lee el folio, el monto y la terminación de la cuenta, y si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
+    <p class="muted">Sube la foto, captura o PDF de tu comprobante de transferencia. El escáner lee el monto, la fecha, la clave de rastreo y la cuenta destino, y revisa que el pago sea a la cuenta de la administración y que el comprobante no se haya usado antes. Si todo coincide <b>tu pago se aprueba al instante</b>: primero cubre tu deuda y, si pagaste de más, adelanta mensualidades.</p>
     <div id="reportePagoForm">
       <label>1. Tu deuda</label>
       <div id="rpCuotas" class="rp-cuotas"></div>
@@ -1640,8 +1655,9 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
       <p id="rpSinCuentas" class="muted" hidden>La administración aún no registra la terminación de sus cuentas. Avísale para poder reportar pagos aquí.</p>
       <label for="rpArchivo">3. Comprobante (foto, captura de pantalla o PDF)</label>
       <input id="rpArchivo" type="file" accept="image/*,application/pdf">
-      <div class="fileHint">Se lee en tu teléfono; solo se guarda una copia para que la administración la revise.</div>
+      <div class="fileHint">Para leerlo, el servidor lo envía a un servicio de inteligencia artificial (OpenAI); se guarda una copia para que la administración la revise. Si el escáner no está disponible, se lee en tu teléfono y el pago pasa a revisión.</div>
       <div id="rpEscaneo" class="rp-escaneo" role="status" aria-live="polite"></div>
+      <div id="rpEscaner"></div>
       <div id="rpVista"></div>
       <div id="rpDatos" class="form" hidden>
         <div><label for="rpFolio">Folio / clave de rastreo / no. de operación</label><input id="rpFolio" maxlength="50" autocomplete="off"><div id="rpFolioNota" class="fileHint"></div></div>
@@ -1658,7 +1674,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 
   <div class="card adminOnly" id="reportesPagoCard">
     <h3>📥 Pagos reportados por residentes</h3>
-    <p class="muted">Los residentes suben su comprobante y el sistema lee el folio, el monto y la terminación de la cuenta. Si los datos se leyeron sin cambios y la terminación es de tu cuenta, el pago <b>se aprueba solo</b> (cubre la deuda y el excedente adelanta mensualidades). Un folio repetido se rechaza solo. Aquí quedan para revisión los que el residente corrigió a mano. Verifica en tu banco los aprobados: Sistema Admin puede rechazar y revertir cualquiera.</p>
+    <p class="muted">Los residentes suben su comprobante y el escáner del servidor lo analiza con IA: lee los datos y valida la CLABE (dígito verificador), la clave de rastreo SPEI, que la cuenta destino sea tuya, la fecha, el estado de la operación y señales de edición. Si todo está bien y el residente no cambió nada, el pago <b>se aprueba solo</b> (cubre la deuda y el excedente adelanta mensualidades). Un comprobante o folio repetido se rechaza solo. Aquí quedan para revisión los demás, con el análisis del escáner. Verifica en tu banco los aprobados: Sistema Admin puede rechazar y revertir cualquiera.</p>
     <div id="reportesPagoAviso" class="rp-aviso"></div>
     <h4 style="margin:14px 0 4px">⏳ Por revisar</h4>
     <div id="reportesPagoAdmin"><p class="muted">Cargando…</p></div>
@@ -1667,6 +1683,9 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
     </details>
     <details style="margin-top:14px"><summary>❌ Rechazados y cancelados <span id="reportesPagoHistorialN"></span></summary>
       <div id="reportesPagoHistorial"></div>
+    </details>
+    <details style="margin-top:14px"><summary>🚫 Intentos con comprobante repetido <span id="reportesPagoRepetidosN"></span></summary>
+      <div id="reportesPagoRepetidos"></div>
     </details>
   </div>
 
@@ -2392,9 +2411,9 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 </section>
 
 <section id="historialCasa" class="residentAdminOnly"><h2>📚 Historial por casa</h2>
-<div class="adminOnly card"><label>Selecciona casa</label><select id="histResidente" onchange="renderHistorial()"></select></div>
-<div id="historialResumen" class="grid" style="margin-top:14px"></div>
-<div class="card table" style="margin-top:14px"><h3 style="padding:14px 14px 0">Actividad reciente</h3><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Estado / Monto</th></tr></thead><tbody id="historialRows"></tbody></table></div>
+<div class="adminOnly card" id="mapaCasasRoot" hidden></div>
+<div hidden><label for="histResidente">Selecciona casa</label><select id="histResidente" onchange="renderHistorial()"></select></div>
+<div id="fichaCasa" style="margin-top:14px" aria-live="polite"></div>
 </section>
 
 <section id="accesos"><h2>📋 Historial de accesos</h2><div class="card staffOnly"><h3>➕ Registrar acceso manual</h3><div class="form">
@@ -3185,7 +3204,7 @@ function renderResidentes(){
   });
 
   body.innerHTML = lista.map(x=>`<tr class="perfil-${x.rol==='residente'?'residente':x.rol==='admin'?'admin':x.rol==='owner'?'owner':'otro'}">
-    <td>${esc(x.nombre||'')}</td>
+    <td><span class="fp-fila">${window.fotoPerfilAvatar?fotoPerfilAvatar(x,30):''}${esc(x.nombre||'')}${profile?.rol==='owner'&&x.foto_path&&x.id!==user?.id?` <button type="button" class="mini" title="Quitar foto inapropiada" onclick="fotoPerfilQuitar('${x.id}')">🚫📷</button>`:''}</span></td>
     <td><strong>${esc(x.unidad||'')}</strong></td>
     <td>${esc(x.rol==='owner'?'👑 Sistema Admin':(x.rol||''))}</td>
     <td>${x.estado_registro==='pendiente'
@@ -3204,6 +3223,7 @@ function renderResidentes(){
           : '<span class="muted">—</span>'))}
     </td>
   </tr>`).join('');
+  window.fotoPerfilHidratar?.(body);
 }
 
 async function eliminarPago(id){
@@ -4490,6 +4510,7 @@ async function enter(){
  document.querySelectorAll('.paymentMethodsOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
  document.querySelectorAll('.cameraOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
  document.querySelectorAll('.residentAdminOnly').forEach(x=>x.classList.toggle('hidden',!['owner','admin','residente'].includes(profile.rol)));
+ window.fotoPerfilBoton?.();
  // Iniciar IA antes de cargar módulos ajenos y consultas remotas.
  if(typeof window.aiInitialize==='function')window.aiInitialize();
  cFecha.value=new Date().toISOString().slice(0,10); if(document.getElementById('resFecha')) resFecha.value=new Date().toISOString().slice(0,10);
@@ -4519,12 +4540,23 @@ async function enter(){
  // Ventana para registrar y verificar el celular del residente (Portero Virtual).
  if(profile.rol==='residente')window.interfonRegistroResidenteIniciar?.();
 }
+// Supabase entrega como máximo 1000 filas por consulta: se piden por páginas para no perder historial.
+async function todasLasFilas(consulta,tam=1000){
+ const filas=[];
+ for(let desde=0;desde<200000;desde+=tam){
+  const {data,error}=await consulta().range(desde,desde+tam-1);
+  if(error)return {data:filas.length?filas:null,error};
+  filas.push(...(data||[]));
+  if(!data||data.length<tam)break;
+ }
+ return {data:filas,error:null};
+}
 async function loadAll(){
  const [ca,pr,cu,pa,vi,ac,ev,ct,ga,mp,av,rp,inc,im,ia,en,cs,cm,nt,nl,pk,rs,dc,em]=await Promise.all([
    sb.from('casas').select('*').order('numero',{ascending:true}),
    ['owner','admin','residente'].includes(profile.rol)?sb.from('profiles').select('*').order('nombre'):Promise.resolve({data:[profile]}),
-   sb.from('cuotas').select('*').order('created_at',{ascending:false}),
-   sb.from('pagos').select('*').order('created_at',{ascending:false}),
+   todasLasFilas(()=>sb.from('cuotas').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
+   todasLasFilas(()=>sb.from('pagos').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),
    sb.from('visitas').select('*').order('created_at',{ascending:false}),
    ['owner','admin','guardia'].includes(profile.rol)?sb.from('accesos').select('*').order('created_at',{ascending:false}):Promise.resolve({data:[]}),
    sb.from('eventos').select('*').order('fecha',{ascending:true}).order('hora',{ascending:true}),
@@ -7174,14 +7206,95 @@ function renderEmergencia(){
 }
 
 
+// Ficha de la casa (Historial por casa). El personal elige la casa en el mapa; el residente ve la suya.
+let fichaCasaFiltro='todo',fichaCasaTodo=false;
+const fichaAccesos=new Map(); // casaId -> {t, lista|null, error}
+function fichaCasaVerTodo(){fichaCasaTodo=!fichaCasaTodo;renderHistorial();}
+async function fichaCargarAccesos(casaId){
+ const c=fichaAccesos.get(casaId);
+ if(c&&(c.cargando||Date.now()-c.t<60000))return;
+ fichaAccesos.set(casaId,{t:Date.now(),cargando:true,lista:c?.lista||null});
+ const {data,error}=await sb.rpc('historial_casa_accesos',{p_casa:casaId,p_limite:7});
+ fichaAccesos.set(casaId,{t:Date.now(),lista:error?null:(data||[]),error:error?(error.message||'Error'):null});
+ if(String(document.getElementById('histResidente')?.value||profile?.casa_id||'')===String(casaId)||!isAdminProfileRole(profile?.rol))renderHistorial();
+}
+function fichaAccesosHtml(casaId){
+ const c=fichaAccesos.get(casaId);
+ if(!c||(!c.lista&&!c.error))return '<p class="muted">Cargando accesos…</p>';
+ if(c.error)return '<p class="muted">No se pudieron cargar los accesos: '+esc(c.error)+'</p>';
+ if(!c.lista.length)return '<p class="muted">Sin accesos registrados.</p>';
+ const PUERTA={porton:'🚗 Portón',porton_2hojas:'🚗 Portón (2 hojas)',peatonal:'🚶 Peatonal'};
+ const MEDIO={app:'App',huella:'Huella',paqueteria:'Paquetería'};
+ const EST={pulse_confirmed:'✅ Abrió',dispatched:'⏳ Enviado',expired:'⌛ Sin respuesta',cancelled:'✖️ Cancelado',pending:'⏳ Pendiente'};
+ return '<ul class="fc-lista">'+c.lista.map(a=>{
+  const p=a.actor_id&&profiles.find(x=>x.id===a.actor_id);
+  const av=window.fotoPerfilAvatar?fotoPerfilAvatar(p||{nombre:a.quien},34):'';
+  return '<li class="fc-item">'+av+'<div class="fc-txt"><strong>'+esc(a.quien||'—')+'</strong><span>'+esc(PUERTA[a.puerta]||a.puerta||'')+' · '+esc(MEDIO[a.medio]||a.medio||'')+'</span></div><div class="fc-der"><span class="fc-e">'+esc(EST[a.estado]||a.estado||'')+'</span><span class="muted">'+(a.fecha?fechaHora(a.fecha):'')+'</span></div></li>';
+ }).join('')+'</ul>';
+}
+function fichaPagosPorMesHtml(qs,ps){
+ const mesDe=f=>{const d=f?new Date(String(f).length<=10?f+'T12:00:00':f):null;return d&&!isNaN(d)?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):'sin-fecha';};
+ const meses=new Map(),add=(k,x)=>{if(!meses.has(k))meses.set(k,[]);meses.get(k).push(x);};
+ const hoy=new Date().toISOString().slice(0,10);
+ qs.forEach(q=>{
+  const pq=ps.filter(p=>String(p.cuota_id)===String(q.id));
+  const pagado=pq.reduce((a,p)=>a+Number(p.monto||0),0),monto=Number(q.monto||0),saldo=Math.max(0,monto-pagado);
+  const ultimo=pq.map(p=>p.fecha||p.created_at).filter(Boolean).sort().pop();
+  const estado=saldo<=0.009?['✅ Pagada','fc-ok']:pagado>0?['🟡 Parcial','fc-par']:(q.vencimiento&&String(q.vencimiento).slice(0,10)<hoy?['🔴 Vencida','fc-ven']:['⏳ Pendiente','fc-pen']);
+  add(mesDe(q.vencimiento||q.created_at),{c:q.concepto||'Cuota',monto,pagado,saldo,estado,ultimo,metodo:[...new Set(pq.map(p=>p.metodo).filter(Boolean))].join(', ')});
+ });
+ ps.filter(p=>!p.cuota_id||!qs.some(q=>String(q.id)===String(p.cuota_id))).forEach(p=>add(mesDe(p.fecha||p.created_at),{c:'Pago sin cuota',monto:0,pagado:Number(p.monto||0),saldo:0,estado:['💵 Pago','fc-ok'],ultimo:p.fecha||p.created_at,metodo:p.metodo||''}));
+ if(!meses.size)return '<p class="muted">Sin cuotas ni pagos registrados.</p>';
+ const nombreMes=k=>k==='sin-fecha'?'Sin fecha':(t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date(k+'-15T12:00:00').toLocaleDateString('es-MX',{month:'long',year:'numeric'}));
+ return '<div class="fc-meses">'+[...meses.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([k,xs])=>{
+  const tot=xs.reduce((a,x)=>a+x.pagado,0),sal=xs.reduce((a,x)=>a+x.saldo,0);
+  return '<div class="fc-mes"><div class="fc-mes-enc"><strong>'+esc(nombreMes(k))+'</strong><span>Pagado '+money(tot)+(sal>0.009?' · <b class="fc-rojo-t">Debe '+money(sal)+'</b>':'')+'</span></div>'+
+   xs.map(x=>'<div class="fc-mes-fila"><span>'+esc(x.c)+(x.metodo?' <small class="muted">· '+esc(x.metodo)+'</small>':'')+'</span><span class="fc-est '+x.estado[1]+'">'+esc(x.estado[0])+'</span><span class="fc-mes-m">'+(x.monto?money(x.monto)+' · ':'')+'pagó '+money(x.pagado)+(x.ultimo?' <small class="muted">'+esc(String(x.ultimo).slice(0,10))+'</small>':'')+'</span></div>').join('')+'</div>';
+ }).join('')+'</div>';
+}
+function fichaCasaFiltrar(t){fichaCasaFiltro=t;renderHistorial();}
+function fichaCasaCerrar(){const s=document.getElementById('histResidente');if(s)s.value='';renderHistorial();}
 function renderHistorial(){
- const resumen=document.getElementById('historialResumen'),body=document.getElementById('historialRows');if(!resumen||!body||!['owner','admin','residente'].includes(profile?.rol))return;
- let casaId=profile.casa_id||null;if(isAdminProfileRole(profile.rol))casaId=document.getElementById('histResidente')?.value||null;
- if(!casaId){resumen.innerHTML='<div class="card muted">Selecciona una casa.</div>';body.innerHTML='';return;}
- const qs=cuotas.filter(x=>String(casaIdDeRegistro(x))===String(casaId)),ps=pagos.filter(x=>String(casaIdDeRegistro(x))===String(casaId)),vs=visitas.filter(x=>String(casaIdDeRegistro(x))===String(casaId)),reps=reportes.filter(x=>String(casaIdDeRegistro(x))===String(casaId)),pks=paquetes.filter(x=>String(casaIdDeRegistro(x))===String(casaId)),rss=reservas.filter(x=>String(casaIdDeRegistro(x))===String(casaId));
+ const ficha=document.getElementById('fichaCasa');if(!ficha||!['owner','admin','residente'].includes(profile?.rol))return;
+ const admin=isAdminProfileRole(profile.rol);
+ let casaId=profile.casa_id||null;if(admin)casaId=document.getElementById('histResidente')?.value||null;
+ window.mapaCasasRender?.();
+ if(!casaId){ficha.innerHTML='<div class="card muted fc-vacio">'+(admin?'👆 Toca una casa del mapa para ver su historial.':'Tu cuenta no tiene una casa asignada.')+'</div>';return;}
+ const de=x=>String(casaIdDeRegistro(x))===String(casaId);
+ const qs=cuotas.filter(de),ps=pagos.filter(de),vs=visitas.filter(de),reps=reportes.filter(de),pks=paquetes.filter(de),rss=reservas.filter(de);
  const deuda=qs.reduce((sum,q)=>{const pag=ps.filter(p=>String(p.cuota_id)===String(q.id)).reduce((a,p)=>a+Number(p.monto||0),0);return sum+Math.max(0,Number(q.monto||0)-pag)},0);
- resumen.innerHTML='<div class="card"><div class="muted">Casa</div><div class="kpi">'+esc(casaNumero(casaId))+'</div></div><div class="card"><div class="muted">Deuda</div><div class="kpi">'+money(deuda)+'</div></div><div class="card"><div class="muted">Pagos</div><div class="kpi">'+ps.length+'</div></div><div class="card"><div class="muted">Reportes</div><div class="kpi">'+reps.length+'</div></div><div class="card"><div class="muted">Paquetes</div><div class="kpi">'+pks.length+'</div></div>';
- const acts=[];qs.forEach(x=>acts.push({f:x.created_at||x.vencimiento,t:'Cuota',d:x.concepto,e:money(x.monto)}));ps.forEach(x=>acts.push({f:x.created_at||x.fecha,t:'Pago',d:x.metodo||'Pago',e:money(x.monto)}));vs.forEach(x=>acts.push({f:x.created_at||x.fecha,t:'Visita',d:x.visitante||'',e:x.estado||''}));reps.forEach(x=>acts.push({f:x.created_at,t:'Mantenimiento',d:x.categoria+': '+x.descripcion,e:x.estado||''}));pks.forEach(x=>acts.push({f:x.created_at,t:'Paquete',d:x.empresa||x.descripcion||'Paquete',e:x.estado||''}));rss.forEach(x=>acts.push({f:x.created_at||x.fecha,t:'Reservación',d:x.area||'',e:x.estado||''}));acts.sort((a,b)=>new Date(b.f||0)-new Date(a.f||0));body.innerHTML=acts.slice(0,50).map(a=>'<tr><td>'+(a.f?fechaHora(a.f):'')+'</td><td>'+esc(a.t)+'</td><td>'+esc(a.d||'')+'</td><td>'+esc(a.e||'')+'</td></tr>').join('')||'<tr><td colspan="4" class="muted">Sin actividad registrada.</td></tr>';
+ const numero=casaNumero(casaId),est=window.mapaCasasEstado?.(numero);
+ const residentes=profiles.filter(p=>String(p.casa_id)===String(casaId)&&p.rol==='residente'&&p.activo!==false);
+ const TIPOS={cuota:['🧾','Cuotas','Cuota'],pago:['💵','Pagos','Pago'],visita:['🚶','Visitas','Visita'],mant:['🛠️','Mantenimiento','Mantenimiento'],paquete:['📦','Paquetes','Paquete'],reserva:['📅','Reservaciones','Reservación']};
+ const acts=[];
+ qs.forEach(x=>acts.push({k:'cuota',f:x.created_at||x.vencimiento,d:x.concepto,e:money(x.monto)}));
+ ps.forEach(x=>acts.push({k:'pago',f:x.created_at||x.fecha,d:x.metodo||'Pago',e:money(x.monto)}));
+ vs.forEach(x=>acts.push({k:'visita',f:x.created_at||x.fecha,d:x.visitante||'',e:x.estado||''}));
+ reps.forEach(x=>acts.push({k:'mant',f:x.created_at,d:x.categoria+': '+x.descripcion,e:x.estado||''}));
+ pks.forEach(x=>acts.push({k:'paquete',f:x.created_at,d:x.empresa||x.descripcion||'Paquete',e:x.estado||''}));
+ rss.forEach(x=>acts.push({k:'reserva',f:x.created_at||x.fecha,d:x.area||'',e:x.estado||''}));
+ acts.sort((a,b)=>new Date(b.f||0)-new Date(a.f||0));
+ if(!TIPOS[fichaCasaFiltro]&&fichaCasaFiltro!=='todo')fichaCasaFiltro='todo';
+ const filtradas=acts.filter(a=>fichaCasaFiltro==='todo'||a.k===fichaCasaFiltro),vista=fichaCasaTodo?filtradas:filtradas.slice(0,50);
+ const n={cuota:qs.length,pago:ps.length,visita:vs.length,mant:reps.length,paquete:pks.length,reserva:rss.length};
+ const kpi=(t,v,cls='')=>'<div class="fc-kpi '+cls+'"><span>'+t+'</span><strong>'+v+'</strong></div>';
+ const chip=(k,txt,c)=>'<button type="button" class="fc-chip'+(fichaCasaFiltro===k?' fc-on':'')+'" onclick="fichaCasaFiltrar(\''+k+'\')">'+txt+(c!=null?' <b>'+c+'</b>':'')+'</button>';
+ ficha.innerHTML='<div class="card fc'+(est?' mc-'+est.estado:'')+'">'+
+  '<div class="fc-enc"><div class="mc-techo fc-techo"><span class="mc-num">'+esc(numero)+'</span></div>'+
+  '<div class="fc-tit"><h3>Casa '+esc(numero)+'</h3><p class="muted">'+(est?esc(est.icono+' '+est.txt)+' · ':'')+(residentes.length===1?'1 residente':residentes.length+' residentes')+'</p>'+
+  '</div>'+
+  (admin?'<button type="button" class="mini fc-x" onclick="fichaCasaCerrar()" aria-label="Cerrar ficha">✕</button>':'')+'</div>'+
+  (residentes.length?'<div class="fc-gente">'+residentes.map(p=>'<div class="fc-persona">'+(window.fotoPerfilAvatar?fotoPerfilAvatar(p,56):'')+'<span>'+esc(p.nombre||'Residente')+'</span></div>').join('')+'</div>':'')+
+  '<div class="fc-kpis">'+kpi('Deuda',money(deuda),deuda>0.009?'fc-rojo':'fc-verde')+kpi('Pagos',n.pago)+kpi('Visitas',n.visita)+kpi('Reportes',n.mant)+kpi('Paquetes',n.paquete)+kpi('Reservaciones',n.reserva)+'</div>'+
+  '<h4 class="fc-h">🚪 Últimos 7 accesos</h4>'+fichaAccesosHtml(casaId)+
+  '<h4 class="fc-h">📅 Pagos por mes</h4>'+fichaPagosPorMesHtml(qs,ps)+
+  '<h4 class="fc-h">Toda la actividad</h4>'+
+  '<div class="fc-filtros">'+chip('todo','Todo',acts.length)+Object.entries(TIPOS).filter(([k])=>n[k]).map(([k,[i,t]])=>chip(k,i+' '+t,n[k])).join('')+'</div>'+
+  '<ul class="fc-lista">'+(vista.map(a=>'<li class="fc-item"><span class="fc-ico" aria-hidden="true">'+TIPOS[a.k][0]+'</span><div class="fc-txt"><strong>'+esc(TIPOS[a.k][2])+'</strong><span>'+esc(a.d||'')+'</span></div><div class="fc-der"><span class="fc-e">'+esc(a.e||'')+'</span><span class="muted">'+(a.f?fechaHora(a.f):'')+'</span></div></li>').join('')||'<li class="muted fc-item">Sin actividad registrada.</li>')+'</ul>'+
+  (filtradas.length>50?'<button type="button" class="mini fc-todo" onclick="fichaCasaVerTodo()">'+(fichaCasaTodo?'Ver solo los últimos 50':'Ver todo ('+filtradas.length+')')+'</button>':'')+
+ '</div>';
+ window.fotoPerfilHidratar?.(ficha);
+ fichaCargarAccesos(casaId);
 }
 function resumenDeudaCasa(casaId){
  const hoy=new Date().toISOString().slice(0,10),qs=cuotas.filter(q=>String(casaIdDeRegistro(q))===String(casaId));let deuda=0,pagadoTotal=0,vencidas=0,pendientes=0;
@@ -9335,7 +9448,7 @@ async function actualizarVistaActiva(){
 <script src="./solicitudes-unificadas.js?v=4"></script>
 <script src="./solicitudes-baja-cuotas.js?v=1"></script>
 <script src="./comprobante-ocr.js?v=3"></script>
-<script src="./reporte-pago.js?v=3"></script>
+<script src="./reporte-pago.js?v=4"></script>
 <script src="./cuotas-secciones.js?v=2"></script>
 <script src="./panel-admin-secciones.js?v=7"></script>
 <script src="./accesos-secciones.js?v=2"></script>
@@ -9358,6 +9471,8 @@ async function actualizarVistaActiva(){
 <script src="./tema-beteles.js?v=2"></script>
 <script src="./coral-telefono-personal.js?v=2"></script>
 <script src="./control-reloj.js?v=2"></script>
+<script src="./mapa-casas.js?v=1"></script>
+<script src="./fotos-perfil.js?v=1"></script>
 <script src="./telefonos-admin-secciones.js?v=4"></script>
 <script src="./interfon-voice-demo.js?v=2"></script>
 <script>

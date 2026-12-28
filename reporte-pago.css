@@ -25,3 +25,15 @@
 #cuotas .rp-lista{margin:10px 0 0;padding-left:20px;color:#cbd5e1}
 #cuotas .rp-aplicacion{margin:6px 0;padding:8px 10px;border-radius:10px;background:#052e16;color:#bbf7d0}
 #cuotas .rp-nota{margin-top:6px;font-size:.9em}
+/* Escáner de comprobantes (IA + validaciones) */
+#cuotas .rp-escaner{margin:10px 0;padding:10px 12px;border:1px solid #334155;border-left:5px solid #38bdf8;border-radius:12px;background:#0a1628}
+#cuotas .rp-escaner.rp-esc-auto{border-left-color:#22c55e}
+#cuotas .rp-escaner.rp-esc-revisar{border-left-color:#f59e0b}
+#cuotas .rp-escaner.rp-esc-rechazar,#cuotas .rp-escaner.rp-riesgo-alto{border-left-color:#ef4444}
+#cuotas .rp-escaner .rp-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#cuotas .rp-hallazgos{margin:6px 0;padding-left:4px;list-style:none;display:grid;gap:3px}
+#cuotas .rp-hallazgos .rp-h-error{color:#fecaca}
+#cuotas .rp-hallazgos .rp-h-aviso{color:#fde68a}
+#cuotas .rp-cep{margin-top:8px;display:grid;gap:2px}
+#cuotas .rp-cep a{font-weight:600;color:#7dd3fc}
+#cuotas .rp-cep .muted{font-size:.85em;overflow-wrap:anywhere}

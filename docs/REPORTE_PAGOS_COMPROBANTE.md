@@ -10,7 +10,7 @@
    - **Fecha**.
 4. Revisa los datos. Cada campo indica si se leyó o se escribió a mano. Luego envía.
 
-La lectura ocurre en el teléfono: Tesseract.js para imágenes y pdf.js para PDF, cargados desde jsDelivr solo al usarse.
+Desde la v3 la lectura la hace el escáner del servidor (ver abajo). Si no está disponible, ocurre en el teléfono: Tesseract.js para imágenes y pdf.js para PDF, cargados desde jsDelivr solo al usarse.
 Solo se guarda una copia del comprobante (JPEG comprimido o el PDF) en `condominio-media/comprobantes/<uid>/`.
 
 ## Administración · Cuotas → 📥 Pagos reportados
@@ -47,3 +47,11 @@ Migración: `database/reportes_pago_auto_20261214.sql` (ya aplicada).
   - borra las mensualidades adelantadas que quedaron sin pagos;
   - restaura "cubierto hasta" a su valor anterior;
   - avisa al residente.
+
+## v3 — Escáner con IA en el servidor
+
+Migración: `database/escaner_comprobantes_20261228.sql`. Detalle completo: [`ESCANER_COMPROBANTES_SPEI.md`](ESCANER_COMPROBANTES_SPEI.md).
+
+- Al elegir el comprobante, la app lo sube y la función `escanear-comprobante` lo analiza (IA de visión + validaciones antifraude). La lectura en el teléfono (Tesseract/pdf.js) queda solo como respaldo; en ese caso el pago pasa a revisión.
+- **La aprobación automática ya no depende de lo que diga el teléfono.** `reportar_pago` compara contra el análisis del servidor (`p_comprobante_id`); sin análisis, el reporte queda *Por revisar* (`motivo_revision`).
+- Comprobantes repetidos (mismo archivo o misma clave de rastreo) se rechazan solos y se avisa a la administración.
