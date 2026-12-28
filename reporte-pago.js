@@ -1,8 +1,8 @@
 // Reporte de pagos con comprobante.
-// Residente: elige la cuenta y sube el comprobante. El servidor lo analiza (función escanear-comprobante:
-// IA de visión + validaciones antifraude: CLABE, clave de rastreo SPEI, cuenta destino, fecha, duplicados)
-// y llena el formulario. Solo si el escáner lo verificó, no se cambió nada y la cuenta coincide, el pago
-// se aprueba solo (reportar_pago decide en el servidor): cubre la deuda (de la más antigua) y el
+// Residente: solo sube el comprobante; no escribe ni puede cambiar ningún dato. El servidor lo analiza
+// (función escanear-comprobante: IA de visión + validaciones antifraude: CLABE, clave de rastreo SPEI,
+// cuenta destino, fecha, duplicados) y reportar_pago toma todos los datos del análisis guardado. Si el
+// escáner lo verificó, el pago se aprueba solo (reportar_pago decide en el servidor): cubre la deuda (de la más antigua) y el
 // excedente adelanta mensualidades. Si el escáner no está disponible, se lee en el teléfono (Tesseract)
 // y el pago pasa a revisión. Un comprobante o folio repetido se rechaza solo.
 // Administración: revisa los pendientes con el análisis del escáner; Owner puede rechazar (revertir)
@@ -176,13 +176,9 @@
    ${pend.length?`<ul class="rp-lista">${pend.map(q=>`<li>${h(q.concepto||"Cuota")} · ${pesos(q.saldo)}${q.vencimiento?` · vence ${h(fecha(q.vencimiento))}`:""}</li>`).join("")}</ul>`
     :'<p class="muted">No tienes cuotas pendientes. 🎉</p>'}
    <p class="muted">Tu pago se aplica primero a la deuda más antigua.${cm?` Si pagas de más, se adelantan mensualidades de ${pesos(cm)} automáticamente.`:""}</p>`;
+  // Cuentas a las que se puede pagar (solo informativo: la cuenta se toma del comprobante).
   const ms=metodosConTerminacion();
-  const previo=$("rpMetodo").value;
-  $("rpMetodo").innerHTML=ms.length?'<option value="">Selecciona la cuenta…</option>'+ms.map(m=>
-   `<option value="${Number(m.id)}">${h(m.nombre)}${m.banco?" · "+h(m.banco):""} · termina en ${m.terminaciones.map(h).join(" / ")}</option>`).join("")
-   :'<option value="">La administración aún no registra sus cuentas</option>';
-  if(ms.some(m=>String(m.id)===previo))$("rpMetodo").value=previo;
-  else if(ms.length===1)$("rpMetodo").value=String(ms[0].id);
+  $("rpMetodo").innerHTML=ms.map(m=>`<div class="rp-cuenta">🏦 <b>${h(m.nombre)}</b>${m.banco?" · "+h(m.banco):""}${m.beneficiario?" · "+h(m.beneficiario):""} · termina en ${m.terminaciones.map(h).join(" / ")}</div>`).join("");
   $("rpSinCuentas").hidden=!!ms.length;
   validar();
   const mios=reportes.filter(r=>String(r.casa_id)===String(profile?.casa_id));
@@ -196,78 +192,70 @@
    </div>`).join(""):'<p class="muted">Aún no has reportado pagos.</p>';
  }
 
- function estadoCampo(id,detectado){
-  const el=$(id+"Nota");if(!el)return;
-  const v=$(id).value.trim();
-  if(!lectura){el.textContent="";return;}
-  const igual=id==="rpMonto"?detectado!==""&&detectado!=null&&Math.abs(Number(detectado)-Number(v))<0.01:String(detectado)===v;
-  if(detectado&&igual)el.textContent=lectura.escaneo?"✅ Leído por el escáner":"✅ Leído del comprobante";
-  else if(detectado)el.textContent="✍️ Corregido a mano (el comprobante decía "+detectado+")";
-  else el.textContent=v?"✍️ Escrito a mano":"⚠️ No se pudo leer: escríbelo";
+ // La cuenta de la administración del comprobante: la que reconoció el escáner o, sin él, la de la terminación leída.
+ function cuentaLeida(){
+  if(!lectura)return null;
+  const ms=metodosConTerminacion();
+  if(lectura.escaneo)return ms.find(x=>lectura.escaneo.metodo_pago_id&&String(x.id)===String(lectura.escaneo.metodo_pago_id))||null;
+  return ms.find(x=>x.terminaciones.includes(lectura.datos?.terminacion))||null;
  }
- // Misma comparación que hace reportar_pago en el servidor.
- function editadoAMano(){
-  const d=lectura?.datos||{};
-  const folio=$("rpFolio").value.trim(), term=$("rpTerminacion").value.trim(), monto=Number($("rpMonto").value), f=$("rpFecha").value;
-  const mismoMonto=d.monto!=null&&Math.abs(Number(d.monto)-monto)<0.01;
-  if(lectura?.escaneo){
-   const x=lectura.escaneo.datos||{};
-   const folios=[x.clave_rastreo,x.folio_operacion].map(norm).filter(Boolean);
-   return !(folios.includes(norm(folio))&&d.terminacion&&d.terminacion===term&&mismoMonto&&(!f||!d.fecha||f===d.fecha));
-  }
-  return !(d.folio&&d.folio===folio&&d.terminacion&&d.terminacion===term&&mismoMonto);
+ // Datos leídos del comprobante, solo para verlos: el residente no los puede cambiar.
+ function pintarDatos(){
+  const d=lectura?.datos||{}, m=cuentaLeida();
+  const nada="— no se leyó";
+  $("rpFolio").textContent=d.folio||nada;
+  $("rpMonto").textContent=d.monto!=null&&d.monto!==""?pesos(d.monto):nada;
+  $("rpTerminacion").textContent=d.terminacion?"•••• "+d.terminacion+(m?" · "+m.nombre:""):nada;
+  $("rpFecha").textContent=d.fecha?fecha(d.fecha):nada;
  }
  function validar(){
   if(!$("rpEnviar"))return;
   const msgs=[];let ok=true;
-  const m=metodosConTerminacion().find(x=>String(x.id)===$("rpMetodo").value);
-  if(!m){ok=false;msgs.push("Selecciona la cuenta a la que pagaste.");}
+  const hayCuentas=metodosConTerminacion().length>0;
+  if(!hayCuentas)ok=false;
   if(!archivo){ok=false;msgs.push("Sube tu comprobante.");}
-  const term=$("rpTerminacion").value.trim();
-  if(m&&/^\d{4}$/.test(term)){
-   if(m.terminaciones.includes(term))msgs.push(`✅ La terminación ${term} coincide con la cuenta de la administración.`);
-   else{ok=false;msgs.push(`❌ La terminación ${term} no es de la cuenta "${m.nombre}" (termina en ${m.terminaciones.join(" / ")}). Revisa que hayas pagado a la cuenta correcta.`);}
-  }else if(archivo&&lectura){ok=false;msgs.push("Escribe los últimos 4 dígitos de la cuenta o tarjeta a la que pagaste.");}
-  if(lectura?.datos?.terminacionAproximada)msgs.push("⚠️ La terminación se leyó con poca claridad; confirma que sea la correcta.");
-  if(lectura?.datos?.folioDudoso&&lectura.datos.folio===$("rpFolio").value.trim())
-   msgs.push("⚠️ El folio se leyó con poca claridad (el símbolo # suele confundirse con un número); compáralo con tu comprobante.");
-  const monto=Number($("rpMonto").value);
+  const otraFoto=" Sube una foto o captura más clara (completa, sin reflejos ni recortes) o acude a la administración.";
   if(archivo&&lectura){
-   if(!(monto>0)){ok=false;msgs.push("Escribe el monto pagado.");}
-   else{
-    const p=plan(monto);
-    if(p.sobra>0.009){
-     ok=false;
-     msgs.push(p.cm?`❌ El monto supera tu deuda más ${MAX_ADELANTO} mensualidades adelantadas.`
-      :`❌ El monto (${pesos(monto)}) es mayor que tu deuda (${pesos(p.deuda)}) y no hay mensualidad configurada para adelantar.`);
-    }else{
-     const partes=[];
-     if(p.aDeuda>0)partes.push(p.aDeuda>=p.deuda-0.009?`liquidas tu deuda (${pesos(p.aDeuda)})`:`abonas ${pesos(p.aDeuda)} de tu deuda de ${pesos(p.deuda)}`);
-     if(p.completos)partes.push(`adelantas ${p.completos} mensualidad${p.completos>1?"es":""}`);
-     if(p.parcial)partes.push(`abonas ${pesos(p.parcial)} a la siguiente`);
-     msgs.push(`💡 Con ${pesos(monto)} ${partes.join(", ")||"no hay nada que pagar"}.`);
-    }
-   }
-   if($("rpFolio").value.trim().replace(/[^A-Za-z0-9]/g,"").length<4){ok=false;msgs.push("Escribe el folio, clave de rastreo o número de operación.");}
-   const esc=lectura.escaneo;
+   const d=lectura.datos||{}, esc=lectura.escaneo, m=cuentaLeida();
    if(esc?.decision==="rechazar"){
     ok=false;msgs.push("🚫 Este comprobante ya se usó en otro pago y no se puede volver a enviar. Si crees que es un error, acude a la administración.");
-   }else if(esc){
-    if(editadoAMano())msgs.push("✍️ Cambiaste datos leídos por el escáner: el pago pasará a revisión de la administración.");
-    else if(esc.decision!=="auto")msgs.push("🔎 El escáner encontró detalles: la administración revisará el pago antes de registrarlo.");
-    else if(String(esc.metodo_pago_id||"")!==$("rpMetodo").value)msgs.push("⚠️ La cuenta elegida no es la del comprobante: el pago pasará a revisión.");
-    else msgs.push("🤖 Verificado por el escáner: el pago se aprobará automáticamente.");
    }else{
-    msgs.push(editadoAMano()
-     ?"✍️ Cambiaste o escribiste datos a mano: el pago pasará a revisión de la administración."
-     :"📱 Datos leídos en tu teléfono (sin el escáner del servidor): la administración revisará el pago.");
+    if(!m){
+     ok=false;
+     msgs.push(d.terminacion
+      ?`❌ El comprobante muestra la cuenta terminación ${d.terminacion}, que no es de la administración. Revisa que hayas pagado a la cuenta correcta.`
+      :"❌ No se pudo leer la cuenta destino de tu comprobante."+otraFoto);
+    }
+    const monto=Number(d.monto);
+    if(!(monto>0)){ok=false;msgs.push("❌ No se pudo leer el monto de tu comprobante."+otraFoto);}
+    else{
+     const p=plan(monto);
+     if(p.sobra>0.009){
+      ok=false;
+      msgs.push(p.cm?`❌ El monto del comprobante (${pesos(monto)}) supera tu deuda más ${MAX_ADELANTO} mensualidades adelantadas. Acude a la administración.`
+       :`❌ El monto del comprobante (${pesos(monto)}) es mayor que tu deuda (${pesos(p.deuda)}). Acude a la administración.`);
+     }else{
+      const partes=[];
+      if(p.aDeuda>0)partes.push(p.aDeuda>=p.deuda-0.009?`liquidas tu deuda (${pesos(p.aDeuda)})`:`abonas ${pesos(p.aDeuda)} de tu deuda de ${pesos(p.deuda)}`);
+      if(p.completos)partes.push(`adelantas ${p.completos} mensualidad${p.completos>1?"es":""}`);
+      if(p.parcial)partes.push(`abonas ${pesos(p.parcial)} a la siguiente`);
+      msgs.push(`💡 Con ${pesos(monto)} ${partes.join(", ")||"no hay nada que pagar"}.`);
+     }
+    }
+    if(String(d.folio||"").replace(/[^A-Za-z0-9]/g,"").length<4){ok=false;msgs.push("❌ No se pudo leer la clave de rastreo ni el folio de tu comprobante."+otraFoto);}
+    if(ok){
+     if(esc)msgs.push(esc.decision==="auto"?"🤖 Verificado por el escáner: el pago se aprobará automáticamente."
+      :"🔎 El escáner encontró detalles: la administración revisará el pago antes de registrarlo.");
+     else{
+      msgs.push("📱 Datos leídos en tu teléfono (sin el escáner del servidor): la administración revisará el pago.");
+      if(d.folioDudoso||d.terminacionAproximada)msgs.push("⚠️ Algunos datos se leyeron con poca claridad; la administración los comparará con tu comprobante.");
+     }
+    }
    }
   }
   $("rpValidacion").innerHTML=msgs.map(x=>`<div>${h(x)}</div>`).join("");
   $("rpEnviar").disabled=!ok||enviando||!lectura;
-  const d=lectura?.datos||{};
-  estadoCampo("rpFolio",d.folio);estadoCampo("rpMonto",d.monto!=null?String(d.monto):"");
-  estadoCampo("rpTerminacion",d.terminacion);estadoCampo("rpFecha",d.fecha);
+  if(lectura)pintarDatos();
  }
 
  async function elegirArchivo(){
@@ -310,32 +298,23 @@
      p=>aviso(`🔍 Leyendo el comprobante en tu teléfono… ${p}%`));
    }catch(e){
     res={texto:"",datos:{folio:"",monto:null,terminacion:"",fecha:""}};
-    aviso("⚠️ No se pudo leer automáticamente ("+(e?.message||e)+"). Escribe los datos a mano (el pago pasará a revisión).");
+    aviso("⚠️ No se pudo leer el comprobante ("+(e?.message||e)+"). Intenta con otra foto o más tarde.");
    }
   }
   if(turno!==leyendo)return;
   lectura=res;
   const d=res.datos;
-  $("rpFolio").value=d.folio||"";
-  $("rpMonto").value=d.monto!=null?Number(d.monto).toFixed(2):"";
-  $("rpTerminacion").value=d.terminacion||"";
-  $("rpFecha").value=d.fecha||"";
-  // La cuenta: la que el escáner reconoció o, si no, la de la terminación leída.
-  const ms=metodosConTerminacion();
-  const m=ms.find(x=>res.escaneo?.metodo_pago_id&&String(x.id)===String(res.escaneo.metodo_pago_id))
-   ||ms.find(x=>x.terminaciones.includes(d.terminacion));
-  if(m)$("rpMetodo").value=String(m.id);
   const leidos=[d.folio,d.monto!=null,d.terminacion,d.fecha].filter(Boolean).length;
   if(res.escaneo){
    const dec=res.escaneo.decision;
-   aviso(dec==="auto"?"✅ El escáner verificó tu comprobante. Revisa los datos y envíalo."
+   aviso(dec==="auto"?"✅ El escáner verificó tu comprobante. Envíalo para registrar tu pago."
     :dec==="rechazar"?"🚫 Este comprobante ya se usó en otro pago."
     :"🔎 El escáner leyó tu comprobante y encontró detalles por revisar.");
    if($("rpEscaner"))$("rpEscaner").innerHTML=panelResidente(res.escaneo);
   }else if(res.texto){
    aviso((sinEscaner?"ℹ️ El escáner del servidor no respondió ("+sinEscaner+"). ":"")
-    +(leidos===4?"Se leyeron todos los datos en tu teléfono. Revísalos antes de enviar."
-     :`Se leyeron ${leidos} de 4 datos. Completa los que falten mirando tu comprobante.`));
+    +(leidos===4?"Se leyeron todos los datos en tu teléfono."
+     :`Se leyeron ${leidos} de 4 datos.`));
   }
   $("rpDatos").hidden=false;
   validar();
@@ -380,11 +359,13 @@
   enviando=true;$("rpEnviar").disabled=true;$("rpEnviar").textContent="Enviando…";
   try{
    const path=await subirComprobante();
+   // Todo sale del comprobante: el residente no escribe ni cambia ningún dato.
+   // Con el análisis del servidor, reportar_pago además vuelve a tomar los datos del análisis guardado.
    const d=lectura?.datos||{};
    const args={
-    p_cuota_ids:[],p_metodo_pago_id:Number($("rpMetodo").value),
-    p_folio:$("rpFolio").value.trim(),p_monto:Math.round(Number($("rpMonto").value)*100)/100,
-    p_terminacion:$("rpTerminacion").value.trim(),p_fecha:$("rpFecha").value||null,
+    p_cuota_ids:[],p_metodo_pago_id:Number(cuentaLeida()?.id),
+    p_folio:String(d.folio||"").trim(),p_monto:Math.round(Number(d.monto)*100)/100,
+    p_terminacion:String(d.terminacion||"").trim(),p_fecha:d.fecha||null,
     p_comprobante_path:path,p_texto_ocr:String(lectura?.texto||"").slice(0,8000),
     p_detectado:{folio:d.folio||"",monto:d.monto!=null?String(d.monto):"",terminacion:d.terminacion||"",fecha:d.fecha||""}
    };
@@ -407,7 +388,7 @@
   archivo=null;lectura=null;subido=null;leyendo++;
   $("rpArchivo").value="";$("rpVista").innerHTML="";$("rpEscaneo").textContent="";$("rpDatos").hidden=true;
   if($("rpEscaner"))$("rpEscaner").innerHTML="";
-  ["rpFolio","rpMonto","rpTerminacion","rpFecha"].forEach(id=>$(id).value="");
+  ["rpFolio","rpMonto","rpTerminacion","rpFecha"].forEach(id=>$(id).textContent="");
  }
 
  window.reportePagoCancelar=async id=>{
@@ -664,8 +645,6 @@
   $("rpArchivo")?.addEventListener("change",()=>elegirArchivo());
   $("rpEnviar")?.addEventListener("click",enviar);
   $("rpPruebaBtn")?.addEventListener("click",probarLector);
-  $("rpMetodo")?.addEventListener("change",validar);
-  ["rpFolio","rpMonto","rpTerminacion","rpFecha"].forEach(id=>$(id)?.addEventListener("input",validar));
   // Recargar reportes cada vez que la app recarga sus datos.
   const original=window.loadAll;
   if(typeof original==="function"){

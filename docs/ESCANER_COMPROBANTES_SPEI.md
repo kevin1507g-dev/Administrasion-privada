@@ -313,7 +313,7 @@ La decisión es `auto` si nada bloquea, `revisar` si algo bloquea, y `rechazar` 
 | Cuenta destino no visible, o sin cuentas registradas para comparar | aviso (revisión) |
 | Banco receptor impreso distinto al banco de la CLABE, o al de la cuenta registrada | aviso (revisión) |
 | Beneficiario distinto al titular registrado (tolera nombres con `***`) | aviso (revisión) |
-| La IA marcó como dudoso un campo clave, su confianza es menor a 0.75, o vio señales de edición | aviso (revisión) |
+| La IA marcó como dudoso un campo clave, su confianza es menor a 70 % (`CONFIANZA_MINIMA`), o vio señales de edición | aviso (revisión) |
 | Archivo que no es JPG/PNG/WEBP/PDF por su firma, o con extensión distinta a su contenido | error / aviso |
 | PDF hecho o retocado con un editor (iLovePDF, Sejda, Word, Photoshop…) | aviso (revisión) |
 | PDF modificado más de 2 minutos después de crearse, o guardado encima (más de un `%%EOF`) | aviso (revisión) |
@@ -391,6 +391,21 @@ Reglas de la función:
 - Su tipo se decide por su firma (primeros bytes), no por la extensión.
 - Si el archivo ya tiene análisis, se devuelve sin volver a pagar la IA.
 - Los registros (`console.log`) solo llevan la decisión, el riesgo, el tipo de archivo, el tiempo y los tokens: nunca nombres, cuentas, montos ni rutas.
+
+**El residente solo envía el comprobante** (`database/reporte_pago_solo_comprobante_20261228.sql`):
+
+- La pantalla del residente ya no tiene campos para escribir ni un selector de cuenta. Solo sube el archivo y ve los datos leídos, sin poder cambiarlos.
+- Con el análisis del servidor, `reportar_pago` toma del análisis guardado:
+  - el folio (clave de rastreo o folio de operación);
+  - el monto;
+  - la terminación;
+  - la fecha;
+  - la cuenta de la administración.
+
+  Lo que mande el teléfono en esos parámetros se ignora, aunque alguien llame a la API directamente.
+- Si el escáner no leyó el monto, el folio o una cuenta registrada, el pago no se puede enviar. El residente sube una foto más clara o acude a la administración.
+- Desde **70 % de confianza** de la IA (`CONFIANZA_MINIMA` en `validacion.ts`), y si pasa todas las demás validaciones, el pago se aprueba solo. Con menos, queda en revisión.
+- Respaldo sin escáner: se lee en el teléfono, también solo para verlo, y siempre queda en revisión.
 
 **🧪 Probar el lector de comprobantes** (Cuotas → 📥 Pagos reportados, solo Administración y Sistema Admin):
 

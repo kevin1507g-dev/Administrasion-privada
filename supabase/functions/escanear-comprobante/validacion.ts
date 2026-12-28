@@ -350,6 +350,8 @@ export interface Resultado {
   formulario: { folio: string; monto: number | null; terminacion: string; fecha: string };
 }
 
+/** Desde esta confianza de la IA (0 a 1) el comprobante puede aprobarse solo, si pasa todo lo demás. */
+export const CONFIANZA_MINIMA = 0.7;
 export interface Opciones { metodos: MetodoPago[]; ahora?: Date; diasMaximos?: number; confianzaMinima?: number }
 
 export function validarComprobante(ex: Extraccion, op: Opciones): Resultado {
@@ -449,7 +451,11 @@ export function validarComprobante(ex: Extraccion, op: Opciones): Resultado {
   // 9. Calidad de lectura y señales visuales de edición (las reporta el modelo).
   const dudosos = ex.campos_dudosos.filter((c) => CAMPOS_CLAVE.includes(c));
   if (dudosos.length) hall.push(h("lectura_dudosa", "aviso", `Datos leídos con poca claridad: ${dudosos.join(", ").replace(/_/g, " ")}.`, true));
-  if (ex.confianza < (op.confianzaMinima ?? 0.75)) hall.push(h("confianza", "aviso", "La lectura del comprobante es poco confiable (imagen borrosa, cortada u oscura).", true));
+  // Confianza mínima para aprobar solo: 70 % (decisión de la administración).
+  const minima = op.confianzaMinima ?? CONFIANZA_MINIMA;
+  if (ex.confianza < minima) {
+    hall.push(h("confianza", "aviso", `La IA leyó el comprobante con ${Math.round(ex.confianza * 100)} % de confianza (se necesita ${Math.round(minima * 100)} %): imagen borrosa, cortada u oscura.`, true));
+  } else hall.push(h("confianza", "ok", `La IA leyó el comprobante con ${Math.round(ex.confianza * 100)} % de confianza.`));
   if (ex.senales_alteracion.length) {
     hall.push(h("alteracion", "aviso", "Posibles señales de edición: " + ex.senales_alteracion.slice(0, 3).join("; ") + ".", true));
   }

@@ -49,3 +49,10 @@
 #cuotas .rp-falta{color:#94a3b8;font-style:italic}
 #cuotas .rp-prueba-sec{margin:10px 0 4px;font-weight:600}
 #cuotas .rp-json{max-height:320px;overflow:auto;padding:10px;border-radius:10px;background:#020617;color:#cbd5e1;font-size:.82em;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Datos del comprobante: solo lectura */
+#cuotas .rp-cuentas{display:grid;gap:6px;margin:4px 0 6px}
+#cuotas .rp-cuenta{padding:8px 10px;border:1px solid rgba(148,163,184,.25);border-radius:10px;overflow-wrap:anywhere}
+#cuotas .rp-datos{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding:12px;border:1px solid rgba(148,163,184,.3);border-radius:12px;background:rgba(148,163,184,.06)}
+#cuotas .rp-datos[hidden]{display:none}
+#cuotas .rp-datos>div{display:grid;gap:2px;overflow-wrap:anywhere}
+#cuotas .rp-datos .rp-datos-titulo,#cuotas .rp-datos .fileHint{grid-column:1/-1}

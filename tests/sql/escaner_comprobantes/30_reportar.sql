@@ -17,6 +17,7 @@ insert into t_esc select 'auto', (t_reg(20, '1', 'pago-R1', 'BBVA01002612200001'
 insert into t_esc select 'editar', (t_reg(21, '1', 'pago-R1-b', 'BBVA01002612200002', current_date - 1, 60, now() - interval '20 hours')->>'id')::uuid;
 insert into t_esc select 'revisar', (t_reg(23, '1', 'pago-R1-d', 'BBVA01002612200004', current_date - 1, 60, now() - interval '18 hours', 'revisar')->>'id')::uuid;
 insert into t_esc select 'sin_metodo', (t_reg(24, '1', 'pago-R1-e', 'BBVA01002612200005', current_date - 1, 60, now() - interval '17 hours', 'auto', null)->>'id')::uuid;
+insert into t_esc select 'sin_monto', (t_reg(28, '1', 'pago-R1-f', 'BBVA01002612200007', current_date - 1, null, now() - interval '15 hours')->>'id')::uuid;
 insert into t_esc select 'de_r2', (t_reg(25, '2', 'pago-R2', 'BBVA01002612200006', current_date - 1, 60, now() - interval '16 hours')->>'id')::uuid;
 insert into t_esc select 'duplicado', id from comprobantes_transferencia where archivo_path = t_path(4, '1');
 insert into t_esc select 'reemplazado', id from comprobantes_transferencia where archivo_path = t_path(1, '1');
@@ -36,9 +37,12 @@ begin
     perform t_ok(false, 'P2');
   exception when others then e := sqlerrm; perform t_ok(e = 'Este comprobante ya se envió en otro reporte.', 'P2 análisis ya usado: ' || e);
   end;
-  -- c) Monto cambiado a mano → revisión.
-  r := t_reportar(21, '1', 'BBVA01002612200002', 70, '5678', current_date - 1, (select id from t_esc where k = 'editar'));
-  perform t_ok(r->>'estado' = 'pendiente' and r->>'motivo_revision' = 'editado' and (r->>'editado_manual')::boolean, 'P3 monto editado: revisión');
+  -- c) El teléfono manda otros datos (folio, monto, terminación, fecha y cuenta): se ignoran y se usa lo del comprobante.
+  r := t_reportar(21, '1', 'OTROFOLIO999', 70, '4321', current_date - 5, (select id from t_esc where k = 'editar'), 2);
+  perform t_ok(r->>'estado' = 'aprobado' and not (r->>'editado_manual')::boolean, 'P3 datos del teléfono ignorados: aprobado con lo del comprobante');
+  perform t_ok((select folio = 'BBVA01002612200002' and monto = 60 and terminacion = '5678' and fecha_pago = current_date - 1
+                   and metodo_pago_id = 1 and metodo_nombre = 'BBVA Administración'
+                  from reportes_pago where id = (r->>'id')::uuid), 'P3b se guardó el folio, monto, terminación, fecha y cuenta del comprobante');
   -- d) LA VULNERABILIDAD: sin escaneo del servidor, aunque p_detectado "coincida" → revisión, nunca aprobado.
   r := t_reportar(22, '1', 'FOLIOINVENTADO1', 60, '5678', current_date - 1, null, 1,
         '{"folio":"FOLIOINVENTADO1","monto":"60","terminacion":"5678"}');
@@ -52,9 +56,18 @@ begin
   -- f) El escáner pidió revisión → revisión.
   r := t_reportar(23, '1', 'BBVA01002612200004', 60, '5678', current_date - 1, (select id from t_esc where k = 'revisar'));
   perform t_ok(r->>'estado' = 'pendiente' and r->>'motivo_revision' = 'escaner', 'P6 escáner con detalles: revisión');
-  -- g) La cuenta del comprobante no coincide con la elegida → revisión.
-  r := t_reportar(24, '1', 'BBVA01002612200005', 60, '5678', current_date - 1, (select id from t_esc where k = 'sin_metodo'));
-  perform t_ok(r->>'estado' = 'pendiente' and r->>'motivo_revision' = 'cuenta', 'P7 cuenta distinta: revisión');
+  -- g) El escáner no reconoció una cuenta de la administración → no se puede enviar.
+  begin
+    r := t_reportar(24, '1', 'BBVA01002612200005', 60, '5678', current_date - 1, (select id from t_esc where k = 'sin_metodo'));
+    perform t_ok(false, 'P7');
+  exception when others then e := sqlerrm; perform t_ok(e like 'Tu comprobante no muestra una cuenta registrada%', 'P7 sin cuenta reconocida: ' || e);
+  end;
+  -- g2) El escáner no leyó el monto → no se puede enviar (aunque el teléfono mande uno).
+  begin
+    r := t_reportar(28, '1', 'BBVA01002612200007', 60, '5678', current_date - 1, (select id from t_esc where k = 'sin_monto'));
+    perform t_ok(false, 'P7b');
+  exception when others then e := sqlerrm; perform t_ok(e like 'No se pudo leer el monto%', 'P7b sin monto leído: ' || e);
+  end;
   -- h) Comprobante duplicado → rechazo automático y queda ligado.
   r := t_reportar(4, '1', 'MBAN01002612130001X', 1500, '5678', '2026-12-13', (select id from t_esc where k = 'duplicado'));
   perform t_ok(r->>'estado' = 'rechazado' and r->>'motivo' like 'Comprobante repetido%', 'P8 duplicado: rechazado (' || (r->>'motivo') || ')');
@@ -69,11 +82,12 @@ reset role;
 -- Comprobaciones como postgres.
 do $$ begin
   perform t_ok((select count(*) from comprobantes_transferencia c join reportes_pago r on r.id = c.reporte_id and r.comprobante_path = c.archivo_path
-                 where r.comprobante_path in (t_path(20,'1'), t_path(21,'1'), t_path(23,'1'), t_path(24,'1'), t_path(4,'1'))) = 5
+                 where r.comprobante_path in (t_path(20,'1'), t_path(21,'1'), t_path(23,'1'), t_path(4,'1'))) = 4
            and (select count(*) from reportes_pago r where r.comprobante_path = t_path(22,'1')
-                 and not exists (select 1 from comprobantes_transferencia c where c.reporte_id = r.id)) = 1, 'P10 cada envío quedó ligado a su análisis (5 + 1 sin escaneo)');
-  perform t_ok((select count(*) from reportes_pago where estado = 'aprobado') = 1, 'P11 solo 1 aprobado automático');
-  perform t_ok((select count(*) from notificaciones_push where titulo = '✅ Pago aprobado automáticamente') = 2
+                 and not exists (select 1 from comprobantes_transferencia c where c.reporte_id = r.id)) = 1, 'P10 cada envío quedó ligado a su análisis (4 + 1 sin escaneo)');
+  perform t_ok((select count(*) from reportes_pago where estado = 'aprobado') = 2, 'P11 2 aprobados automáticos (P1 y P3)');
+  perform t_ok(not exists (select 1 from reportes_pago where comprobante_path in (t_path(24,'1'), t_path(28,'1'))), 'P11b sin cuenta o sin monto no se guardó ningún reporte');
+  perform t_ok((select count(*) from notificaciones_push where titulo = '✅ Pago aprobado automáticamente') = 4
            and (select count(*) from notificaciones_push where mensaje like '%No pasó por el escáner%') = 2, 'P12 avisos a la administración con el motivo');
 end $$;
 -- Compatibilidad: la app actual llama sin p_comprobante_id (9 argumentos) → funciona y queda en revisión.

@@ -198,6 +198,13 @@ test("coherencia y señales de la IA: banco, beneficiario, lectura dudosa, confi
  assert.ok(codigos(validar({campos_dudosos:["monto"]})).includes("lectura_dudosa"));
  assert.equal(validar({campos_dudosos:["concepto"]}).decision,"auto");   // campo no clave
  assert.ok(codigos(validar({confianza:0.5})).includes("confianza"));
+ // 70 % de confianza basta para aprobarse solo; 69 % no.
+ assert.equal(v.CONFIANZA_MINIMA,0.7);
+ assert.equal(validar({confianza:0.7}).decision,"auto");
+ assert.match(validar({confianza:0.7}).hallazgos.find(x=>x.codigo==="confianza").mensaje,/70 % de confianza/);
+ const baja=validar({confianza:0.69});
+ assert.equal(baja.decision,"revisar");
+ assert.match(baja.hallazgos.find(x=>x.codigo==="confianza").mensaje,/69 % de confianza \(se necesita 70 %\)/);
  const r=validar({senales_alteracion:["tipografía distinta en el monto"]});
  assert.equal(r.decision,"revisar");
  assert.match(r.hallazgos.find(x=>x.codigo==="alteracion").mensaje,/tipografía distinta en el monto/);
@@ -347,6 +354,19 @@ test("SQL: duplicados con candados y reportar_pago ya no confía en el teléfono
  assert.match(sql,/revoke all on function public\.reportar_pago\([^)]*uuid\) from public, anon;/);
 });
 
+test("SQL: con el análisis del servidor, reportar_pago toma todos los datos del comprobante",()=>{
+ const m=leer("database/reporte_pago_solo_comprobante_20261228.sql");
+ const cuerpo=m.slice(m.indexOf("if p_comprobante_id is not null then"),m.indexOf("if p_monto is null or p_monto <= 0"));
+ for(const x of ["p_folio := coalesce(v_esc.clave_rastreo, v_esc.folio_operacion);","p_monto := v_esc.monto;",
+  "p_terminacion := coalesce(v_esc.cuenta_destino_terminacion, right(v_esc.cuenta_destino_clabe, 4));",
+  "p_fecha := v_esc.fecha_operacion;","p_metodo_pago_id := v_esc.metodo_pago_id;"])assert.ok(cuerpo.includes(x),x);
+ assert.match(cuerpo,/No se pudo leer el monto de tu comprobante/);
+ assert.match(cuerpo,/Tu comprobante no muestra una cuenta registrada/);
+ // Misma firma que la migración anterior: solo se reemplaza el cuerpo.
+ const firma=t=>{const x=t.slice(t.indexOf("create or replace function public.reportar_pago("));return x.slice(0,x.indexOf(")\n returns"));};
+ assert.equal(firma(m),firma(leer("database/escaner_comprobantes_20261228.sql")));
+});
+
 test("función escanear-comprobante: sesión, límite, sin datos personales en el registro",()=>{
  assert.match(funcion,/db\.auth\.getUser\(jwt\)/);
  assert.match(funcion,/m\[1\] !== p\.id/);                         // el residente solo analiza su propia carpeta
@@ -364,7 +384,7 @@ function entorno({rol="residente",reportes=[],escaneos=[],invoke,errorMotivo=fal
  const els={};
  const el=id=>els[id]??=({id,value:"",textContent:"",innerHTML:"",hidden:false,disabled:false,files:[],h:{},addEventListener(t,f){this.h[t]=f;}});
  ["reportePagoForm","rpCuotas","rpMetodo","rpSinCuentas","rpArchivo","rpEscaneo","rpEscaner","rpVista","rpDatos","rpFolio","rpMonto","rpTerminacion","rpFecha",
-  "rpFolioNota","rpMontoNota","rpTerminacionNota","rpFechaNota","rpValidacion","rpEnviar","rpMisReportes",
+  "rpValidacion","rpEnviar","rpMisReportes",
   "reportesPagoAdmin","reportesPagoAprobados","reportesPagoAprobadosN","reportesPagoHistorial","reportesPagoHistorialN","reportesPagoAviso",
   "reportesPagoRepetidos","reportesPagoRepetidosN",
   "rpPruebaArchivo","rpPruebaClabe","rpPruebaTerm","rpPruebaTitular","rpPruebaBanco","rpPruebaBtn","rpPruebaResultado","rpPruebaCuentasTxt"].forEach(el);
@@ -415,43 +435,72 @@ test("residente: sube, el servidor lo verifica y el reporte lleva el análisis",
  assert.match(t.subidas[0][0],/^comprobantes\/aaaaaaaa-0000-0000-0000-000000000001\/11111111-2222-3333-4444-555555555555\.jpg$/);
  assert.equal(t.invocaciones[0][0],"escanear-comprobante?forceFunctionRegion=us-west-2");
  assert.deepEqual(plano(t.invocaciones[0][1].body),{path:t.subidas[0][0]});
- assert.equal(t.els.rpFolio.value,"MBAN01002612270012345678");
- assert.equal(t.els.rpMonto.value,"1100.00");
- assert.equal(t.els.rpMetodo.value,"7");
+ assert.equal(t.els.rpFolio.textContent,"MBAN01002612270012345678");
+ assert.equal(t.els.rpMonto.textContent,"$1,100.00");
+ assert.equal(t.els.rpTerminacion.textContent,"•••• 4821 · BBVA");
+ assert.match(t.els.rpFecha.textContent,/27 dic 2026/);
+ assert.equal(t.els.rpDatos.hidden,false);
  assert.match(t.els.rpEscaneo.textContent,/El escáner verificó tu comprobante/);
  assert.match(t.els.rpEscaner.innerHTML,/✅ Verificado/);
  assert.match(t.els.rpEscaner.innerHTML,/ADMIN &lt;b&gt;/);
  assert.match(t.els.rpEscaner.innerHTML,/2 verificaciones correctas/);
  assert.match(t.els.rpValidacion.innerHTML,/Verificado por el escáner: el pago se aprobará automáticamente/);
- assert.equal(t.els.rpFolioNota.textContent,"✅ Leído por el escáner");
  assert.equal(t.els.rpEnviar.disabled,false);
  await t.els.rpEnviar.h.click();
  assert.equal(t.subidas.length,1);                       // no se vuelve a subir
  const [f,a]=t.llamadas.find(x=>x[0]==="reportar_pago");
  assert.equal(f,"reportar_pago");
  assert.equal(a.p_comprobante_id,"e1");
+ assert.equal(a.p_metodo_pago_id,7);                     // la cuenta sale del comprobante
+ assert.equal(a.p_folio,"MBAN01002612270012345678");
+ assert.equal(a.p_monto,1100);
+ assert.equal(a.p_terminacion,"4821");
+ assert.equal(a.p_fecha,"2026-12-27");
  assert.equal(a.p_comprobante_path,t.subidas[0][0]);
  assert.match(t.alertas[0],/Pago aprobado y registrado/);
 });
 
-test("residente: cambiar un dato leído o elegir otra cuenta manda a revisión",async()=>{
+test("residente: solo envía el comprobante; no hay datos que escribir ni cuenta que elegir",async()=>{
+ const html=leer("index.html");
+ const card=html.slice(html.indexOf('id="reportePagoCard"'),html.indexOf('id="reportesPagoCard"'));
+ assert.doesNotMatch(card,/<input id="rp(Folio|Monto|Terminacion|Fecha)"/);   // ya no son campos editables
+ assert.doesNotMatch(card,/<select id="rpMetodo"/);
+ assert.equal((card.match(/<input /g)||[]).length,1);                          // solo el archivo
+ assert.match(card,/<input id="rpArchivo" type="file"/);
+ assert.match(card,/no se pueden cambiar/);
+ // Lo que muestre la pantalla no cambia lo que se envía: todo sale de la lectura.
  const t=entorno({invoke:()=>({data:ESCANEO(),error:null})});
  await t.ctx.reportePagoCargar();
+ assert.match(t.els.rpMetodo.innerHTML,/BBVA<\/b> · termina en 4821/);
  await elegir(t);
- t.els.rpMonto.value="1000";t.els.rpMonto.h.input?.();
- t.ctx.reportePagoPintar();
- assert.match(t.els.rpValidacion.innerHTML,/Cambiaste datos leídos por el escáner: el pago pasará a revisión/);
- assert.match(t.els.rpMontoNota.textContent,/Corregido a mano/);
- t.els.rpMonto.value="1100";
- t.els.rpFolio.value="mban0100-2612-2700-1234-5678";   // mismo folio con otro formato: no cuenta como cambio
- t.ctx.reportePagoPintar();
- assert.match(t.els.rpValidacion.innerHTML,/se aprobará automáticamente/);
- const r=entorno({invoke:()=>({data:ESCANEO({metodo_pago_id:9}),error:null})});
- await r.ctx.reportePagoCargar();
- await elegir(r);
- r.els.rpMetodo.value="7";r.els.rpTerminacion.value="4821";
- r.ctx.reportePagoPintar();
- assert.match(r.els.rpValidacion.innerHTML,/La cuenta elegida no es la del comprobante/);
+ t.els.rpMonto.textContent="$1.00";t.els.rpFolio.textContent="OTRO";t.els.rpMetodo.value="9";
+ await t.els.rpEnviar.h.click();
+ const a=t.llamadas.find(x=>x[0]==="reportar_pago")[1];
+ assert.deepEqual([a.p_monto,a.p_folio,a.p_metodo_pago_id],[1100,"MBAN01002612270012345678",7]);
+ assert.equal(a.p_detectado.monto,"1100");
+});
+
+test("residente: si el escáner no leyó la cuenta, el monto o el folio, no se puede enviar",async()=>{
+ const casos=[
+  [{metodo_pago_id:null,formulario:{folio:"MBAN01002612270012345678",monto:1100,terminacion:"1111",fecha:"2026-12-27"}},/terminación 1111, que no es de la administración/],
+  [{metodo_pago_id:null,formulario:{folio:"MBAN01002612270012345678",monto:1100,terminacion:"",fecha:"2026-12-27"}},/No se pudo leer la cuenta destino/],
+  [{formulario:{folio:"MBAN01002612270012345678",monto:null,terminacion:"4821",fecha:"2026-12-27"}},/No se pudo leer el monto/],
+  [{formulario:{folio:"",monto:1100,terminacion:"4821",fecha:"2026-12-27"}},/No se pudo leer la clave de rastreo/],
+  [{formulario:{folio:"MBAN01002612270012345678",monto:99999,terminacion:"4821",fecha:"2026-12-27"}},/supera tu deuda más 24 mensualidades/]
+ ];
+ for(const [o,re] of casos){
+  const t=entorno({invoke:()=>({data:ESCANEO(o),error:null})});
+  await t.ctx.reportePagoCargar();
+  await elegir(t);
+  assert.match(t.els.rpValidacion.innerHTML,re);
+  assert.equal(t.els.rpEnviar.disabled,true,String(re));
+  await t.els.rpEnviar.h.click();
+  assert.equal(t.llamadas.some(x=>x[0]==="reportar_pago"),false);
+ }
+ const t=entorno({invoke:()=>({data:ESCANEO({formulario:{folio:"",monto:null,terminacion:"",fecha:""}}),error:null})});
+ await t.ctx.reportePagoCargar();
+ await elegir(t);
+ assert.equal(t.els.rpMonto.textContent,"— no se leyó");
 });
 
 test("residente: comprobante repetido no se puede enviar; con hallazgos va a revisión",async()=>{
@@ -477,7 +526,7 @@ test("residente: sin escáner se lee en el teléfono y el reporte va sin anális
   context:{clone:()=>({json:async()=>({ok:false,error:"El escáner con IA no está configurado."})})}}})});
  await t.ctx.reportePagoCargar();
  await elegir(t);
- assert.equal(t.els.rpFolio.value,"LOCAL1234");
+ assert.equal(t.els.rpFolio.textContent,"LOCAL1234");
  assert.match(t.els.rpEscaneo.textContent,/El escáner del servidor no respondió \(El escáner con IA no está configurado\.\)/);
  assert.equal(t.els.rpEscaner.innerHTML,"");
  assert.match(t.els.rpValidacion.innerHTML,/Datos leídos en tu teléfono \(sin el escáner del servidor\): la administración revisará el pago/);
@@ -485,6 +534,7 @@ test("residente: sin escáner se lee en el teléfono y el reporte va sin anális
  const a=t.llamadas.find(x=>x[0]==="reportar_pago")[1];
  assert.equal("p_comprobante_id" in a,false);            // la app funciona aunque la migración no esté
  assert.equal(a.p_texto_ocr,"OCR local");
+ assert.equal(a.p_metodo_pago_id,7);                     // cuenta por la terminación leída (4821)
  assert.match(t.alertas[0],/Motivo: No pasó por el escáner del servidor/);
 });
 
@@ -543,8 +593,8 @@ test("pantalla: aviso honesto de que el comprobante se lee con IA y elementos nu
  assert.doesNotMatch(html,/Se lee en tu teléfono; solo se guarda una copia/);
  assert.match(html,/<div id="rpEscaner"><\/div>/);
  assert.match(html,/id="reportesPagoRepetidos"/);
- assert.match(html,/reporte-pago\.js\?v=5/);
- assert.match(html,/reporte-pago\.css\?v=4/);
+ assert.match(html,/reporte-pago\.js\?v=6/);
+ assert.match(html,/reporte-pago\.css\?v=5/);
 });
 
 test("documento: prompt, esquema y CLABE idénticos al código",()=>{
