@@ -1,0 +1,10 @@
+/* Impresión de pantalla con la marca de Privada Valle de los Beteles:
+   marca de agua del logo en cada hoja y pie con el sello oficial.
+   La impresión de pantalla no lleva folio; los documentos con folio verificable son los PDF y Excel. */
+.doc-impresion-pie{display:none}
+@media print{
+ body::before{content:url("./logo-beteles.svg");position:fixed;left:50%;top:50%;width:800px;height:618px;transform:translate(-50%,-50%) scale(.7);opacity:.06;z-index:2147483646;pointer-events:none}
+ .doc-impresion-pie{display:flex!important;position:fixed;left:0;right:0;bottom:0;align-items:center;gap:10px;padding:4px 12px;border-top:2px solid #B5964F;background:#fff;color:#0C3924;font:11px/1.35 system-ui,sans-serif;z-index:2147483647}
+ .doc-impresion-pie img{width:44px;height:44px}
+ .doc-impresion-pie b{font-family:Georgia,serif}
+}

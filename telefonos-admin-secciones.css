@@ -88,4 +88,5 @@ html[data-ui-theme="light"] #interfonTelefonos .tp-rojo,html[data-ui-theme="ligh
 #interfonTelefonos #coralTelPersonalRoot{display:grid;gap:10px}
 #interfonTelefonos .ctp-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
 #interfonTelefonos .ctp-acciones input{flex:1 1 180px;min-width:0}
+#interfonTelefonos .ctp-acciones select{flex:0 1 210px;min-width:0}
 #interfonTelefonos .ctp-msg{display:block;margin-top:4px}

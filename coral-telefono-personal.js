@@ -1,8 +1,8 @@
 /* Coral por teléfono.
    - Cada perfil (Sistema Admin, administradores y residentes) crea aquí SU clave de 6 dígitos: con ella
      confirma, marcándola en el teclado, lo que le pide a Coral por teléfono. El servidor solo guarda su huella.
-   - Sistema Admin registra además el celular personal de cada administrador.
-     El número se cifra en el servidor; el navegador solo ve los últimos 4 dígitos. */
+   - Sistema Admin registra además el celular personal de cada administrador, de México (+52) o de
+     Estados Unidos o Canadá (+1). El número se cifra en el servidor; el navegador solo ve los últimos 4 dígitos. */
 (function(){
  "use strict";
  const el=id=>document.getElementById(id);
@@ -17,8 +17,8 @@
   return n;
  };
  const err=e=>String(e?.message||e||"Error").replace(/^.*?:\s*/,"");
- const limpiar=v=>String(v||"").replace(/\D/g,"").replace(/^52(?=\d{10}$)/,"");
- const valido=v=>/^\d{10}$/.test(limpiar(v));
+ // Número en formato internacional (+52… o +1…) o null; lo arma telefono-pais.js.
+ const e164=(pais,v)=>typeof window!=="undefined"&&window.telefonoE164?window.telefonoE164(pais,v):null;
 
  // Qué puede pedir cada perfil por teléfono (lo mismo que valida el servidor).
  const PUEDE={
@@ -84,13 +84,14 @@
     h("div",{class:"ctp-acciones"},a,b,guardar,quitar),msg));
  }
  function fila(a){
+  const pais=window.telefonoPaises(h("select",{"aria-label":"País del celular de "+(a.nombre||"administrador")}));
   const input=h("input",{type:"tel",inputmode:"numeric",autocomplete:"off",maxlength:"18",placeholder:a.ultimos4?"Nuevo celular (10 dígitos)":"Celular (10 dígitos)","aria-label":"Celular de "+(a.nombre||"administrador")});
   const msg=h("span",{class:"muted ctp-msg"});
   const guardar=h("button",{type:"button",class:"primary",disabled:true,text:a.ultimos4?"Cambiar":"Registrar"});
-  input.oninput=()=>{guardar.disabled=!valido(input.value);};
+  input.oninput=pais.onchange=()=>{guardar.disabled=!e164(pais.value,input.value);};
   guardar.onclick=async()=>{
    guardar.disabled=true;msg.textContent="Guardando…";
-   const {error}=await sb.rpc("coral_tel_personal_guardar",{p_usuario:a.id,p_numero:limpiar(input.value)});
+   const {error}=await sb.rpc("coral_tel_personal_guardar",{p_usuario:a.id,p_numero:e164(pais.value,input.value)});
    input.value="";
    if(error){msg.textContent="❌ "+err(error);guardar.disabled=false;return;}
    cargar();
@@ -106,7 +107,7 @@
    h("span",{class:"tp-estado "+(a.ultimos4?"tp-verde":"tp-amarillo"),text:a.ultimos4?"✅ ••"+a.ultimos4:"⚠️ Sin celular"}),
    h("div",{class:"tp-det"},
     h("div",{class:"muted",text:a.casa!=null?"Casa "+a.casa:"Sin casa"}),
-    h("div",{class:"ctp-acciones"},input,guardar,quitar),msg));
+    h("div",{class:"ctp-acciones"},pais,input,guardar,quitar),msg));
  }
  function pintar(lista,clave){
   const root=el("coralTelPersonalRoot");if(!root)return;
@@ -119,5 +120,5 @@
    ...(lista.length?lista.map(fila):[h("p",{class:"muted",text:"No hay administradores activos."})]));
  }
  if(typeof window!=="undefined")window.coralTelPersonalCargar=cargar;
- if(typeof module!=="undefined")module.exports={limpiar,valido,claveValida};
+ if(typeof module!=="undefined")module.exports={e164,claveValida};
 })();

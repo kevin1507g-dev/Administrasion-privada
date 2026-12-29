@@ -62,6 +62,19 @@ async function descargarPDF(casoId){
  const notes=aclaraciones.filter(a=>a.caso_id===c.id).sort((a,b)=>a.creada_at.localeCompare(b.creada_at));
  const folio='BET-'+String(casa?.numero||'SN')+'-'+c.id.slice(0,8).toUpperCase();
  const fecha=v=>v?new Date(v).toLocaleDateString('es-MX'):'Sin fecha';
+ // Sello de autenticidad: folio PVB verificable, huella del contenido, sello oficial y QR (documentos-oficiales.js).
+ const D=window.DocOficial;
+ if(!D)return alert('No se cargó el generador de documentos oficiales. Actualiza la página.');
+ let rec,emision;
+ try{
+  rec=await D.preparar();
+  emision=await D.emitir({tipo:'aviso_disciplina',titulo:multa?'Notificación de multa':'Notificación de aviso',
+   resumen:{'Documento':multa?'Notificación de multa':'Notificación de aviso','Avisos':warns.length+' de 3','Estado':String(c.estado||'abierto')},
+   contenido:{folio,caso:c.id,casa:String(casa?.numero||''),motivo:c.motivo||'',descripcion:c.descripcion||'',estado:c.estado||'',
+    avisos:warns.map(w=>({n:w.numero,m:w.mensaje||'',f:w.creado_at||''})),multa:multa?{monto:Number(multa.monto),fundamento:multa.fundamento||'',estado:multa.estado||''}:null,
+    aclaraciones:notes.map(n=>({m:n.mensaje||'',r:n.respuesta||'',f:n.creada_at||''}))}});
+ }catch(e){return alert('No se pudo preparar el documento: '+(e?.message||e));}
+ const avisarRegistro=()=>{if(!emision.registrado)alert('El PDF se descargó, pero no se pudo registrar en línea: su folio no se podrá verificar.');};
  // La plantilla aprobada se utiliza literalmente como fondo cuando está disponible.
  try{
   const response=await fetch('./plantilla-avisos-beteles.jpg',{cache:'no-store'});
@@ -83,8 +96,9 @@ async function descargarPDF(casoId){
     };
     // La primera hoja utiliza los espacios vacíos de la plantilla original.
     page(1);
-    write('Folio: '+folio,154,40,{size:8,bold:true,width:44});
-    write('Fecha: '+new Date().toLocaleDateString('es-MX'),154,46,{size:8,width:44});
+    write('Expediente: '+folio,153,37.5,{size:7,bold:true,width:46,step:3.6});
+    doc.setTextColor(12,57,36);write('Sello: '+emision.folio,153,41.6,{size:7,bold:true,width:46,step:3.6});doc.setTextColor(17,35,32);
+    write('Fecha: '+new Date().toLocaleDateString('es-MX'),153,45.7,{size:7,width:46,step:3.6});
     let top=60;
     top=write('Casa: '+(casa?.numero||casa?.nombre||'Sin asignar'),12,top,{bold:true});
     top=write('Identificador del expediente: '+c.id,12,top,{size:7.5});
@@ -107,7 +121,12 @@ async function descargarPDF(casoId){
     if(!notes.length)write('No hay aclaraciones registradas.',27,ny,{size:9});
     for(const n of notes){ny=write('Aclaración del '+fecha(n.creada_at)+': '+n.mensaje,27,ny,{size:9});ny=write('Respuesta: '+(n.respuesta||'Pendiente'),27,ny,{size:9});}
     if(ny>209)throw Error('Aclaraciones demasiado largas para plantilla de una página');
+    // Sello oficial estampado entre las firmas, QR de verificación y folio en el pie.
+    doc.addImage(rec.sello,'PNG',102,213.5,26,26,'pvb-sello','FAST');
+    if(emision.qr){doc.addImage(emision.qr,'PNG',186.5,262,14,14,'pvb-qr','FAST');doc.setFont('helvetica','bold');doc.setFontSize(4.6);doc.setTextColor(12,57,36);doc.text('VERIFICAR',193.5,276.4,{align:'center'});}
+    D.pdfPieFolio(doc,emision,{x:9,y:295.6,color:[226,236,231]});
     doc.save('Avisos-Multas-Casa-'+String(casa?.numero||'casa')+'-'+c.id.slice(0,8)+'.pdf');
+    avisarRegistro();
     return;
    }finally{URL.revokeObjectURL(url);}
   }
@@ -196,10 +215,13 @@ async function descargarPDF(casoId){
  text('La firma de recibido solo acredita recepción, no aceptación de los hechos.',{size:8});
  section('INFORMACIÓN IMPORTANTE','i');
  text('Puede presentar una aclaración desde Avisos y multas de Administración Residencial. Las sanciones deben ajustarse al reglamento y acuerdos aplicables.',{size:9});
+ next(50);y+=3;D.pdfAutenticidad(doc,emision,rec,9,y,192);y+=46;
  const pages=doc.getNumberOfPages();
  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setTextColor(255,255,255);doc.setFontSize(8);doc.text('Página '+i+' de '+pages,197,289,{align:'right'});}
+ D.pdfPieFolio(doc,emision,{x:11,y:294,color:[226,236,231]});
  const name=String(casa?.numero||'casa').replace(/[^a-zA-Z0-9_-]/g,'-');
  doc.save('Avisos-Multas-Casa-'+name+'-'+c.id.slice(0,8)+'.pdf');
+ avisarRegistro();
 }
 
 async function eliminarReporteDisciplina(casoId){

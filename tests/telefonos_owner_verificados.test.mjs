@@ -12,5 +12,5 @@ assert.doesNotMatch(sql,/interfon_residente_registrar\s*\(/i);
 assert.match(js,/Verificado por Sistema Admin/);
 assert.match(js,/Verificado por SMS/);
 new Function(js);
-assert.match(html,/interfon-residentes-owner\.js\?v=9/);
+assert.match(html,/interfon-residentes-owner\.js\?v=10/);
 assert.match(html,/verificados de inmediato/);

@@ -275,7 +275,8 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./chat-destinos.css?v=3" />
 <link rel="stylesheet" href="./aviso-cuotas-residente.css?v=1" />
 <link rel="stylesheet" href="./festivo.css?v=8" />
-<link rel="stylesheet" href="./finanzas.css?v=1" />
+<link rel="stylesheet" href="./finanzas.css?v=2" />
+<link rel="stylesheet" href="./documentos-oficiales.css?v=1" />
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
 <link rel="stylesheet" href="./cuotas-secciones.css?v=1" />
@@ -283,7 +284,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
-<link rel="stylesheet" href="./telefonos-admin-secciones.css?v=4" />
+<link rel="stylesheet" href="./telefonos-admin-secciones.css?v=5" />
 <link rel="stylesheet" href="./control-reloj.css?v=1" />
 <link rel="stylesheet" href="./mapa-casas.css?v=2" />
 <link rel="stylesheet" href="./fotos-perfil.css?v=1" />
@@ -360,6 +361,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <link rel="stylesheet" href="./visitas-proveedores.css?v=1" />
 </head>
 <body>
+<div class="doc-impresion-pie" aria-hidden="true"><img src="./sello-beteles.svg" alt=""><div><b>Privada Valle de los Beteles</b> · Administración Residencial<br><span id="docImpresionFecha"></span> · Impresión de pantalla (sin folio). Para un documento con sello verificable descarga el PDF o el Excel.</div></div>
 <div id="login" class="login"><div class="card">
 <div id="loginPanel">
 <div class="loginBrand"><img src="./logo-beteles.svg" alt="Logotipo de Privada Beteles" width="205" height="159"><h2>Bienvenido a Privada Beteles</h2><p class="muted">Administración Residencial · Acceso a residentes y personal autorizado</p></div>
@@ -1867,7 +1869,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="primary" onclick="generarAclaracionGastos()">📄 Generar aclaración de gastos</button>
     <button class="primary" onclick="generarExcelAdministracion()">📊 Generar Excel</button>
-    <button onclick="window.print()">🖨️ Imprimir pantalla</button>
+    <button onclick="imprimirPantallaOficial()">🖨️ Imprimir pantalla</button>
   </div>
 </div>
 
@@ -2172,7 +2174,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
           </select>
         </div>
         <div>
-          <label for="interfonOwnerNumero">Teléfono mexicano (10 dígitos)</label>
+          <label for="interfonOwnerPais">País</label>
+          <select id="interfonOwnerPais" required></select>
+        </div>
+        <div>
+          <label for="interfonOwnerNumero">Teléfono (10 dígitos)</label>
           <input id="interfonOwnerNumero" type="tel" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="10 dígitos" required>
         </div>
         <label class="full" style="display:flex;align-items:flex-start;gap:10px">
@@ -2269,8 +2275,12 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
               <option value="fijo">Teléfono fijo</option>
             </select>
           </div>
+          <div id="interfonTelPaisCampo" class="hidden">
+            <label for="interfonTelPais">País</label>
+            <select id="interfonTelPais" required></select>
+          </div>
           <div class="full">
-            <label for="interfonTelNumero">Número de teléfono de México (10 dígitos)</label>
+            <label for="interfonTelNumero">Número de teléfono (10 dígitos)</label>
             <input id="interfonTelNumero" type="tel" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="Ej. 3312345678" required>
             <p class="muted" style="font-size:.85rem;margin:5px 0 0">Se guardará de forma privada y no se mostrará al visitante. No se hacen llamadas todavía.</p>
           </div>
@@ -5243,9 +5253,12 @@ function prepararDestinatariosPDFIncidente(inc){
  if(residentes.some(p=>String(p.id)===seleccionado))select.value=seleccionado;
 }
 
-function documentoPDFDeIncidente(id){
+// PDF oficial del incidente: logo, marca de agua, sello oficial y folio verificable (documentos-oficiales.js).
+async function documentoPDFDeIncidente(id){
  if(!isAdminProfileRole(profile?.rol))throw Error('Solo Admin y Sistema Admin pueden preparar el PDF.');
  if(!window.jspdf?.jsPDF)throw Error('No se cargó el generador PDF. Revisa tu conexión y actualiza la página.');
+ const D=window.DocOficial;
+ if(!D)throw Error('No se cargó el generador de documentos oficiales. Actualiza la página.');
  const inc=incidentes.find(x=>String(x.id)===String(id));
  if(!inc)throw Error('Este incidente no está disponible. Actualiza la página.');
  const casa=casas.find(c=>String(c.id)===String(inc.casa_id));
@@ -5259,8 +5272,12 @@ function documentoPDFDeIncidente(id){
  const {jsPDF}=window.jspdf;
  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
  const pageW=210,margin=19,maxW=pageW-2*margin,pageH=297;
- const azul=[14,35,58],verde=[24,123,93],gris=[77,91,108];
+ const azul=[12,57,36],verde=[181,150,79],gris=[77,91,108];
  const folio='INC-'+String(inc.id||'').slice(0,8).toUpperCase();
+ const rec=await D.preparar();
+ const emision=await D.emitir({tipo:'incidente',titulo:'Notificación de incidente '+folio,
+  resumen:{'Documento':'Notificación de incidente','Folio de seguimiento':folio,'Estado':String(inc.estado||'nuevo').replace(/_/g,' ')},
+  contenido:{folio,casa:numero,destinatario:nombreDestino,titulo:inc.titulo||'',categoria:inc.categoria||'',prioridad:inc.prioridad||'',estado:inc.estado||'',descripcion:inc.descripcion||'',creado:inc.created_at||''}});
  const fh=v=>v?new Date(v).toLocaleDateString('es-MX',{year:'numeric',month:'long',day:'numeric'}):'Sin fecha';
  const fechaCreacion=fh(inc.created_at),fechaHoy=fh(new Date());
  const archivo='Incidente_'+String(numero).replace(/[^0-9A-Za-z_-]/g,'_')+'_'+folio+'.pdf';
@@ -5269,12 +5286,14 @@ function documentoPDFDeIncidente(id){
  function encabezado(segunda){
   doc.setFillColor(...azul);doc.rect(0,0,pageW,43,'F');
   doc.setFillColor(...verde);doc.rect(0,40,pageW,3,'F');
+  doc.setFillColor(255,255,255);doc.roundedRect(margin-4,6,37,29,3,3,'F');
+  doc.addImage(rec.logo,'PNG',margin-2,7.5,33,25.5,'pvb-logo','FAST');
   doc.setTextColor(255,255,255);
   doc.setFont('helvetica','bold');doc.setFontSize(16);
-  doc.text('PRIVADA VALLE DE LOS BETELES',margin,17);
+  doc.text('PRIVADA VALLE DE LOS BETELES',margin+40,17);
   doc.setFont('helvetica','normal');doc.setFontSize(10);
-  doc.text('ADMINISTRACIÓN RESIDENCIAL',margin,25);
-  doc.text('NOTIFICACIÓN DE INCIDENTE',margin,33);
+  doc.setTextColor(231,212,161);doc.text('ADMINISTRACIÓN RESIDENCIAL',margin+40,25);
+  doc.setTextColor(255,255,255);doc.text('NOTIFICACIÓN DE INCIDENTE',margin+40,33);
   doc.setTextColor(...azul);
   if(segunda){
    doc.setFont('helvetica','italic');doc.setFontSize(9);
@@ -5332,21 +5351,26 @@ function documentoPDFDeIncidente(id){
  doc.setFont('helvetica','italic');doc.setFontSize(8.5);doc.setTextColor(...gris);
  const nota=doc.splitTextToSize('Este documento comunica un reporte sin determinar responsabilidades. La identidad de quien reportó y los mensajes internos no se agregan automáticamente; revisa la descripción antes de compartirla.',maxW);
  for(const linea of nota){salto(5);doc.text(String(linea),margin,y);y+=4.6;}
+ salto(52);y+=4;
+ D.pdfAutenticidad(doc,emision,rec,margin,y,maxW);y+=48;
+ D.pdfMarcaAgua(doc,rec);
  const paginas=doc.getNumberOfPages();
  for(let pagina=1;pagina<=paginas;pagina++){
   doc.setPage(pagina);
-  doc.setDrawColor(208,215,222);doc.line(margin,pageH-19,pageW-margin,pageH-19);
+  doc.setDrawColor(...verde);doc.line(margin,pageH-19,pageW-margin,pageH-19);
   doc.setTextColor(...gris);doc.setFont('helvetica','normal');doc.setFontSize(8);
   doc.text('DOCUMENTO PARA EL DESTINATARIO  ·  '+folio,margin,pageH-13);
   doc.text('Página '+pagina+' de '+paginas,pageW-margin,pageH-13,{align:'right'});
  }
- return {doc,archivo,folio,casa:numero};
+ D.pdfPieFolio(doc,emision,{x:margin,y:pageH-8.5});
+ return {doc,archivo,folio,casa:numero,emision};
 }
 
-function descargarPDFIncidente(id){
+async function descargarPDFIncidente(id){
  try{
-  const docu=documentoPDFDeIncidente(id);
+  const docu=await documentoPDFDeIncidente(id);
   docu.doc.save(docu.archivo);
+  if(!docu.emision.registrado)alert('El PDF se descargó, pero no se pudo registrar en línea: su folio no se podrá verificar.');
  }catch(error){
   alert('No se pudo generar el PDF: '+(error?.message||String(error)));
  }
@@ -5355,11 +5379,17 @@ function descargarPDFIncidenteActual(){
  if(!incidenteActualId)return alert('Selecciona un incidente primero.');
  descargarPDFIncidente(incidenteActualId);
 }
+// El PDF se prepara una vez (registro del folio) y se guarda unos minutos: si el teléfono
+// pide volver a tocar Compartir, el segundo toque comparte al instante el mismo documento.
+let pdfIncidentePreparado=null;
 async function compartirPDFIncidenteActual(){
  if(!incidenteActualId)return alert('Selecciona un incidente primero.');
- let pdf;
- try{pdf=documentoPDFDeIncidente(incidenteActualId);}
- catch(error){return alert('No se pudo generar el PDF: '+(error?.message||String(error)));}
+ let pdf=pdfIncidentePreparado&&pdfIncidentePreparado.id===String(incidenteActualId)&&Date.now()-pdfIncidentePreparado.t<300000?pdfIncidentePreparado.pdf:null;
+ if(!pdf){
+  try{pdf=await documentoPDFDeIncidente(incidenteActualId);}
+  catch(error){return alert('No se pudo generar el PDF: '+(error?.message||String(error)));}
+  pdfIncidentePreparado={id:String(incidenteActualId),t:Date.now(),pdf};
+ }
  try{
   const blob=pdf.doc.output('blob');
   const archivo=new File([blob],pdf.archivo,{type:'application/pdf'});
@@ -5373,6 +5403,7 @@ async function compartirPDFIncidenteActual(){
   }
  }catch(error){
   if(error?.name==='AbortError')return;
+  if(error?.name==='NotAllowedError')return alert('El PDF con sello ya está listo. Toca Compartir otra vez para enviarlo.');
   pdf.doc.save(pdf.archivo);
   alert('No se pudo abrir Compartir. El PDF se descargó para que puedas enviarlo manualmente.');
  }
@@ -5599,26 +5630,38 @@ function abrirPortalRepartidor(){
   window.open(url,'_blank','noopener');
 }
 
-// Hoja imprimible con el QR del Portero Virtual para colocar en la entrada.
-function imprimirQrPortero(){
+// Hoja oficial con el QR del Portero Virtual para colocar en la entrada: logo, marca de agua,
+// sello oficial y folio verificable (documentos-oficiales.js). Se puede imprimir o descargar en PNG.
+async function imprimirQrPortero(){
   const box=document.getElementById('deliveryQr');
   const canvas=box?.querySelector('canvas'),img=box?.querySelector('img');
   const src=canvas?canvas.toDataURL('image/png'):(img?.src||'');
   if(!src){alert('El QR aún no está disponible. Actualiza la página e intenta de nuevo.');return;}
+  // La ventana se abre en el mismo toque (si se abre después, el navegador la bloquea).
   const w=window.open('','_blank');
   if(!w){alert('Permite las ventanas emergentes para imprimir el QR.');return;}
   const d=w.document;
   d.title='QR Portero Virtual · Privada Beteles';
   const style=d.createElement('style');
-  style.textContent='body{font-family:system-ui,sans-serif;text-align:center;color:#0c3924;padding:40px}h1{font-size:30px;margin:0 0 6px}p{font-size:18px;margin:6px 0}img{width:340px;height:340px;margin:26px auto;display:block;image-rendering:pixelated}ol{display:inline-block;text-align:left;font-size:18px;line-height:1.8}';
+  style.textContent='body{margin:0;font-family:system-ui,sans-serif;text-align:center;color:#0c3924;background:#eef3f0}main{padding:18px}img{display:block;margin:0 auto;width:min(620px,100%);height:auto;box-shadow:0 8px 30px rgba(0,0,0,.15)}p{margin:14px}.acciones{display:flex;gap:10px;justify-content:center;margin:16px}.acciones a,.acciones button{padding:12px 18px;border-radius:10px;border:0;background:#0c3924;color:#fff;font:700 15px system-ui;text-decoration:none;cursor:pointer}@page{size:A4;margin:0}@media print{body{background:#fff}main{padding:0}.acciones,p{display:none}img{width:210mm;height:297mm;box-shadow:none}}';
   d.head.appendChild(style);
-  const h=d.createElement('h1');h.textContent='Privada Valle de los Beteles';
-  const p=d.createElement('p');p.textContent='Repartidores, proveedores y visitas: escanea para avisar a la casa';
-  const q=d.createElement('img');q.src=src;q.alt='Código QR del Portero Virtual';
-  const ol=d.createElement('ol');
-  for(const t of ['Escanea el código con tu celular.','Escribe el número de casa y el motivo.','Espera la respuesta del residente.']){const li=d.createElement('li');li.textContent=t;ol.appendChild(li);}
-  d.body.append(h,p,q,ol);
-  q.onload=()=>{w.focus();w.print();};
+  const main=d.createElement('main');const estado=d.createElement('p');estado.textContent='Preparando la hoja oficial con sello…';main.append(estado);d.body.append(main);
+  try{
+    const D=window.DocOficial;
+    if(!D)throw Error('No se cargó el generador de documentos.');
+    const portal=document.getElementById('deliveryPortalUrl')?.value||new URL('./repartidor.html',location.href).href;
+    const e=await D.emitir({tipo:'qr_portero',titulo:'QR del Portero Virtual',contenido:{portal,qr:src.length},resumen:{'Documento':'QR del Portero Virtual para la entrada'}});
+    const png=await D.tarjetaQr({qr:src,titulo:'Portero Virtual',subtitulo:'Repartidores, proveedores y visitas: escanea para avisar a la casa',
+      pasos:['Escanea el código con tu celular.','Escribe el número de casa y el motivo.','Espera la respuesta del residente.'],emision:e});
+    const q=d.createElement('img');q.alt='QR oficial del Portero Virtual';q.src=png;
+    const acciones=d.createElement('div');acciones.className='acciones';
+    const imprimir=d.createElement('button');imprimir.type='button';imprimir.textContent='🖨️ Imprimir';imprimir.onclick=()=>w.print();
+    const bajar=d.createElement('a');bajar.href=png;bajar.download='QR_Portero_Virtual_Beteles_'+e.folio+'.png';bajar.textContent='⬇️ Descargar PNG';
+    acciones.append(imprimir,bajar);
+    estado.textContent=e.registrado?'Hoja oficial lista · Folio '+e.folio:'Hoja lista, pero el folio no se pudo registrar en línea (no será verificable).';
+    main.append(acciones,q);
+    q.onload=()=>{w.focus();w.print();};
+  }catch(err){estado.textContent='No se pudo preparar la hoja: '+(err?.message||err);}
 }
 
 async function copiarPortalRepartidor(){
@@ -7728,155 +7771,89 @@ function renderGastos(){
 }
 
 
-function generarExcelAdministracion(){
- if(!isAdminProfileRole(profile?.rol)) return alert('Solo el administrador puede generar este Excel.');
- if(typeof XLSX==='undefined') return alert('No se pudo cargar el generador de Excel. Revisa tu conexión a Internet.');
-
- const wb=XLSX.utils.book_new();
+// Datos del reporte general (pagos, gastos y controles suspendidos), ya listos para PDF o Excel.
+function datosReporteGeneral(){
  const suspendidos=controles.filter(c=>c.estado==='suspendido').map(c=>{
    const casaId=casaIdDeRegistro(c);
-   return {
-     'Casa / Unidad':casaNumero(casaId)||c.unidad||'',
-     'Residente(s)':nombresCasa(casaId)||'',
-     'Número de control':c.numero_control||'',
-     'Estado':'Suspendido temporalmente',
-     'Última actualización':c.actualizado_en?new Date(c.actualizado_en).toLocaleString('es-MX'):'',
-     'Observación':'Control suspendido desde Administración Residencial'
-   };
+   return {casa:String(casaNumero(casaId)||c.unidad||''),residentes:nombresCasa(casaId)||'',control:String(c.numero_control||''),
+    actualizado:c.actualizado_en?new Date(c.actualizado_en).toLocaleString('es-MX'):''};
  });
-
- const pagosExcel=pagos.map(p=>{
+ const pagosLista=pagos.map(p=>{
    const q=cuotas.find(x=>String(x.id)===String(p.cuota_id))||{};
    const casaId=casaIdDeRegistro(p)||casaIdDeRegistro(q);
-   return {
-     'Fecha':p.fecha||'', 'Casa / Unidad':casaNumero(casaId)||'', 'Residente(s)':nombresCasa(casaId)||'',
-     'Concepto':q.concepto||'', 'Método':p.metodo||'', 'Monto':Number(p.monto||0),
-     'Referencia':p.referencia||''
-   };
+   return {fecha:String(p.fecha||'').slice(0,10),casa:String(casaNumero(casaId)||''),residentes:nombresCasa(casaId)||'',concepto:q.concepto||'',
+    metodo:p.metodo||'',monto:Number(p.monto||0),referencia:p.referencia||''};
  });
-
- const gastosExcel=gastos.map(g=>({
-   'Fecha':g.fecha||'', 'Categoría':g.categoria||'', 'Concepto':g.concepto||'',
-   'Proveedor / Beneficiario':g.proveedor||'', 'Referencia / Folio':g.referencia||'',
-   'Monto':Number(g.monto||0), 'Descripción / Aclaración':g.descripcion||'',
-   'Registrado por':profile.nombre||'Administrador'
- }));
-
- const ingresos=pagos.reduce((s,p)=>s+Number(p.monto||0),0);
- const egresos=gastos.reduce((s,g)=>s+Number(g.monto||0),0);
- const resumen=[
-   ['ADMINISTRACIÓN RESIDENCIAL — REPORTE GENERAL',''],
-   ['Generado',new Date().toLocaleString('es-MX')],[],
-   ['Indicador','Total'],['Pagos recibidos',ingresos],['Gastos registrados',egresos],
-   ['Balance',ingresos-egresos],['Controles suspendidos',suspendidos.length]
- ];
-
- const wsResumen=XLSX.utils.aoa_to_sheet(resumen);
- const wsControles=XLSX.utils.json_to_sheet(suspendidos.length?suspendidos:[{'Casa / Unidad':'','Residente(s)':'','Número de control':'','Estado':'Sin controles suspendidos','Última actualización':'','Observación':''}]);
- const wsPagos=XLSX.utils.json_to_sheet(pagosExcel.length?pagosExcel:[{'Fecha':'','Casa / Unidad':'','Residente(s)':'','Concepto':'','Método':'','Monto':0,'Referencia':''}]);
- const wsGastos=XLSX.utils.json_to_sheet(gastosExcel.length?gastosExcel:[{'Fecha':'','Categoría':'','Concepto':'','Proveedor / Beneficiario':'','Referencia / Folio':'','Monto':0,'Descripción / Aclaración':'','Registrado por':''}]);
-
- wsResumen['!cols']=[{wch:30},{wch:22}];
- wsControles['!cols']=[{wch:16},{wch:25},{wch:20},{wch:27},{wch:24},{wch:42}];
- wsPagos['!cols']=[{wch:14},{wch:16},{wch:25},{wch:28},{wch:18},{wch:16},{wch:24}];
- wsGastos['!cols']=[{wch:14},{wch:18},{wch:28},{wch:28},{wch:22},{wch:16},{wch:42},{wch:24}];
-
- XLSX.utils.book_append_sheet(wb,wsResumen,'Resumen');
- XLSX.utils.book_append_sheet(wb,wsControles,'Controles suspendidos');
- XLSX.utils.book_append_sheet(wb,wsPagos,'Pagos');
- XLSX.utils.book_append_sheet(wb,wsGastos,'Gastos');
-
- const hoy=new Date().toISOString().slice(0,10);
- XLSX.writeFile(wb,`Administracion_Residencial_${hoy}.xlsx`);
+ const gastosLista=gastos.map(g=>({fecha:String(g.fecha||'').slice(0,10),categoria:g.categoria||'',concepto:g.concepto||'',proveedor:g.proveedor||'',
+   referencia:g.referencia||'',monto:Number(g.monto||0),descripcion:g.descripcion||''}));
+ const ingresos=Math.round(pagosLista.reduce((s,p)=>s+p.monto,0)*100)/100;
+ const egresos=Math.round(gastosLista.reduce((s,g)=>s+g.monto,0)*100)/100;
+ return {suspendidos,pagos:pagosLista,gastos:gastosLista,ingresos,egresos,balance:Math.round((ingresos-egresos)*100)/100};
 }
 
-function generarAclaracionGastos(){
+// Excel oficial: marca de agua, logo, sello oficial y folio verificable (documentos-oficiales.js).
+async function generarExcelAdministracion(){
+ if(!isAdminProfileRole(profile?.rol)) return alert('Solo el administrador puede generar este Excel.');
+ const D=window.DocOficial;
+ if(!D) return alert('No se cargó el generador de documentos. Actualiza la página.');
+ const boton=document.activeElement?.tagName==='BUTTON'?document.activeElement:null,txt=boton?.textContent;
+ if(boton){boton.disabled=true;boton.textContent='⏳ Preparando Excel…';}
+ try{
+  const r=datosReporteGeneral(),hoy=new Date().toISOString().slice(0,10);
+  const e=await D.emitir({tipo:'reporte_general',titulo:'Reporte general de administración',contenido:r,
+   resumen:{'Pagos recibidos':money(r.ingresos),'Gastos registrados':money(r.egresos),'Balance':money(r.balance),'Pagos':r.pagos.length,'Gastos':r.gastos.length,'Controles suspendidos':r.suspendidos.length}});
+  await D.excel({archivo:'Administracion_Residencial_'+hoy+'_'+e.folio,titulo:'Reporte general',subtitulo:'Administración Residencial · Pagos, gastos y controles',emision:e,hojas:[
+   {nombre:'Resumen',columnas:[{t:'Indicador',ancho:32},{t:'Total',ancho:20,tipo:'moneda'},{t:'',ancho:16},{t:'',ancho:18}],
+    datos:[['Pagos recibidos',r.ingresos,'moneda'],['Gastos registrados',r.egresos,'moneda'],['Balance',r.balance,'moneda'],['Número de pagos',r.pagos.length,'numero'],['Número de gastos',r.gastos.length,'numero'],['Controles suspendidos',r.suspendidos.length,'numero']]},
+   {nombre:'Controles suspendidos',columnas:[{t:'Casa / Unidad',ancho:14},{t:'Residente(s)',ancho:28},{t:'Número de control',ancho:20},{t:'Estado',ancho:26},{t:'Última actualización',ancho:24}],
+    filas:r.suspendidos.map(c=>[c.casa,c.residentes,c.control,'Suspendido temporalmente',c.actualizado]),vacio:'Sin controles suspendidos.'},
+   {nombre:'Pagos',columnas:[{t:'Fecha',ancho:13,tipo:'fecha'},{t:'Casa',ancho:10},{t:'Residente(s)',ancho:26},{t:'Concepto',ancho:28},{t:'Método',ancho:16},{t:'Referencia',ancho:20},{t:'Monto',ancho:15,tipo:'moneda'}],
+    filas:r.pagos.map(p=>[p.fecha,p.casa,p.residentes,p.concepto,p.metodo,p.referencia,p.monto]),total:true,vacio:'Sin pagos registrados.'},
+   {nombre:'Gastos',columnas:[{t:'Fecha',ancho:13,tipo:'fecha'},{t:'Categoría',ancho:18},{t:'Concepto',ancho:28},{t:'Proveedor / Beneficiario',ancho:26},{t:'Referencia / Folio',ancho:20},{t:'Descripción / Aclaración',ancho:40},{t:'Monto',ancho:15,tipo:'moneda'}],
+    filas:r.gastos.map(g=>[g.fecha,g.categoria,g.concepto,g.proveedor,g.referencia,g.descripcion,g.monto]),total:true,vacio:'Sin gastos registrados.'}
+  ]});
+  if(!e.registrado)alert('El Excel se descargó, pero no se pudo registrar en línea: su folio no se podrá verificar.');
+ }catch(err){alert('No se pudo generar el Excel: '+(err?.message||err));}
+ finally{if(boton){boton.disabled=false;boton.textContent=txt;}}
+}
+
+
+// Aclaración de gastos en PDF oficial: marca de agua, sello oficial y folio verificable.
+// Imprimir pantalla con la marca de agua y el pie con el sello (documentos-oficiales.css).
+function imprimirPantallaOficial(){
+ const f=document.getElementById('docImpresionFecha');
+ if(f)f.textContent='Impreso el '+new Date().toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'})+(profile?.nombre?' por '+String(profile.nombre).split(' ').slice(0,2).join(' '):'');
+ window.print();
+}
+async function generarAclaracionGastos(){
  if(!isAdminProfileRole(profile?.rol)) return;
-
- const ingresos=pagos.reduce((s,p)=>s+Number(p.monto||0),0);
- const egresos=gastos.reduce((s,g)=>s+Number(g.monto||0),0);
- const balance=ingresos-egresos;
- const fechaGeneracion=new Date().toLocaleString('es-MX');
-
- const pagosHtml=pagos.map(p=>{
-   const q=cuotas.find(x=>String(x.id)===String(p.cuota_id))||{};
-   const casaId=casaIdDeRegistro(p)||casaIdDeRegistro(q);
-   return `<tr>
-     <td>${esc(p.fecha||'')}</td>
-     <td>${esc('Casa '+(casaNumero(casaId)||''))}</td>
-     <td>${esc(q.concepto||'')}</td>
-     <td>${esc(p.metodo||'')}</td>
-     <td>${esc(p.referencia||'')}</td>
-     <td>${money(p.monto)}</td>
-   </tr>`;
- }).join('') || '<tr><td colspan="6">Sin pagos registrados.</td></tr>';
-
- const gastosHtml=gastos.map(g=>`<tr>
-   <td>${esc(g.fecha||'')}</td>
-   <td>${esc(g.categoria||'')}</td>
-   <td>${esc(g.concepto||'')}</td>
-   <td>${esc(g.proveedor||'')}</td>
-   <td>${esc(g.referencia||'')}</td>
-   <td>${money(g.monto)}</td>
- </tr>`).join('') || '<tr><td colspan="6">Sin gastos registrados.</td></tr>';
-
- const reporte=`<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<title>Aclaración de gastos</title>
-<style>
-body{font-family:Arial,sans-serif;padding:36px;color:#111}
-h1{margin-bottom:4px}
-h2{margin-top:30px}
-.muted{color:#666}
-.resumen{display:flex;gap:14px;flex-wrap:wrap;margin:24px 0}
-.caja{border:1px solid #ccc;padding:15px;min-width:190px;border-radius:8px}
-table{width:100%;border-collapse:collapse;margin-top:12px}
-th,td{border:1px solid #ccc;padding:8px;text-align:left}
-th{background:#f2f2f2}
-@media print{button{display:none}}
-</style>
-</head>
-<body>
-<h1>Aclaración de gastos del condominio</h1>
-<div class="muted">Generado: ${fechaGeneracion}</div>
-
-<div class="resumen">
-  <div class="caja"><strong>Total pagos recibidos</strong><br>${money(ingresos)}</div>
-  <div class="caja"><strong>Total gastos</strong><br>${money(egresos)}</div>
-  <div class="caja"><strong>Balance</strong><br>${money(balance)}</div>
-</div>
-
-<h2>Historial de pagos recibidos</h2>
-<table>
-<thead><tr><th>Fecha</th><th>Casa</th><th>Concepto</th><th>Método</th><th>Referencia</th><th>Monto</th></tr></thead>
-<tbody>${pagosHtml}</tbody>
-</table>
-
-<h2>Historial de gastos</h2>
-<table>
-<thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Proveedor</th><th>Referencia</th><th>Monto</th></tr></thead>
-<tbody>${gastosHtml}</tbody>
-</table>
-
-<p style="margin-top:28px"><strong>Balance final: ${money(balance)}</strong></p>
-<button onclick="window.print()">Imprimir / Guardar como PDF</button>
-
-</body>
-</html>`;
-
- const w=window.open('','_blank');
- if(!w) return alert('Permite ventanas emergentes para generar el reporte.');
- w.document.open();
- w.document.write(reporte);
- w.document.close();
- // The report is now generated. Inform Sistema Admin(s) through the authenticated server,
- // not by sending a user-editable notification directly from this browser.
- sb.rpc('owner_notify_clarification_generated',{p_event_id:crypto.randomUUID()})
-   .then(({error})=>{
-     if(error) console.warn('No se pudo avisar a Sistema Admin de la aclaración generada:',error);
-   });
+ const D=window.DocOficial;
+ if(!D) return alert('No se cargó el generador de documentos. Actualiza la página.');
+ const boton=document.activeElement?.tagName==='BUTTON'?document.activeElement:null,txt=boton?.textContent;
+ if(boton){boton.disabled=true;boton.textContent='⏳ Preparando PDF…';}
+ try{
+  const r=datosReporteGeneral();
+  const e=await D.emitir({tipo:'aclaracion_gastos',titulo:'Aclaración de gastos del condominio',contenido:{pagos:r.pagos.map(({residentes,...x})=>x),gastos:r.gastos,ingresos:r.ingresos,egresos:r.egresos,balance:r.balance},
+   resumen:{'Pagos recibidos':money(r.ingresos),'Gastos':money(r.egresos),'Balance':money(r.balance),'Pagos':r.pagos.length,'Gastos registrados':r.gastos.length}});
+  const p=await D.pdfReporte({titulo:'Aclaración de gastos',subtitulo:'Pagos recibidos, gastos y balance'}).iniciar();
+  const fechaTxt=v=>v?new Date(v+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}):'—';
+  p.texto('Generado: '+new Date(e.fecha).toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'}),{tam:8.6,color:[96,110,104]});p.y+=2;
+  p.kpis([{t:'Pagos recibidos',v:money(r.ingresos),color:[31,122,74]},{t:'Gastos',v:money(r.egresos),color:[180,35,24]},{t:'Balance',v:money(r.balance),color:r.balance>=0?[12,57,36]:[180,35,24]}]);
+  p.seccion('Historial de pagos recibidos ('+r.pagos.length+')');
+  p.tabla([{t:'Fecha',w:1.1},{t:'Casa',w:.8,a:'c'},{t:'Concepto',w:2.4},{t:'Método',w:1.2},{t:'Referencia',w:1.5},{t:'Monto',w:1.2,a:'r'}],
+   r.pagos.map(x=>[fechaTxt(x.fecha),x.casa?'Casa '+x.casa:'—',x.concepto,x.metodo,x.referencia,money(x.monto)]),{total:r.pagos.length?['Total','','','','',money(r.ingresos)]:null,vacio:'Sin pagos registrados.'});
+  p.seccion('Historial de gastos ('+r.gastos.length+')');
+  p.tabla([{t:'Fecha',w:1.1},{t:'Categoría',w:1.2},{t:'Concepto',w:2},{t:'Proveedor',w:1.6},{t:'Referencia',w:1.2},{t:'Monto',w:1.2,a:'r'}],
+   r.gastos.map(x=>[fechaTxt(x.fecha),x.categoria,x.concepto+(x.descripcion?' — '+x.descripcion:''),x.proveedor,x.referencia,money(x.monto)]),{total:r.gastos.length?['Total','','','','',money(r.egresos)]:null,vacio:'Sin gastos registrados.'});
+  p.seccion('Balance final');
+  p.texto('Pagos recibidos '+money(r.ingresos)+'  -  Gastos '+money(r.egresos)+'  =  Balance '+money(r.balance),{tam:10.5,negrita:true,color:[12,57,36]});
+  p.cerrar(e,{firma:'Administración de la privada'}).save('Aclaracion_Gastos_Beteles_'+new Date().toISOString().slice(0,10)+'_'+e.folio+'.pdf');
+  // Avisar a Sistema Admin desde el servidor autenticado (no con una notificación editable desde el navegador).
+  sb.rpc('owner_notify_clarification_generated',{p_event_id:crypto.randomUUID()})
+   .then(({error})=>{if(error)console.warn('No se pudo avisar a Sistema Admin de la aclaración generada:',error);});
+  if(!e.registrado)alert('El PDF se descargó, pero no se pudo registrar en línea: su folio no se podrá verificar.');
+ }catch(err){alert('No se pudo generar la aclaración: '+(err?.message||err));}
+ finally{if(boton){boton.disabled=false;boton.textContent=txt;}}
 }
 async function addMetodoPago(){
  if(!isAdminProfileRole(profile?.rol)) return;
@@ -9463,7 +9440,8 @@ async function actualizarVistaActiva(){
 
 
 </script>
-<script src="./disciplina.js?v=11"></script>
+<script src="./documentos-oficiales.js?v=1"></script>
+<script src="./disciplina.js?v=12"></script>
 <script src="./biometrico.js?v=9"></script>
 <script src="./huellas-lector.js?v=6"></script>
 <script src="./huellas-personas.js?v=3"></script>
@@ -9487,15 +9465,16 @@ async function actualizarVistaActiva(){
 <script src="./interfon-registro-residente.js?v=1"></script>
 <script src="./aviso-cuotas-residente.js?v=2"></script>
 <script src="./festivo.js?v=12"></script>
-<script src="./finanzas.js?v=1"></script>
+<script src="./finanzas.js?v=2"></script>
 <script src="./huellas-control-acceso.js?v=1"></script>
 <script src="./acciones-menu.js?v=2"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
-<script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
-<script src="./interfon-residentes-owner.js?v=9"></script>
+<script src="./telefono-pais.js?v=1"></script>
+<script src="./interfon-telefonos.js?v=eeuu-20261229"></script>
+<script src="./interfon-residentes-owner.js?v=10"></script>
 <script src="./telefonos-pendientes.js?v=1"></script>
 <script src="./tema-beteles.js?v=3"></script>
-<script src="./coral-telefono-personal.js?v=3"></script>
+<script src="./coral-telefono-personal.js?v=4"></script>
 <script src="./control-reloj.js?v=2"></script>
 <script src="./mapa-casas.js?v=1"></script>
 <script src="./fotos-perfil.js?v=1"></script>
