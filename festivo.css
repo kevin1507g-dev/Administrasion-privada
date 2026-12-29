@@ -189,3 +189,23 @@
  .fa-acto,.fa-estrella,.fa-trazo,.fa-ventana,.fa-luna,.fa-narra,.fa-nace,.fa-hito,.fa-hitos::before,.fa-fundador{animation:none!important;transition:none!important}
  .fa-trazo{stroke-dashoffset:0}.fa-ventana,.fa-luna,.fa-narra,.fa-nace,.fa-hito{opacity:1}.fa-cometa{display:none}
 }
+/* Agradecimientos del fundador (debajo de su tarjeta). */
+.fa-acto3{gap:7px}
+.fa-acto3 .fa-anillo{width:min(34vw,128px)}
+.fa-acto3 .fa-num{font-size:clamp(46px,14vw,66px)}
+.fa-acto3 .fa-deseo{margin-top:0;font-size:14px;line-height:1.4}
+.fa-acto3 .fa-deseo b{font-size:17px}
+.fa-acto3 .fa-fundador{margin-top:2px;padding:9px 16px}
+.fa-gracias{display:grid;gap:6px;width:min(100%,360px)}
+.fa-gracias-titulo{margin:2px 0 0;font:600 10.5px/1.4 "Jost","Futura","Avenir Next",system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(243,207,134,.9);animation:fest-entra .6s 1.7s both}
+.fa-gracias-item{display:grid;gap:1px;padding:7px 12px;border-radius:12px;border:1px solid rgba(243,207,134,.25);background:rgba(10,10,40,.45);opacity:0;animation:fest-sube .7s forwards}
+.fa-gracias-item b{font:700 15px/1.25 "Playfair Display","Bodoni 72","Didot",Georgia,serif;color:#fff3d1}
+.fa-gracias-rol{font:600 10px/1.3 "Jost","Futura","Avenir Next",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f3cf86}
+.fa-gracias-motivo{font-size:12.5px;line-height:1.35;color:rgba(233,229,250,.85)}
+.fa-acto3 .fa-brindis{margin-top:4px;animation-delay:2.9s}
+@media (max-height:720px){
+ .fa-acto3 .fa-kicker{display:none}.fa-acto3 .fa-anillo{width:96px}.fa-acto3 .fa-num{font-size:44px}
+ .fa-acto3 .fa-feliz{font-size:26px}.fa-acto3 .fa-divisor{display:none}.fa-gracias-motivo{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){.fa-gracias-titulo,.fa-gracias-item{animation:none!important;opacity:1}}
+@media (max-height:600px){.fa-tipo-aniv .fest-toca{display:none}}

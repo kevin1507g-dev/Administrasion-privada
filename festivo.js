@@ -18,6 +18,11 @@
  const INICIO_PLATAFORMA={anio:2026,mes:9,dia:7};
  // Fundador de la plataforma (rol Sistema Admin).
  const FUNDADOR={nombre:"Kevin Emiliano Mendoza Gómez",rol:"Sistema Admin"};
+ // Agradecimientos del fundador en el aniversario (van debajo de su nombre, en este orden).
+ const AGRADECIMIENTOS=[
+  {nombre:"Milan de la Paz",rol:"Admin",motivo:"Por su compromiso y por colaborar 2 años con Privada Beteles."},
+  {nombre:"José Andrade Hernández",rol:"Representante legal de Privada Beteles",motivo:"Por su contribución a Privada Beteles."}
+ ];
  // Reloj de la decoración: la hora del teléfono o, en vista previa, la fecha de ?festivo= avanzando.
  const DESFASE=(()=>{
   try{
@@ -341,6 +346,12 @@
   el("small","",fund,"✦ Fundador ✦");
   el("b","",fund,FUNDADOR.nombre);
   el("span","",fund,FUNDADOR.rol+" · desde el 7 de septiembre de 2026");
+  const gracias=el("div","fa-gracias",a3);
+  el("p","fa-gracias-titulo",gracias,"Con agradecimiento de Kevin por su contribución a Privada Beteles");
+  AGRADECIMIENTOS.forEach((x,i)=>{
+   const c=el("div","fa-gracias-item",gracias);c.style.animationDelay=(1.9+i*.45).toFixed(2)+"s";
+   el("b","",c,x.nombre);el("span","fa-gracias-rol",c,x.rol);el("span","fa-gracias-motivo",c,x.motivo);
+  });
   el("p","fa-brindis",a3,creador?"¡Felicidades, fundador! Gracias por crearla"+(pila?", "+pila:"")+" 👑"
    :"¡Gracias por ser parte"+(pila?", "+pila:"")+"!");
   // Guion de los actos.
@@ -353,7 +364,7 @@
     const t0=performance.now();
     ctl.intervalo(setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/1800);num.textContent=String(Math.round(total*(1-Math.pow(1-k,3))));},40));
    }else num.textContent=String(total);
-   if(n===3){ctl.fuegos(320);ctl.cerrarEn(12000);}
+   if(n===3){ctl.fuegos(320);ctl.cerrarEn(18000);}
   };
   if(reducido())ir(3);
   else{ir(1);ctl.timer(setTimeout(()=>ir(2),4600));ctl.timer(setTimeout(()=>ir(3),8800));}
