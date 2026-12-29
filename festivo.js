@@ -313,8 +313,7 @@
   return Math.max(0,Math.round((f-i)/86400000));
  }
  const anioTxt=n=>n===1?"1 año":n+" años";
- function aniversario(caja,t,quien,creador,ctl){
-  const pila=quien.split(" ")[0];
+ function aniversario(caja,t,quien,ctl){
   const escenario=el("div","fa-escenario",caja);
   // Acto 1: la constelación de la privada.
   const a1=el("div","fa-acto fa-acto1",escenario);
@@ -347,13 +346,13 @@
   el("b","",fund,FUNDADOR.nombre);
   el("span","",fund,FUNDADOR.rol+" · desde el 7 de septiembre de 2026");
   const gracias=el("div","fa-gracias",a3);
-  el("p","fa-gracias-titulo",gracias,"Con agradecimiento de Kevin por su contribución a Privada Beteles");
+  el("p","fa-gracias-titulo",gracias,"Con agradecimiento por su contribución a Privada Beteles");
   AGRADECIMIENTOS.forEach((x,i)=>{
    const c=el("div","fa-gracias-item",gracias);c.style.animationDelay=(1.9+i*.45).toFixed(2)+"s";
    el("b","",c,x.nombre);el("span","fa-gracias-rol",c,x.rol);el("span","fa-gracias-motivo",c,x.motivo);
   });
-  el("p","fa-brindis",a3,creador?"¡Felicidades, fundador! Gracias por crearla"+(pila?", "+pila:"")+" 👑"
-   :"¡Gracias por ser parte"+(pila?", "+pila:"")+"!");
+  el("p","fa-brindis",a3,"¡Felicidades, equipo!");
+  el("p","fa-brindis-sub",a3,"Gracias por su compromiso.");
   // Guion de los actos.
   const total=diasDesdeInicio();
   let acto=0;
@@ -400,7 +399,7 @@
    if(t.tipo==="aniversario"){
     capa.classList.add("fa-tipo-aniv");
     capa._fuegos.intensidad(1400);
-    const guion=aniversario(caja,t,quien,!!opc.creador,{
+    const guion=aniversario(caja,t,quien,{
      timer:x=>actos.push(x),intervalo:x=>intervalos.push(x),
      fuegos:ms=>capa._fuegos.intensidad(ms),cerrarEn:ms=>{if(abierto===capa)cerrarEn(ms);}});
     capa._saltar=()=>guion.saltar();
@@ -446,7 +445,7 @@
   decorarLogos(t);
   if(!t?.tipo||typeof profile==="undefined"||!profile)return false;
   const nombre=String(profile.nombre||"").trim().split(/\s+/).slice(0,2).join(" ");
-  const opc={creador:profile.rol==="owner"};
+  const opc={};
   // 31 de diciembre con la app abierta: a las 23:59 se abre sola la cuenta regresiva para ver llegar el año.
   clearTimeout(pendiente);pendiente=0;
   if(t.tipo==="cuenta"){

@@ -61,10 +61,15 @@ test("aniversario de la plataforma: cada 7 de septiembre desde 2026, con el fund
  assert.ok(ag.indexOf('nombre:"Milan de la Paz",rol:"Admin"')>0&&ag.indexOf('nombre:"José Andrade Hernández",rol:"Representante legal de Privada Beteles"')>ag.indexOf("Milan"));
  assert.match(ag,/Por su compromiso y por colaborar 2 años con Privada Beteles\./);
  assert.match(ag,/Por su contribución a Privada Beteles\./);
- assert.match(js,/Con agradecimiento de Kevin por su contribución a Privada Beteles/);
+ assert.match(js,/Con agradecimiento por su contribución a Privada Beteles/);
+ // "Kevin" solo aparece en la tarjeta del fundador, no en los agradecimientos ni en el brindis.
+ const aniv=js.slice(js.indexOf(" function aniversario("),js.indexOf("// Guion de los actos."));
+ assert.doesNotMatch(aniv,/Kevin|pila/);
  assert.ok(js.indexOf("fa-gracias")>js.indexOf("fa-fundador"),"los agradecimientos van debajo del fundador");
- assert.match(js,/¡Felicidades, fundador! Gracias por crearla/,"Sistema Admin la ve como fundador");
- assert.match(js,/¡Gracias por ser parte/);
+ assert.match(js,/¡Felicidades, equipo!/);
+ assert.match(js,/Gracias por su compromiso/);
+ assert.doesNotMatch(js,/crearla/);
+ assert.match(css,/\.fa-gracias-item b\{background:linear-gradient/,"nombres en dorado");
  // Tres actos: constelación de la casa, contador de días con hitos y celebración; tocar salta a la celebración.
  for(const x of ["fa-acto1","fa-acto2","fa-acto3","constelacion(a1)","diasDesdeInicio()","capa._saltar"])assert.ok(js.includes(x),x);
  assert.match(css,/\.fa-constelacion/);
@@ -97,7 +102,7 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
- assert.match(html,/festivo\.css\?v=5/);
- assert.match(html,/festivo\.js\?v=7/);
+ assert.match(html,/festivo\.css\?v=6/);
+ assert.match(html,/festivo\.js\?v=8/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });

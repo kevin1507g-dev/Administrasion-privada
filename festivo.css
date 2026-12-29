@@ -209,3 +209,12 @@
 }
 @media (prefers-reduced-motion:reduce){.fa-gracias-titulo,.fa-gracias-item{animation:none!important;opacity:1}}
 @media (max-height:600px){.fa-tipo-aniv .fest-toca{display:none}}
+/* Fundador y equipo, todos en dorado. */
+.fa-fundador b,.fa-gracias-item b{background:linear-gradient(180deg,#fff3c9 0%,#f6c766 50%,#c98d2c 85%,#f6d48a 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(246,199,102,.35))}
+.fa-fundador span,.fa-gracias-motivo{color:#f1dca6}
+.fa-gracias-item{border-color:rgba(243,207,134,.5);background:linear-gradient(180deg,rgba(255,214,120,.10),rgba(255,214,120,.03));box-shadow:0 0 18px rgba(246,199,102,.12) inset}
+.fa-gracias-rol{color:#f6c766}
+.fa-brindis-sub{margin:0;font:500 14px/1.35 "Jost","Futura","Avenir Next",system-ui,sans-serif;color:#f6d48a;animation:fest-sube .7s 3.2s both}
+@media (prefers-reduced-motion:reduce){.fa-brindis-sub{animation:none!important}}
+@media (max-height:600px){.fa-acto3{gap:5px}.fa-gracias-item{padding:5px 10px}.fa-acto3 .fa-fundador{padding:7px 12px}}
