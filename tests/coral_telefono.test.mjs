@@ -29,9 +29,10 @@ assert.match(sqlPersonal,/revoke all on access_private\.coral_tel_personal from 
 assert.match(fn,/id\.rol==="owner"\|\|id\.rol==="admin"/);
 const front=readFileSync(new URL("../coral-telefono-personal.js",import.meta.url),"utf8");
 assert.doesNotMatch(front,/numero_cifrado/);
-assert.match(front,/rol\(\)!=="owner"/);
+// La lista de celulares del personal sigue siendo solo de Sistema Admin: los demás perfiles regresan antes de pedirla.
+assert.match(front,/if\(r!=="owner"\)\{[\s\S]*?return;\s*\}\s*const \{data,error\}=await sb\.rpc\("coral_tel_personal_lista"\)/);
 console.log("PASS: Coral por teléfono para Sistema Admin y administradores.");
-// Inteligencia del personal: memoria de la llamada, cobranza, deudores, gastos solo owner y sin acciones por teléfono.
+// Inteligencia del personal: memoria de la llamada, cobranza, deudores, gastos solo owner y nada se borra por teléfono.
 const sqlCtx=readFileSync(new URL("../database/coral_telefono_contexto_20261222.sql",import.meta.url),"utf8");
 assert.match(sqlCtx,/coral_tel_guardar_contexto/);
 assert.match(sqlCtx,/grant execute on function public\.coral_tel_guardar_contexto\(text,jsonb\) to service_role/);
@@ -39,11 +40,11 @@ assert.match(sqlCtx,/'contexto',coalesce\(v_ctx/);
 assert.match(fn,/function fotoPrivada/);
 assert.match(fn,/function textoCobranza/);
 assert.match(fn,/rol==="owner"\?db\.from\("gastos"\)/);
-assert.match(fn,/Por teléfono solo puedo consultar información/);
+assert.match(fn,/Por teléfono no borro registros/);
 assert.match(fn,/coral_tel_guardar_contexto/);
 assert.doesNotMatch(fn,/let HINTS/);
 console.log("PASS: Coral por teléfono más inteligente para el personal.");
-// El personal usa por teléfono las mismas herramientas de consulta que Coral en la app, solo lectura.
+// El personal usa por teléfono las mismas herramientas de consulta que Coral en la app; las acciones se confirman con clave.
 const agente=readFileSync(new URL("../supabase/functions/coral-telefono/agente.ts",import.meta.url),"utf8");
 assert.match(agente,/from "\.\.\/coral-nube\/core\.ts"/);
 assert.match(agente,/res_casa/);
@@ -52,7 +53,7 @@ assert.doesNotMatch(agente,/TOOLS_APP|app_|crear_recordatorio|buscar_internet|re
 assert.match(agente,/if\(rol==="owner"\)t\.push\(T\("res_finanzas"/);
 assert.match(agente,/dbu:undefined/);
 assert.match(fn,/EdgeRuntime/);
-assert.match(fn,/paso==="espera"&&personal/);
+assert.match(fn,/paso==="espera"\)return await esperarRespuesta/);
 const sqlAg=readFileSync(new URL("../database/coral_telefono_agente_20261222.sql",import.meta.url),"utf8");
 assert.match(sqlAg,/grant execute on function public\.coral_tel_leer_contexto\(text\) to service_role/);
-console.log("PASS: Coral por teléfono usa las herramientas de la app (solo lectura).");
+console.log("PASS: Coral por teléfono usa las herramientas de la app.");

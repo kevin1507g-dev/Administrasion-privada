@@ -8,7 +8,7 @@ const js = readFileSync(new URL('../telefonos-admin-secciones.js', import.meta.u
 
 test('Teléfonos Admin sigue la distribución de pestañas de Cuotas', () => {
  assert.match(html, /telefonos-admin-secciones\.css\?v=4/);
- assert.match(html, /telefonos-admin-secciones\.js\?v=4/);
+ assert.match(html, /telefonos-admin-secciones\.js\?v=5/);
  assert.match(html, /window\.telefonosAdminSeccionesAbrir\?\.\(\)/);
  assert.match(css, /#interfonTelefonos \.ta-tabs/);
  assert.match(css, /#interfonTelefonos \.ta-panel\[hidden\]/);

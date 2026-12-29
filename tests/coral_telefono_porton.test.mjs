@@ -4,7 +4,8 @@ import test from "node:test";import assert from "node:assert/strict";import {cre
 import {readFileSync,writeFileSync,mkdtempSync} from "node:fs";import {tmpdir} from "node:os";import {join} from "node:path";
 const TOKEN="x".repeat(32),URLB="https://prueba.supabase.co";
 let src=readFileSync(new URL("../supabase/functions/coral-telefono/index.ts",import.meta.url),"utf8");
-src=src.replace(/import "jsr:[^\n]*\n/,"").replace(/import \{ createClient \}[^\n]*\n/,"const createClient=(globalThis as any).__cc;\n").replace(/import \{ agenteTelefono, respuestaLibre \}[^\n]*\n/,"const agenteTelefono:any=async()=>'agente',respuestaLibre:any=async()=>null;\n");
+src=src.replace(/import "jsr:[^\n]*\n/,"").replace(/import \{ createClient \}[^\n]*\n/,"const createClient=(globalThis as any).__cc;\n").replace(/import \{ agenteTelefono \}[^\n]*\n/,"const agenteTelefono:any=async()=>({texto:'agente'});\n")
+ .replace(/from "\.\/acciones\.ts"/,'from "'+new URL("../supabase/functions/coral-telefono/acciones.ts",import.meta.url).href+'"');
 const f=join(mkdtempSync(join(tmpdir(),"ct-")),"index.ts");writeFileSync(f,src);
 let rol="owner",abrir=()=>({}),estado="pulse_confirmed",usos=[],atiende;
 globalThis.__cc=()=>({from(){throw Error("sin datos");},async rpc(n,a){usos.push([n,a]);
