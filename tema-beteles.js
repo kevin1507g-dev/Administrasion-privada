@@ -38,7 +38,7 @@ const P={
 };
 const POR_SECCION={
  inicio:"inicio",ownerResidentPreview:"casa",miembrosCasa:"personas",comunicacion:"chat",camaras:"camara",
- residentes:"personas",ownerPanel:"corona",conocimientosIA:"idea",solicitudes:"documento",casas:"casa",
+ residentes:"personas",ownerPanel:"corona",conocimientosIA:"idea",fechasEspeciales:"calendario",solicitudes:"documento",casas:"casa",
  porton:"control",controlDigital:"candado",esp32Panel:"chip",biometrico:"huella",
  cuotas:"tarjeta",pagos:"recibo",metodosPago:"moneda",gastos:"recibo",deudas:"moneda",finanzas:"grafica",
  eventos:"calendario",avisos:"aviso",mantenimiento:"herramienta",incidentes:"alerta",visitas:"auto",

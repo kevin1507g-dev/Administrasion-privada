@@ -27,7 +27,7 @@
   {nombre:"José Andrade Hernández",rol:"Representante legal de Privada Beteles",motivo:()=>"Por su contribución a Privada Beteles."}
  ];
  // Reloj de la decoración: la hora del teléfono o, en vista previa, la fecha de ?festivo= avanzando.
- const DESFASE=(()=>{
+ let desfase=(()=>{
   try{
    const q=new URLSearchParams(location.search).get("festivo");
    const m=q&&/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(q);
@@ -36,7 +36,7 @@
    return isNaN(f)?0:f.getTime()-Date.now();
   }catch{return 0;}
  })();
- const ahora=()=>Date.now()+DESFASE;
+ const ahora=()=>Date.now()+desfase;
  function hoy(){return new Date(ahora());}
  // Domingo de Pascua (algoritmo gregoriano anónimo).
  function pascua(a){
@@ -381,6 +381,7 @@
   timers.forEach(clearTimeout);timers=[];clearInterval(relojCuenta);relojCuenta=0;
   actos.forEach(clearTimeout);actos=[];intervalos.forEach(clearInterval);intervalos=[];
   capa._fuegos?.parar();
+  capa._restaurar?.();
   capa.classList.add("fest-saliendo");
   setTimeout(()=>capa.remove(),reducido()?0:450);
  }
@@ -458,6 +459,77 @@
   }
   return mostrar(t,nombre,opc);
  }
+ // ---------------- Ventana de Sistema Admin: ver los eventos por adelantado ----------------
+ // Cada vista previa simula la fecha (y hora) del evento solo mientras la animación está abierta;
+ // al cerrarla todo vuelve a la fecha real. No cambia nada para los demás.
+ const domingoPadre=a=>{for(let d=15;d<=21;d++)if(new Date(a,5,d,12).getDay()===0)return d;return 15;};
+ const EVENTOS=[
+  {id:"pino",emoji:"🎄",nombre:"Temporada navideña",cuando:"Del 1 al 29 de diciembre (pino y gorrito en el logo)",fecha:a=>[a,12,1]},
+  {id:"nochebuena",emoji:"🌟",nombre:"Nochebuena",cuando:"24 de diciembre",fecha:a=>[a,12,24]},
+  {id:"navidad",emoji:"🎅",nombre:"Navidad",cuando:"25 de diciembre",fecha:a=>[a,12,25]},
+  {id:"cuenta",emoji:"⏳",nombre:"Cuenta regresiva para el año nuevo",cuando:"30 y 31 de diciembre",fecha:a=>[a,12,30,18,20,0]},
+  {id:"llegada",emoji:"🎆",nombre:"Llegada del año nuevo (últimos segundos)",cuando:"31 de diciembre a las 23:59 (se abre sola si la app está abierta)",fecha:a=>[a,12,31,23,59,50],proxima:a=>[a,12,31]},
+  {id:"anio",emoji:"🥂",nombre:"¡Feliz Año Nuevo!",cuando:"1 de enero (y el año bajo el logo todo enero)",fecha:a=>[a,1,1]},
+  {id:"reyes",emoji:"👑",nombre:"Día de Reyes",cuando:"6 de enero",fecha:a=>[a,1,6]},
+  {id:"valentin",emoji:"❤️",nombre:"San Valentín",cuando:"14 de febrero",fecha:a=>[a,2,14]},
+  {id:"pascua",emoji:"🐰",nombre:"Pascua",cuando:"Domingo de Resurrección (cambia cada año)",fecha:a=>{const [m,d]=pascua(a);return [a,m,d];}},
+  {id:"nino",emoji:"🎈",nombre:"Día del Niño",cuando:"30 de abril",fecha:a=>[a,4,30]},
+  {id:"madres",emoji:"💐",nombre:"Día de las Madres",cuando:"10 de mayo",fecha:a=>[a,5,10]},
+  {id:"padre",emoji:"👔",nombre:"Día del Padre",cuando:"Tercer domingo de junio",fecha:a=>[a,6,domingoPadre(a)]},
+  {id:"aniversario",emoji:"🎉",nombre:"Aniversario de la plataforma",cuando:"Del 1 al 15 de septiembre (empezó el 7 de septiembre de 2026)",
+   fecha:a=>[Math.max(a,INICIO_PLATAFORMA.anio+1),9,7],hasta:a=>[a,9,ANIVERSARIO_HASTA]},
+  {id:"halloween",emoji:"🎃",nombre:"Halloween",cuando:"31 de octubre",fecha:a=>[a,10,31]},
+  {id:"muertos",emoji:"💀",nombre:"Día de Muertos",cuando:"1 y 2 de noviembre",fecha:a=>[a,11,1],hasta:a=>[a,11,2]}
+ ];
+ const aFecha=([a,m,d,h=12,mi=0,se=0])=>new Date(a,m-1,d,h,mi,se);
+ const soloDia=f=>new Date(f.getFullYear(),f.getMonth(),f.getDate()).getTime();
+ // Próxima vez que toca (con la fecha real del teléfono): en curso, hoy o los días que faltan.
+ function proximo(ev,base=new Date()){
+  const hoyMs=soloDia(base);
+  for(const a of [base.getFullYear(),base.getFullYear()+1,base.getFullYear()+2]){
+   const ini=aFecha((ev.proxima||ev.fecha)(a)), fin=ev.hasta?aFecha(ev.hasta(ini.getFullYear())):ini;
+   if(ev.id==="aniversario"){const i9=aFecha([ini.getFullYear(),9,1]);if(soloDia(fin)>=hoyMs)return {fecha:i9<=base?base:i9,dias:Math.max(0,Math.round((soloDia(i9)-hoyMs)/864e5)),curso:soloDia(i9)<=hoyMs};}
+   else if(ev.id==="pino"){const f29=aFecha([a,12,29]);if(soloDia(f29)>=hoyMs)return {fecha:ini,dias:Math.max(0,Math.round((soloDia(ini)-hoyMs)/864e5)),curso:soloDia(ini)<=hoyMs};}
+   else if(soloDia(fin)>=hoyMs)return {fecha:ini,dias:Math.max(0,Math.round((soloDia(ini)-hoyMs)/864e5)),curso:soloDia(ini)<hoyMs};
+  }
+  return null;
+ }
+ function vistaPrevia(id){
+  const ev=EVENTOS.find(x=>x.id===id);if(!ev||abierto)return false;
+  const p=proximo(ev);const anio=p?p.fecha.getFullYear():new Date().getFullYear();
+  const objetivo=aFecha(ev.fecha(ev.id==="aniversario"?anio:anio));
+  const antes=desfase;
+  desfase=objetivo.getTime()-Date.now();
+  const nombre=String((typeof profile!=="undefined"&&profile?.nombre)||"").trim().split(/\s+/).slice(0,2).join(" ");
+  const ok=mostrar(temporada(),nombre,{});
+  if(!ok){desfase=antes;return false;}
+  abierto._restaurar=()=>{desfase=antes;try{decorarLogos(temporada());}catch{}};
+  abierto.classList.add("fest-vista-previa");
+  el("span","fest-etiqueta-previa",abierto,"Vista previa · "+ev.nombre);
+  return true;
+ }
+ const FMT=new Intl.DateTimeFormat("es-MX",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+ function panel(cont=document.getElementById("festivoPanelLista")){
+  if(!cont)return;
+  cont.replaceChildren();
+  const filas=EVENTOS.map(ev=>({ev,p:proximo(ev)})).sort((x,y)=>(x.p?.curso?-1:0)-(y.p?.curso?-1:0)||(x.p?.fecha??0)-(y.p?.fecha??0));
+  filas.forEach(({ev,p})=>{
+   const c=el("div","fest-panel-item"+(p?.curso||p?.dias===0?" fest-panel-ahora":""),cont);
+   el("span","fest-panel-emoji",c,ev.emoji);
+   const txt=el("div","fest-panel-txt",c);
+   el("b","",txt,ev.nombre);
+   el("small","",txt,ev.cuando);
+   const est=p?.curso?"🟢 En curso":p?.dias===0?"🟢 ¡Hoy!":p?("Próxima: "+FMT.format(p.fecha)+" · "+(p.dias===1?"falta 1 día":"faltan "+p.dias+" días")):"—";
+   el("span","fest-panel-cuando",txt,est);
+   const b=el("button","fest-panel-ver",c,"▶ Ver ahora");b.type="button";
+   b.setAttribute("aria-label","Ver ahora: "+ev.nombre);
+   b.addEventListener("click",()=>vistaPrevia(ev.id));
+  });
+ }
+ window.festivoEventos=EVENTOS;
+ window.festivoProximo=proximo;
+ window.festivoVistaPrevia=vistaPrevia;
+ window.festivoPanel=panel;
  window.festivoIniciar=iniciar;
  window.festivoTemporada=temporada;
  window.festivoMostrar=mostrar;

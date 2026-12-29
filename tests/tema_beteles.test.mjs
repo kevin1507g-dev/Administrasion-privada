@@ -11,7 +11,7 @@ const { modeloSaldo, iconoPara, EMOJI } = require('../tema-beteles.js');
 test('tema cargado al final, claro por defecto y colores del logotipo', () => {
  assert.ok(html.indexOf('tema-beteles.css') > html.indexOf('ui-modern.css'));
  assert.ok(html.indexOf('tema-beteles.css') < html.indexOf('</head>'));
- assert.match(html, /tema-beteles\.js\?v=2/);
+ assert.match(html, /tema-beteles\.js\?v=3/);
  assert.match(html, /localStorage\.getItem\('residencial_ui_theme'\)\|\|'light'/);
  assert.match(html, /window\.temaBetelesActualizar\?\.\(\)/);
  assert.match(css, /--ui-sidebar:#0C3924/);
