@@ -18,10 +18,12 @@
  const INICIO_PLATAFORMA={anio:2026,mes:9,dia:7};
  // Fundador de la plataforma (rol Sistema Admin).
  const FUNDADOR={nombre:"Kevin Emiliano Mendoza Gómez",rol:"Sistema Admin"};
+ const anioTxt=n=>n===1?"1 año":n+" años";
  // Agradecimientos del fundador en el aniversario (van debajo de su nombre, en este orden).
  const AGRADECIMIENTOS=[
-  {nombre:"Milan de la Paz",rol:"Admin",motivo:"Por su compromiso y por colaborar 2 años con Privada Beteles."},
-  {nombre:"José Andrade Hernández",rol:"Representante legal de Privada Beteles",motivo:"Por su contribución a Privada Beteles."}
+  // Milan: 2 años de colaboración en el primer aniversario (2027) y se suma uno cada año.
+  {nombre:"Milan de la Paz",rol:"Admin",motivo:n=>"Por su compromiso y por colaborar "+anioTxt(n+1)+" con Privada Beteles."},
+  {nombre:"José Andrade Hernández",rol:"Representante legal de Privada Beteles",motivo:()=>"Por su contribución a Privada Beteles."}
  ];
  // Reloj de la decoración: la hora del teléfono o, en vista previa, la fecha de ?festivo= avanzando.
  const DESFASE=(()=>{
@@ -312,7 +314,6 @@
   const h=hoy();const f=new Date(h.getFullYear(),h.getMonth(),h.getDate(),12);
   return Math.max(0,Math.round((f-i)/86400000));
  }
- const anioTxt=n=>n===1?"1 año":n+" años";
  function aniversario(caja,t,quien,ctl){
   const escenario=el("div","fa-escenario",caja);
   // Acto 1: la constelación de la privada.
@@ -349,7 +350,7 @@
   el("p","fa-gracias-titulo",gracias,"Con agradecimiento por su contribución a Privada Beteles");
   AGRADECIMIENTOS.forEach((x,i)=>{
    const c=el("div","fa-gracias-item",gracias);c.style.animationDelay=(1.9+i*.45).toFixed(2)+"s";
-   el("b","",c,x.nombre);el("span","fa-gracias-rol",c,x.rol);el("span","fa-gracias-motivo",c,x.motivo);
+   el("b","",c,x.nombre);el("span","fa-gracias-rol",c,x.rol);el("span","fa-gracias-motivo",c,x.motivo(t.anios));
   });
   el("p","fa-brindis",a3,"¡Felicidades, equipo!");
   el("p","fa-brindis-sub",a3,"Gracias por su compromiso.");
@@ -458,6 +459,7 @@
  window.festivoTemporada=temporada;
  window.festivoMostrar=mostrar;
  window.festivoTemas=TEMAS;
+ window.festivoAgradecimientos=AGRADECIMIENTOS;
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>decorarLogos(temporada()));
  else decorarLogos(temporada());
 })();

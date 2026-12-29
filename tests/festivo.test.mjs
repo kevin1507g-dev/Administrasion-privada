@@ -59,9 +59,14 @@ test("aniversario de la plataforma: cada 7 de septiembre desde 2026, con el fund
  // Agradecimientos del fundador, debajo de su nombre y en este orden.
  const ag=js.slice(js.indexOf("const AGRADECIMIENTOS="),js.indexOf("];",js.indexOf("const AGRADECIMIENTOS=")));
  assert.ok(ag.indexOf('nombre:"Milan de la Paz",rol:"Admin"')>0&&ag.indexOf('nombre:"José Andrade Hernández",rol:"Representante legal de Privada Beteles"')>ag.indexOf("Milan"));
- assert.match(ag,/Por su compromiso y por colaborar 2 años con Privada Beteles\./);
+ assert.match(ag,/"Por su compromiso y por colaborar "\+anioTxt\(n\+1\)\+" con Privada Beteles\."/);
  assert.match(ag,/Por su contribución a Privada Beteles\./);
  assert.match(js,/Con agradecimiento por su contribución a Privada Beteles/);
+ // Los años de Milan se suman cada aniversario: 2 en 2027, 3 en 2028…
+ const c=cargar();
+ assert.equal(c.festivoAgradecimientos[0].motivo(c.festivoTemporada(d(2027,9,7)).anios),"Por su compromiso y por colaborar 2 años con Privada Beteles.");
+ assert.equal(c.festivoAgradecimientos[0].motivo(c.festivoTemporada(d(2028,9,7)).anios),"Por su compromiso y por colaborar 3 años con Privada Beteles.");
+ assert.equal(c.festivoAgradecimientos[0].motivo(c.festivoTemporada(d(2031,9,7)).anios),"Por su compromiso y por colaborar 6 años con Privada Beteles.");
  // "Kevin" solo aparece en la tarjeta del fundador, no en los agradecimientos ni en el brindis.
  const aniv=js.slice(js.indexOf(" function aniversario("),js.indexOf("// Guion de los actos."));
  assert.doesNotMatch(aniv,/Kevin|pila/);
@@ -103,6 +108,6 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
  assert.match(html,/festivo\.css\?v=6/);
- assert.match(html,/festivo\.js\?v=8/);
+ assert.match(html,/festivo\.js\?v=9/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });
