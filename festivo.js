@@ -1,7 +1,7 @@
 // Fechas festivas (solo decoración; no lee ni escribe datos). Cada vez que se inicia sale su animación.
 // Solo las más importantes: Día de Reyes, San Valentín, Pascua (domingo de Resurrección, calculado),
 // Día del Niño, Día de las Madres, Día del Padre (3er domingo de junio), Navidad, Año Nuevo y el
-// aniversario de la plataforma (7 de septiembre, desde 2026).
+// aniversario de la plataforma (7 de septiembre, desde 2026; fundador: Kevin Emiliano Mendoza Gómez, Sistema Admin).
 // - Diciembre: gorrito navideño sobre el logo y, cada vez que se inicia, un pino animado con esferas.
 // - 24 y 25 de diciembre: el pino con "¡Feliz Nochebuena / Navidad, <nombre>!".
 // - 30 y 31 de diciembre: cuenta regresiva en vivo para el año nuevo (azul noche, dorado y fuegos
@@ -15,6 +15,8 @@
  const MESES_ANIO_NUEVO=[0]; // enero completo con el año debajo del logo
  // Inicio de la plataforma Administración Residencial: primera cuenta y proyecto, 7 de septiembre de 2026.
  const INICIO_PLATAFORMA={anio:2026,mes:9,dia:7};
+ // Fundador de la plataforma (rol Sistema Admin).
+ const FUNDADOR={nombre:"Kevin Emiliano Mendoza Gómez",rol:"Sistema Admin"};
  // Reloj de la decoración: la hora del teléfono o, en vista previa, la fecha de ?festivo= avanzando.
  const DESFASE=(()=>{
   try{
@@ -254,25 +256,103 @@
   el("p","fa-brindis",box,"¡Por un año increíble"+(pila?", "+pila:"")+"!");
   el("p","fa-firma",box,"Privada Beteles · Administración Residencial");
  }
- function aniversario(caja,t,quien,creador){
-  const box=el("div","fa-final fa-aniv",caja);
-  el("p","fa-kicker",box,"Administración Residencial");
-  const a=anillo(box);a.caja.classList.add("fa-anillo-lleno");
-  a.num.textContent=String(t.anios);a.uni.textContent=t.anios===1?"año":"años";
+ // Aniversario en tres actos:
+ // 1) Las estrellas vuelan y forman la casa de la privada como constelación; se encienden sus ventanas.
+ // 2) Un contador recorre los días de la plataforma y aparecen sus hitos (casas, accesos, pagos, Coral).
+ // 3) Celebración: años en el anillo dorado, "¡Feliz aniversario!" y el crédito del fundador.
+ // Tocar durante los actos 1 y 2 salta a la celebración; tocar en ella cierra.
+ const CASA={
+  lineas:[[[40,62],[100,16],[160,62]],[[52,62],[52,130],[148,130],[148,62]],[[90,130],[90,100],[110,100],[110,130]],[[128,46],[128,26],[140,26],[140,55]],[[24,130],[176,130]]],
+  ventanas:[[62,74],[120,74],[62,103],[120,103]]
+ };
+ function constelacion(padre){
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 200 150");svg.setAttribute("class","fa-constelacion");svg.setAttribute("aria-hidden","true");
+  const add=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);svg.appendChild(n);return n;};
+  const luna=add("path",{d:"M178 14a11 11 0 1 0 8 18a9 9 0 1 1 -8 -18z",class:"fa-luna"});luna.style.animationDelay=".2s";
+  CASA.ventanas.forEach(([x,y],i)=>{const v=add("rect",{x,y,width:18,height:14,rx:2,class:"fa-ventana"});v.style.animationDelay=(2.3+i*.25).toFixed(2)+"s";});
+  const puerta=add("rect",{x:91,y:101,width:18,height:28,rx:2,class:"fa-ventana fa-puerta"});puerta.style.animationDelay="3.3s";
+  CASA.lineas.forEach((l,i)=>{const p=add("polyline",{points:l.map(q=>q.join(",")).join(" "),pathLength:"100",class:"fa-trazo"});p.style.animationDelay=(1.2+i*.18).toFixed(2)+"s";});
+  const vistos=new Set();let k=0;
+  CASA.lineas.flat().forEach(([x,y])=>{
+   const id=x+","+y;if(vistos.has(id))return;vistos.add(id);
+   const c=add("circle",{cx:x,cy:y,r:2.6,class:"fa-estrella"});
+   const a=Math.random()*Math.PI*2,r=140+Math.random()*120;
+   c.style.setProperty("--dx",(Math.cos(a)*r).toFixed(0)+"px");c.style.setProperty("--dy",(Math.sin(a)*r).toFixed(0)+"px");
+   c.style.animationDelay=(k++*.05).toFixed(2)+"s, "+(1.4+Math.random()*2).toFixed(2)+"s";
+  });
+  // Un cometa recorre el techo cuando la casa ya está dibujada.
+  const cometa=add("circle",{r:2.2,class:"fa-cometa"});
+  const mov=document.createElementNS(NS,"animateMotion");
+  mov.setAttribute("dur","2.4s");mov.setAttribute("begin","2.6s");mov.setAttribute("repeatCount","indefinite");
+  mov.setAttribute("path","M40 62 L100 16 L160 62 L148 62 L148 130 L52 130 L52 62 Z");
+  cometa.appendChild(mov);
+  padre.appendChild(svg);
+  return svg;
+ }
+ function diasDesdeInicio(){
+  const i=new Date(INICIO_PLATAFORMA.anio,INICIO_PLATAFORMA.mes-1,INICIO_PLATAFORMA.dia,12);
+  const h=hoy();const f=new Date(h.getFullYear(),h.getMonth(),h.getDate(),12);
+  return Math.max(0,Math.round((f-i)/86400000));
+ }
+ const anioTxt=n=>n===1?"1 año":n+" años";
+ function aniversario(caja,t,quien,creador,ctl){
   const pila=quien.split(" ")[0];
-  el("h2","fa-feliz",box,"¡Feliz aniversario!");
-  divisor(box);
-  const p=el("p","fa-deseo",box,"Hoy la plataforma de Privada Beteles cumple");
-  el("br","",p);el("b","",p,t.anios+(t.anios===1?" año":" años")+" de servicio.");
-  el("p","fa-brindis",box,(creador?"¡Gracias por crearla":"¡Gracias por ser parte")+(pila?", "+pila:"")+"!"+(creador?" 💛":""));
-  el("p","fa-firma",box,"En línea desde el 7 de septiembre de 2026");
+  const escenario=el("div","fa-escenario",caja);
+  // Acto 1: la constelación de la privada.
+  const a1=el("div","fa-acto fa-acto1",escenario);
+  el("p","fa-kicker",a1,"7 · septiembre · 2026");
+  constelacion(a1);
+  el("p","fa-narra",a1,"Un día como hoy se encendió una luz en Privada Beteles…");
+  el("p","fa-nace",a1,"Nació Administración Residencial");
+  // Acto 2: los días y los hitos.
+  const a2=el("div","fa-acto fa-acto2",escenario);
+  el("p","fa-kicker",a2,anioTxt(t.anios)+" contigo");
+  const cont=el("div","fa-contador",a2);
+  const num=el("b","",cont,"0");el("small","",cont,"días cuidando la privada");
+  const hitos=el("div","fa-hitos",a2);
+  [["🏡","Casas"],["🔐","Accesos"],["💳","Pagos"],["🤖","Coral"]].forEach(([e,txt],i)=>{
+   const h=el("div","fa-hito",hitos);h.style.animationDelay=(.5+i*.35).toFixed(2)+"s";
+   el("span","",h,e);el("small","",h,txt);
+  });
+  el("p","fa-narra",a2,"Cada acceso, cada pago y cada respuesta de Coral escribieron esta historia.");
+  // Acto 3: la celebración.
+  const a3=el("div","fa-acto fa-acto3 fa-final fa-aniv",escenario);
+  el("p","fa-kicker",a3,"Administración Residencial");
+  const a=anillo(a3);a.caja.classList.add("fa-anillo-lleno");
+  a.num.textContent=String(t.anios);a.uni.textContent=t.anios===1?"año":"años";
+  el("h2","fa-feliz",a3,"¡Feliz aniversario!");
+  divisor(a3);
+  const p=el("p","fa-deseo",a3,"La plataforma de Privada Beteles cumple");
+  el("br","",p);el("b","",p,anioTxt(t.anios)+" de servicio.");
+  const fund=el("div","fa-fundador",a3);
+  el("small","",fund,"✦ Fundador ✦");
+  el("b","",fund,FUNDADOR.nombre);
+  el("span","",fund,FUNDADOR.rol+" · desde el 7 de septiembre de 2026");
+  el("p","fa-brindis",a3,creador?"¡Felicidades, fundador! Gracias por crearla"+(pila?", "+pila:"")+" 👑"
+   :"¡Gracias por ser parte"+(pila?", "+pila:"")+"!");
+  // Guion de los actos.
+  const total=diasDesdeInicio();
+  let acto=0;
+  const ir=n=>{
+   if(n<=acto)return;acto=n;
+   [a1,a2,a3].forEach((x,i)=>x.classList.toggle("fa-activo",i===n-1));
+   if(n===2&&!reducido()){
+    const t0=performance.now();
+    ctl.intervalo(setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/1800);num.textContent=String(Math.round(total*(1-Math.pow(1-k,3))));},40));
+   }else num.textContent=String(total);
+   if(n===3){ctl.fuegos(320);ctl.cerrarEn(12000);}
+  };
+  if(reducido())ir(3);
+  else{ir(1);ctl.timer(setTimeout(()=>ir(2),4600));ctl.timer(setTimeout(()=>ir(3),8800));}
+  return {saltar(){if(acto<3){ir(3);return true;}return false;}};
  }
 
- let abierto=null,timers=[],relojCuenta=0,pendiente=0;
+ let abierto=null,timers=[],relojCuenta=0,pendiente=0,actos=[],intervalos=[];
  function cerrar(){
   if(!abierto)return;
   const capa=abierto;abierto=null;
   timers.forEach(clearTimeout);timers=[];clearInterval(relojCuenta);relojCuenta=0;
+  actos.forEach(clearTimeout);actos=[];intervalos.forEach(clearInterval);intervalos=[];
   capa._fuegos?.parar();
   capa.classList.add("fest-saliendo");
   setTimeout(()=>capa.remove(),reducido()?0:450);
@@ -294,8 +374,13 @@
    capa._fuegos=fuegosArtificiales(capa);
    caja.classList.add("fa-caja");
    if(t.tipo==="aniversario"){
-    aniversario(caja,t,quien,!!opc.creador);
-    capa._fuegos.intensidad(650);espera=10000;
+    capa.classList.add("fa-tipo-aniv");
+    capa._fuegos.intensidad(1400);
+    const guion=aniversario(caja,t,quien,!!opc.creador,{
+     timer:x=>actos.push(x),intervalo:x=>intervalos.push(x),
+     fuegos:ms=>capa._fuegos.intensidad(ms),cerrarEn:ms=>{if(abierto===capa)cerrarEn(ms);}});
+    capa._saltar=()=>guion.saltar();
+    espera=0;
    }else if(t.tipo==="anio"){
     felizAnio(caja,t.anio,quien);capa._fuegos.intensidad(450);espera=11000;
    }else{
@@ -326,7 +411,7 @@
    }else el("p","fest-sub fest-solo",caja,"Felices fiestas"+(quien?", "+quien:"")+" ✨");
   }
   if(!caja.querySelector(".fest-toca"))el("small","fest-toca",caja,"Toca para continuar");
-  capa.addEventListener("click",cerrar);
+  capa.addEventListener("click",()=>{if(capa._saltar?.())return;cerrar();});
   if(espera)cerrarEn(espera);
   return true;
  }

@@ -142,3 +142,50 @@
  .fa-cielo i,.fa-kicker,.fa-anillo,.fa-feliz,.fa-anio,.fa-deseo,.fa-brindis,.fa-firma,.fa-final .fa-divisor,.fa-late,.fa-destello::before{animation:none!important}
  .fa-anillo-lleno .fa-arco{animation:none;stroke-dashoffset:0}
 }
+
+/* Aniversario de la plataforma: constelación de la casa, contador de días y celebración con el fundador. */
+.fa-tipo-aniv{background:radial-gradient(120% 80% at 50% 25%,#23205a 0%,#110f3a 45%,#05051a 100%)}
+.fa-escenario{display:grid;width:100%}
+.fa-acto{grid-area:1/1;display:grid;justify-items:center;align-content:center;gap:10px;opacity:0;visibility:hidden;transform:scale(.96);
+ transition:opacity .7s ease,transform .9s ease,visibility 0s .7s}
+.fa-acto.fa-activo{opacity:1;visibility:visible;transform:none;transition:opacity .7s ease .15s,transform .9s ease .15s,visibility 0s}
+.fa-acto:not(.fa-activo) *{animation-play-state:paused!important}
+.fa-constelacion{width:min(78vw,300px);height:auto;overflow:visible}
+.fa-estrella{fill:#fff6d8;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 3px #ffd98a);
+ animation:fa-vuela 1.3s cubic-bezier(.2,.8,.2,1) both,fa-titila-est 1.6s ease-in-out infinite alternate}
+.fa-trazo{fill:none;stroke:#f3cf86;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;
+ filter:drop-shadow(0 0 2px rgba(243,207,134,.7));animation:fa-dibuja 1.1s ease-in-out forwards}
+.fa-ventana{fill:#ffd66b;opacity:0;filter:drop-shadow(0 0 6px #ffc24a);animation:fa-enciende .5s ease-out forwards}
+.fa-puerta{fill:#ffb347}
+.fa-luna{fill:#fff1c4;opacity:0;filter:drop-shadow(0 0 6px rgba(255,241,196,.8));animation:fest-entra 1.2s forwards}
+.fa-cometa{fill:#fff;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #ffd98a)}
+.fa-narra{margin:4px 0 0;max-width:320px;font:400 15px/1.45 "Jost","Futura","Avenir Next",system-ui,sans-serif;color:#e9e5fa;opacity:0;animation:fest-sube .8s 2.4s forwards}
+.fa-nace{margin:0;font:700 clamp(22px,6.4vw,30px)/1.2 "Playfair Display","Bodoni 72","Didot",Georgia,serif;
+ background:linear-gradient(180deg,#fff3c9,#f6c766 55%,#c98d2c);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:fa-aparece 1s 3.3s cubic-bezier(.2,1.2,.3,1) forwards}
+.fa-contador{display:grid;justify-items:center;gap:2px}
+.fa-contador b{font:800 clamp(72px,24vw,120px)/1 "Playfair Display","Bodoni 72","Didot",Georgia,serif;font-variant-numeric:tabular-nums;
+ background:linear-gradient(180deg,#fff3c9,#f6c766 50%,#c98d2c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(246,199,102,.4))}
+.fa-contador small{font:600 12px/1 "Jost","Futura","Avenir Next",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(243,207,134,.85)}
+.fa-hitos{position:relative;display:flex;gap:12px;margin:10px 0 2px}
+.fa-hitos::before{content:"";position:absolute;left:8%;right:8%;top:27px;height:2px;background:linear-gradient(90deg,transparent,#f3cf86,transparent);transform-origin:left;animation:fa-linea 1.6s .3s ease-out both}
+.fa-hito{position:relative;display:grid;justify-items:center;gap:6px;opacity:0;animation:fa-hito .6s cubic-bezier(.3,1.6,.5,1) forwards}
+.fa-hito span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;font-size:26px;background:radial-gradient(circle at 35% 30%,#2e2a74,#14123f);
+ border:1px solid rgba(243,207,134,.55);box-shadow:0 0 14px rgba(246,199,102,.3)}
+.fa-hito small{font:600 11px/1 "Jost","Futura","Avenir Next",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e9e5fa}
+.fa-acto2 .fa-narra{animation-delay:2s}
+.fa-fundador{display:grid;justify-items:center;gap:3px;margin-top:6px;padding:12px 18px;border-radius:16px;border:1px solid rgba(243,207,134,.45);
+ background:linear-gradient(180deg,rgba(255,214,120,.10),rgba(255,214,120,.03));box-shadow:0 0 24px rgba(246,199,102,.15) inset;animation:fest-sube .8s 1.4s both}
+.fa-fundador small{font:700 10px/1 "Jost","Futura","Avenir Next",system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#f3cf86}
+.fa-fundador b{font:700 clamp(17px,4.8vw,21px)/1.25 "Playfair Display","Bodoni 72","Didot",Georgia,serif;color:#fff3d1}
+.fa-fundador span{font-size:12px;color:rgba(233,229,250,.7)}
+.fa-acto3 .fa-brindis{animation-delay:2s;letter-spacing:.14em;text-align:center;line-height:1.5}
+@keyframes fa-vuela{from{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes fa-titila-est{to{filter:drop-shadow(0 0 6px #ffe7a8)}}
+@keyframes fa-dibuja{to{stroke-dashoffset:0}}
+@keyframes fa-enciende{0%{opacity:0}40%{opacity:1}55%{opacity:.4}100%{opacity:.95}}
+@keyframes fa-linea{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes fa-hito{from{opacity:0;transform:translateY(14px) scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+ .fa-acto,.fa-estrella,.fa-trazo,.fa-ventana,.fa-luna,.fa-narra,.fa-nace,.fa-hito,.fa-hitos::before,.fa-fundador{animation:none!important;transition:none!important}
+ .fa-trazo{stroke-dashoffset:0}.fa-ventana,.fa-luna,.fa-narra,.fa-nace,.fa-hito{opacity:1}.fa-cometa{display:none}
+}

@@ -44,7 +44,7 @@ test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño
  }
 });
 
-test("aniversario de la plataforma: cada 7 de septiembre desde 2026, contando los años",()=>{
+test("aniversario de la plataforma: cada 7 de septiembre desde 2026, con el fundador",()=>{
  const {festivoTemporada:t}=cargar();
  assert.equal(t(d(2026,9,7)),null,"el día que empezó no es aniversario");
  assert.deepEqual([t(d(2027,9,7)).tipo,t(d(2027,9,7)).anios],["aniversario",1]);
@@ -53,7 +53,13 @@ test("aniversario de la plataforma: cada 7 de septiembre desde 2026, contando lo
  assert.equal(t(d(2027,9,6)),null);
  assert.match(js,/INICIO_PLATAFORMA=\{anio:2026,mes:9,dia:7\}/);
  assert.match(js,/¡Feliz aniversario!/);
- assert.match(js,/¡Gracias por crearla/,"Sistema Admin la ve como creador");
+ assert.match(js,/FUNDADOR=\{nombre:"Kevin Emiliano Mendoza Gómez",rol:"Sistema Admin"\}/);
+ assert.match(js,/✦ Fundador ✦/);
+ assert.match(js,/¡Felicidades, fundador! Gracias por crearla/,"Sistema Admin la ve como fundador");
+ assert.match(js,/¡Gracias por ser parte/);
+ // Tres actos: constelación de la casa, contador de días con hitos y celebración; tocar salta a la celebración.
+ for(const x of ["fa-acto1","fa-acto2","fa-acto3","constelacion(a1)","diasDesdeInicio()","capa._saltar"])assert.ok(js.includes(x),x);
+ assert.match(css,/\.fa-constelacion/);
 });
 
 test("cuenta regresiva: hasta el 1 de enero a las 00:00, se abre sola a las 23:59 y al final sale ¡Feliz Año Nuevo!",()=>{
