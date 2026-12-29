@@ -274,7 +274,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./huellas-control-acceso.css?v=1" />
 <link rel="stylesheet" href="./chat-destinos.css?v=3" />
 <link rel="stylesheet" href="./aviso-cuotas-residente.css?v=1" />
-<link rel="stylesheet" href="./festivo.css?v=6" />
+<link rel="stylesheet" href="./festivo.css?v=7" />
 <link rel="stylesheet" href="./finanzas.css?v=1" />
 <link rel="stylesheet" href="./pendientes-residente.css?v=1" />
 <link rel="stylesheet" href="./panel-organizado.css?v=2" />
@@ -414,6 +414,7 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
 <button class="adminOnly" onclick="show('residentes')">👥 Residentes</button>
 <button class="ownerOnly hidden" onclick="show('ownerPanel')">👑 Panel Sistema Admin</button>
 <button type="button" class="ownerOnly hidden" onclick="show('conocimientosIA')">🧠 Conocimientos de IA</button>
+<button type="button" class="ownerOnly hidden" onclick="show('fechasEspeciales')">🎉 Fechas especiales</button>
 <button class="residentAdminOnly" onclick="show('solicitudes')">📝 Solicitudes y permisos <span id="solicitudesMenuCount" class="badge" hidden>0</span></button>
 <button class="adminOnly" onclick="show('casas')">🏠 Casas</button>
 <button class="adminOnly" type="button" onclick="abrirAgregarCasa()">➕ Agregar casa</button>
@@ -1160,6 +1161,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
   <div id="iaConocimientosLista" class="ia-kb-items"><p class="muted">Abre este apartado para cargar la biblioteca.</p></div>
  </div>
 </div>
+</section>
+<section id="fechasEspeciales" class="ownerOnly hidden">
+<h2>🎉 Fechas especiales</h2>
+<p class="muted">Todas las animaciones de fechas especiales en orden de llegada. Usa <b>▶ Ver ahora</b> para verlas por adelantado: solo se muestran en tu pantalla, no cambian nada para los residentes y, al cerrarlas, todo vuelve a la fecha de hoy.</p>
+<div id="festivoPanelLista" class="fest-panel" aria-live="polite"></div>
 </section>
 
 <section id="datosAdministradores" class="ownerOnly hidden">
@@ -4047,6 +4053,7 @@ function show(id){
     if(profile?.rol!=='owner')return;
     setTimeout(()=>window.finanzasCargar?.(),0);
   }
+  if(id==='fechasEspeciales'&&profile?.rol!=='owner')return;
   if(id==='datosAdministradores'){
     if(profile?.rol!=='owner')return;
     if(typeof window.cargarDatosAdministradores==='function')window.cargarDatosAdministradores();
@@ -4108,6 +4115,7 @@ function show(id){
   if(id==='entregas')actualizarSolicitudesEntrega();
   if(id==='solicitudes')window.solicitudesUnificadasAbrir?.();
   if(id==='conocimientosIA'&&profile?.rol==='owner')window.cargarConocimientosIA?.();
+  if(id==='fechasEspeciales'&&profile?.rol==='owner')window.festivoPanel?.();
 
   if(id==='camaras'){
     cargarCamara();
@@ -9478,7 +9486,7 @@ async function actualizarVistaActiva(){
 <script src="./pendientes-residente.js?v=3"></script>
 <script src="./interfon-registro-residente.js?v=1"></script>
 <script src="./aviso-cuotas-residente.js?v=2"></script>
-<script src="./festivo.js?v=10"></script>
+<script src="./festivo.js?v=11"></script>
 <script src="./finanzas.js?v=1"></script>
 <script src="./huellas-control-acceso.js?v=1"></script>
 <script src="./acciones-menu.js?v=2"></script>
@@ -9486,7 +9494,7 @@ async function actualizarVistaActiva(){
 <script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
 <script src="./interfon-residentes-owner.js?v=9"></script>
 <script src="./telefonos-pendientes.js?v=1"></script>
-<script src="./tema-beteles.js?v=2"></script>
+<script src="./tema-beteles.js?v=3"></script>
 <script src="./coral-telefono-personal.js?v=2"></script>
 <script src="./control-reloj.js?v=2"></script>
 <script src="./mapa-casas.js?v=1"></script>

@@ -1,4 +1,4 @@
-const APP_CACHE = "privada-beteles-v78-aniversario-quincena";
+const APP_CACHE = "privada-beteles-v79-fechas-especiales";
 const APP_SHELL = [
   "./",
   "./index.html",

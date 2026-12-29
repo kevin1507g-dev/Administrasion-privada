@@ -109,7 +109,39 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
- assert.match(html,/festivo\.css\?v=6/);
- assert.match(html,/festivo\.js\?v=10/);
+ assert.match(html,/festivo\.css\?v=7/);
+ assert.match(html,/festivo\.js\?v=11/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
+});
+
+test("ventana de Sistema Admin: todas las fechas, próxima fecha y vista previa sin cambiar la fecha real",()=>{
+ const c=cargar();
+ const ids=JSON.parse(JSON.stringify(c.festivoEventos.map(e=>e.id)));
+ assert.deepEqual(ids.sort(),["anio","aniversario","cuenta","halloween","llegada","madres","muertos","navidad","nino","nochebuena","padre","pascua","pino","reyes","valentin"].sort());
+ for(const k of Object.keys(c.festivoTemas))assert.ok(ids.includes(k),"falta en la ventana: "+k);
+ // Cada evento, en su fecha de vista previa, produce la animación que dice.
+ const esperado={pino:"pino",nochebuena:"navidad",navidad:"navidad",cuenta:"cuenta",llegada:"cuenta",anio:"anio",aniversario:"aniversario"};
+ for(const e of c.festivoEventos){
+  const [a,m,dia,hh=12,mi=0,se=0]=e.fecha(2027);
+  const r=c.festivoTemporada(new Date(a,m-1,dia,hh,mi,se));
+  assert.equal(r.tema||r.tipo,esperado[e.id]||e.id,e.id);
+ }
+ // Próxima fecha desde el 29 de diciembre de 2026.
+ const base=new Date(2026,11,29,10);
+ const px=id=>c.festivoProximo(c.festivoEventos.find(e=>e.id===id),base);
+ assert.equal(px("pino").curso,true);
+ assert.equal(px("cuenta").dias,1);
+ assert.equal(px("anio").dias,3);
+ assert.equal(px("navidad").fecha.getFullYear(),2027,"Navidad 2026 ya pasó");
+ const an=px("aniversario").fecha;assert.equal(`${an.getFullYear()}-${an.getMonth()+1}-${an.getDate()}`,"2027-9-1");
+ assert.equal(px("pascua").fecha.getDate(),28);
+ assert.equal(c.festivoProximo(c.festivoEventos.find(e=>e.id==="aniversario"),new Date(2027,8,10,9)).curso,true,"en curso del 1 al 15");
+ // La vista previa restaura la fecha real al cerrar.
+ assert.match(js,/abierto\._restaurar=\(\)=>\{desfase=antes;/);
+ assert.match(js,/capa\._restaurar\?\.\(\);/);
+ // Solo Sistema Admin: menú, sección y show().
+ assert.match(html,/<button type="button" class="ownerOnly hidden" onclick="show\('fechasEspeciales'\)">🎉 Fechas especiales<\/button>/);
+ assert.match(html,/<section id="fechasEspeciales" class="ownerOnly hidden">/);
+ assert.match(html,/if\(id==='fechasEspeciales'&&profile\?\.rol!=='owner'\)return;/);
+ assert.match(html,/if\(id==='fechasEspeciales'&&profile\?\.rol==='owner'\)window\.festivoPanel\?\.\(\);/);
 });
