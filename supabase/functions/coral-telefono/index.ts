@@ -1,11 +1,15 @@
 // Coral por teléfono: atiende las llamadas entrantes al número de la privada (webhook de voz de Twilio).
 // Residentes: solo teléfonos VERIFICADOS de una casa y solo datos de esa casa.
 // Personal: Sistema Admin (su teléfono verificado) y administradores (celular que registra Sistema Admin).
+// Cada perfil puede pedir por teléfono lo que su rol permite en la app: Coral lee la acción en voz alta,
+// la persona la confirma marcando SU clave de 6 dígitos y se ejecuta con la sesión de esa persona
+// (mismos permisos y auditoría que en la app). Por teléfono no se borra nada.
 // El portón solo lo abre Sistema Admin y siempre con su clave de 6 dígitos marcada en el teclado.
-// No registra pagos y nunca guarda ni dice el número de quien llama.
+// Nunca guarda ni dice el número de quien llama.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { agenteTelefono, respuestaLibre } from "./agente.ts";
+import { agenteTelefono } from "./agente.ts";
+import { ejecutar, paraVoz, permitida, textoError, textoHecho } from "./acciones.ts";
 
 const xml=(s:string,status=200)=>new Response(s,{status,headers:{"Content-Type":"application/xml; charset=utf-8"}});
 const authToken=()=>Deno.env.get("TWILIO_AUTH_TOKEN")||"";
@@ -15,8 +19,8 @@ const say=(t:string)=>'<Say language="es-MX" voice="'+VOZ_TWILIO+'">'+esc(t)+'</
 const base=()=>new URL("/functions/v1/coral-telefono",Deno.env.get("SUPABASE_URL")||"https://invalid.example").href;
 const urlPaso=(paso:string,vacio=0)=>base()+"?paso="+paso+(vacio?"&vacio="+vacio:"");
 const colgar=(t:string)=>xml("<Response>"+say(t)+"<Hangup/></Response>");
-const HINTS="cuánto debo, mi saldo, fecha límite, comprobante, mis pagos, cómo pago";
-const HINTS_PERSONAL="casa cuarenta, casa cincuenta, casa sesenta, resumen, cobranza, cuánto se cobró, comprobantes por revisar, quién debe más, suspendidas, gastos del mes";
+const HINTS="cuánto debo, mi saldo, fecha límite, comprobante, mis pagos, cómo pago, reporte de mantenimiento, fuga de agua, reservar el portón, avisos, eventos, reglamento";
+const HINTS_PERSONAL="casa cuarenta, casa cincuenta, casa sesenta, resumen, cobranza, cuánto se cobró, comprobantes por revisar, quién debe más, suspendidas, gastos del mes, registra un pago, aprueba el comprobante, publica un aviso, registra un paquete";
 const preguntar=(t:string,vacio=0,hints=HINTS)=>xml('<Response><Gather input="speech" language="es-MX" speechTimeout="auto" actionOnEmptyResult="true" method="POST" hints="'+esc(hints)+'" action="'+esc(urlPaso("pregunta",vacio))+'">'+say(t)+'</Gather>'+say("No escuché tu respuesta. Hasta luego.")+'<Hangup/></Response>');
 
 // ===== Portón: solo Sistema Admin, con clave en el teclado =====
@@ -55,6 +59,71 @@ async function abrirPorton(db:any,callSid:string,digitos:string,ask:(t:string,v?
   if(e==="expired"||e==="cancelled"||e==="unconfirmed")break;
  }
  return ask("Mandé la orden, pero el equipo no la confirmó. Revisa si el portón se movió antes de intentarlo otra vez. ¿Algo más?");
+}
+
+// ===== Acciones por teléfono: se confirman con la clave de la persona =====
+// La clave se marca en el teclado (nunca en voz alta). Asterisco o silencio cancelan.
+const pedirConfirmacion=(t:string)=>xml('<Response><Gather input="dtmf" numDigits="6" finishOnKey="*" timeout="12" actionOnEmptyResult="true" method="POST" action="'+esc(urlPaso("confirmar"))+'">'+say(t)+'</Gather>'+say("No recibí tu clave, así que no hice ningún cambio. Hasta luego.")+'<Hangup/></Response>');
+const DONDE_CLAVE="en la aplicación, en Teléfonos, pestaña Coral por teléfono";
+const SIN_CLAVE_ACCION="Para hacer cambios por teléfono primero necesitas crear tu clave de Coral "+DONDE_CLAVE+". Mientras, puedes hacerlo directamente en la aplicación. ¿Te ayudo con otra cosa?";
+const BLOQUEADA_ACCION="Por seguridad, los cambios por teléfono están bloqueados durante una hora por claves incorrectas. Puedes hacerlo en la aplicación, o crear una clave nueva ahí para desbloquearlos. ¿Te ayudo con otra cosa?";
+const CONFIRMA=" Para confirmar, marca en el teclado tu clave de Coral de seis dígitos. Para cancelar, marca asterisco.";
+// Sesión de la persona que confirmó, para que la acción pase por SUS permisos (RLS) y su auditoría.
+// Se crea solo después de validar su clave y se cierra al terminar.
+async function sesionDe(db:any,uid:string){
+ const url=Deno.env.get("SUPABASE_URL")||"",anon=Deno.env.get("SUPABASE_ANON_KEY")||"";
+ if(!url||!anon)throw Error("sin_sesion");
+ const opt={auth:{persistSession:false,autoRefreshToken:false}};
+ const {data:u,error:e1}=await db.auth.admin.getUserById(uid);
+ if(e1||!u?.user?.email)throw Error("sin_sesion");
+ const {data:l,error:e2}=await db.auth.admin.generateLink({type:"magiclink",email:u.user.email});
+ const hash=l?.properties?.hashed_token;
+ if(e2||!hash)throw Error("sin_sesion");
+ const {data:s,error:e3}=await createClient(url,anon,opt).auth.verifyOtp({token_hash:hash,type:"magiclink"});
+ const jwt=s?.session?.access_token;
+ if(e3||!jwt||s?.user?.id!==uid)throw Error("sin_sesion");
+ return {dbu:createClient(url,anon,{...opt,global:{headers:{Authorization:"Bearer "+jwt}}}),cerrar:async()=>{try{await db.auth.admin.signOut(jwt,"local");}catch{/* vence sola */}}};
+}
+async function confirmarAccion(db:any,callSid:string,id:any,digitos:string,ask:(t:string,v?:number)=>Response){
+ const ctx=id.contexto&&typeof id.contexto==="object"?id.contexto:{};
+ const p=ctx.propuesta,hist=Array.isArray(ctx.hist)?ctx.hist:[];
+ const guardar=(r:string,extra:any={})=>db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{casa:ctx.casa??null,tema:"accion",hist:[...hist,{p:"(confirmación por teclado)",r:r.slice(0,400)}].slice(-4),...extra}});
+ const terminar=async(r:string)=>{await guardar(r);return ask(r.endsWith("?")?r:r+" ¿Algo más?");};
+ if(!p?.id||!p?.nombre||!(Number(p.vence)>Date.now()))return await terminar("Esa solicitud ya venció, así que no hice ningún cambio. Si todavía la quieres, pídemela otra vez.");
+ if(!/^\d{6}$/.test(digitos))return await terminar("Cancelado. No hice ningún cambio.");
+ // La acción se preparó para quien llama en ESTA llamada (mismo perfil y, si es casa, la misma casa).
+ if(p.rol!==id.rol||(id.rol==="residente"&&p.casa_id!==id.casa_id)||!permitida(id.rol,p.nombre))return await terminar("No puedo hacer ese cambio en esta llamada.");
+ const {data:v,error}=await db.rpc("coral_tel_confirmar",{p_call_sid:callSid,p_accion:p.nombre,p_clave:digitos});
+ if(error)throw Error(error.message);
+ if(!v?.ok){
+  if(v?.motivo==="clave")return pedirConfirmacion("Clave incorrecta. "+(num(v.restantes)===1?"Te queda un intento":"Te quedan "+num(v.restantes)+" intentos")+". Márcala otra vez, o marca asterisco para cancelar.");
+  if(v?.motivo==="bloqueada")return await terminar(BLOQUEADA_ACCION);
+  if(v?.motivo==="sin_clave")return await terminar(SIN_CLAVE_ACCION);
+  if(v?.motivo==="ambigua")return await terminar("Esa clave la tienen dos personas de tu casa, así que no hice ningún cambio. Que una de ellas la cambie en la aplicación.");
+  return await terminar("No puedo hacer ese cambio en esta llamada.");
+ }
+ // El perfil sale de la base de datos (la clave dice quién es), no de la llamada.
+ if(v.rol!==p.rol||!permitida(v.rol,p.nombre))return await terminar("Tu perfil no tiene permiso para hacer eso.");
+ await guardar("(confirmada)"); // la acción preparada se usa una sola vez
+ let texto:string,hecho=false,tarde=false;
+ const resultado=(ok:boolean)=>db.rpc("coral_tel_accion_resultado",{p_call_sid:callSid,p_accion:p.nombre,p_usuario:v.usuario_id,p_ok:ok});
+ const tarea=(async()=>{
+  const s=await sesionDe(db,v.usuario_id);
+  try{const r=await ejecutar({db,dbu:s.dbu,uid:v.usuario_id,rol:v.rol,casa_id:id.casa_id??null,casa:id.casa??null},p);hecho=true;return textoHecho(p.nombre,r);}
+  finally{await s.cerrar();}
+ })();
+ try{
+  texto=await Promise.race([tarea,dormir(11000).then(()=>{throw Error("tiempo");})]) as string;
+ }catch(e){
+  const m=String((e as Error)?.message||"");
+  if(m==="tiempo"){
+   // Sigue en segundo plano y la bitácora guarda cómo terminó de verdad.
+   tarde=true;texto="La orden se mandó pero está tardando en confirmarse. Revisa en la aplicación antes de pedirla otra vez.";
+   const rt=(globalThis as any).EdgeRuntime;if(rt?.waitUntil)rt.waitUntil(tarea.then(()=>resultado(true),()=>resultado(false)));
+  }else{texto=textoError(e);console.error("coral-telefono accion:",p.nombre,"no se completó");}
+ }
+ if(!tarde)await resultado(hecho);
+ return await terminar(texto+(hecho&&v.nombre?" Gracias, "+String(v.nombre).replace(/^./,(x:string)=>x.toUpperCase())+".":""));
 }
 
 async function firmaValida(req:Request,params:URLSearchParams):Promise<boolean>{
@@ -214,8 +283,10 @@ async function respuestaPersonal(db:any,id:any,pregunta:string,tipo:string,ctx:a
  const m=norm(pregunta);
  if(/\b(quien te (creo|hizo|programo|desarrollo)|tu creador|quien eres|como te llamas)\b/.test(m))
   return {r:id.rol==="owner"?"Soy Coral, y tú eres mi creador. Creaste esta plataforma y me diste vida para ayudarte a administrar la privada.":"Soy Coral, la asistente de la privada. Me creó Sistema Admin, el creador de esta plataforma.",tema:"identidad"};
- const accion=/\b(registra|registrar|apunta|anota|aprueba|aprobar|rechaza|rechazar|abre|abrir|manda|mandar|envia|enviar|borra|borrar|elimina|cancela|llama a)\b/.test(m);
- if(accion)return {r:"Por teléfono solo puedo consultar información. Para registrar, aprobar, borrar o enviar algo, hazlo en la aplicación; así queda registrado quién lo hizo.",tema:"accion"};
+ if(BORRAR.test(m))return {r:"Por teléfono no borro registros. Eso se hace en la aplicación, y solo Sistema Admin puede eliminar pagos y deudas.",tema:"accion"};
+ if(pideAbrir(m))return {r:"Por teléfono, el portón solo lo abre Sistema Admin. Puedes abrirlo desde la aplicación, en Control digital.",tema:"accion"};
+ // Pedir que haga algo: lo prepara el agente y se confirma con la clave de quien llama.
+ if(PIDE_ACCION.test(m)||/\b(abre|abrir|llama a)\b/.test(m))return {agente:true,casa:casaMencionada(m)??undefined};
  // Temas de otras secciones de la app (controles, residentes, paquetes…): los resuelve el agente.
  if(/\b(control\w*|residente\w*|vive\w*|viven|nombres?|incidente\w*|paquete\w*|huella\w*|multa\w*|avisos?|reportes? de mantenimiento|mantenimiento|evento\w*|reservaci\w*|esp32|porton|sensor\w*|temperatura|placas?|pases?)\b/.test(m))
   return {agente:true,casa:casaMencionada(m)??undefined};
@@ -286,6 +357,9 @@ function textoPagos(d:any){
 }
 const COMO_PAGAR="Puedes pagar por transferencia o depósito. En la aplicación, en Cuotas, Mis mensualidades, ves cuánto debes y los datos para pagar. Después sube tu comprobante en Reportar pago y Administración lo revisa.";
 const AYUDA="Por teléfono puedo decirte tu saldo, tu fecha límite de pago, el estado de tu comprobante y tu último pago.";
+// Pedir que Coral haga algo (no solo consultar). Si se cuela una pregunta, igual la atiende el agente.
+const PIDE_ACCION=/\b(registra\w*|apunta\w*|anota\w*|aprueba\w*|aprobar|rechaza\w*|manda\w*|envia\w*|publica\w*|crea|crear|creame|agenda\w*|levanta\w*|reporta|reportar|reportame|reservar?\b|reservame|aparta\w*|cancela\w*|marca\w*|suspende\w*|reactiva\w*|otorga\w*|revoca\w*|inicia\w*|deten\w*|cambia\w*|ensena\w*|quiero (reportar|reservar|levantar|cancelar|registrar|apartar))\b/;
+const BORRAR=/\b(borra|borrar|borrame|borres|elimina|eliminar|eliminame|elimines|quita la deuda|quita el pago|quitame la deuda)\b/;
 
 const norm=(s:string)=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
 function intencion(t:string){
@@ -308,18 +382,31 @@ function intencion(t:string){
 const dormir=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 const NO_PUDE="No pude encontrar esa información por teléfono. Puedes revisarla en la aplicación o preguntarme de otra forma.";
 const redirigir=(q:string,n:number,texto="")=>xml("<Response>"+(texto?say(texto):"")+'<Redirect method="POST">'+esc(urlPaso("espera")+"&q="+q+"&n="+n)+"</Redirect></Response>");
+const punto=(t:string)=>/[.!?]$/.test(t)?t:t+".";
 async function lanzarAgente(db:any,callSid:string,id:any,pregunta:string,ctx:any,previo:any[]){
- const key=Deno.env.get("OPENAI_API_KEY");
- if(!key)return preguntar(AYUDA_PERSONAL+" ¿Algo más?",0,HINTS_PERSONAL);
+ const key=Deno.env.get("OPENAI_API_KEY"),personal=id.rol!=="residente";
+ if(!key)return preguntar((personal?AYUDA_PERSONAL:AYUDA)+" ¿Algo más?",0,personal?HINTS_PERSONAL:HINTS);
  const q=crypto.randomUUID().replace(/-/g,"").slice(0,12);
- const base={casa:ctx.casa??null,tema:"agente",hist:previo.slice(-3)};
+ const base={casa:ctx.casa??null,tema:"agente",hist:previo.slice(-4)};
  await db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{...base,pendiente:q}});
  const tarea=(async()=>{
-  let r:string|null=null;
-  try{r=await agenteTelefono({db,key,modelo:Deno.env.get("AI_MODEL")||"gpt-4.1-mini",fetch},id,pregunta,ctx);}
+  let r:{texto?:string,propuesta?:any}|null=null;
+  try{r=await agenteTelefono({db,key,modelo:Deno.env.get("CORAL_TEL_MODELO")||"gpt-4.1",fetch,datosCasa},id,pregunta,ctx);}
   catch(e){console.error("coral-telefono agente:",String((e as Error)?.message||e).slice(0,160));}
-  const texto=r||NO_PUDE;
-  await db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{...base,hist:[...previo,{p:pregunta.slice(0,200),r:texto.slice(0,400)}].slice(-3),resultado:{q,r:texto}}});
+  let texto=r?.texto||NO_PUDE,extra:any={};
+  if(r?.propuesta){
+   // Antes de leer la acción, revisa que quien llama tenga clave y no esté bloqueado.
+   const p=r.propuesta,{data:k}=await db.rpc("coral_tel_confirmar",{p_call_sid:callSid,p_accion:p.nombre,p_clave:null});
+   if(k?.motivo==="pide_clave"){
+    // La memoria de la llamada tiene un tope de tamaño: lo muy largo (un aviso enorme) se hace en la app.
+    if(new TextEncoder().encode(JSON.stringify(p)).length>7000)texto="Es demasiado largo para hacerlo por teléfono. Hazlo en la aplicación, por favor.";
+    else{texto="Esto es lo que voy a hacer: "+punto(paraVoz(p.resumen))+CONFIRMA;extra={propuesta:p};}
+   }else texto=k?.motivo==="sin_clave"?SIN_CLAVE_ACCION:k?.motivo==="bloqueada"?BLOQUEADA_ACCION:"No puedo hacer cambios en esta llamada. Puedes hacerlo en la aplicación.";
+  }
+  // Si Coral terminó con una pregunta suya («¿lo reporto?»), el «sí» o el «no» siguiente es la respuesta.
+  const espera=!extra.propuesta&&/\?$/.test(texto)&&!/(algo mas|otra cosa|en que mas te ayudo)\?$/.test(norm(texto)+"?");
+  await db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{...base,hist:[...previo,{p:pregunta.slice(0,200),r:texto.slice(0,400)}].slice(-4),
+   resultado:{q,r:texto,confirmar:!!extra.propuesta},...extra,...(espera?{espera_respuesta:true}:{})}});
  })();
  const rt=(globalThis as any).EdgeRuntime;
  if(rt?.waitUntil)rt.waitUntil(tarea);
@@ -331,7 +418,9 @@ async function esperarRespuesta(db:any,callSid:string,url:URL,ask:(t:string,v?:n
  const fin=Date.now()+9000;
  while(Date.now()<fin){
   const {data}=await db.rpc("coral_tel_leer_contexto",{p_call_sid:callSid});
-  if(data?.resultado?.q===q){const r=String(data.resultado.r);return ask(r.endsWith("?")?r:r+" ¿Algo más?");}
+  if(data?.resultado?.q===q){const r=String(data.resultado.r);
+   if(data.resultado.confirmar&&data.propuesta)return pedirConfirmacion(r);
+   return ask(r.endsWith("?")?r:r+" ¿Algo más?");}
   if(data?.pendiente!==q&&data?.resultado?.q!==q)return ask("¿En qué más te ayudo?");
   await dormir(800);
  }
@@ -362,13 +451,14 @@ Deno.serve(async(req)=>{
   const ask=(t:string,v=0)=>preguntar(t,v,personal?HINTS_PERSONAL:HINTS);
   const nombre=String(id.nombre||"").replace(/^./,(x:string)=>x.toUpperCase());
   if(paso==="inicio"&&id.rol==="owner")
-   return ask("Hola"+(nombre?" "+nombre:"")+", soy Coral. Qué gusto escucharte, mi creador. Te reconocí como Sistema Admin. ¿En qué te ayudo con la privada? Pregúntame lo que necesites: cualquier casa, la cobranza, los adeudos o los comprobantes por revisar.");
+   return ask("Hola"+(nombre?" "+nombre:"")+", soy Coral. Qué gusto escucharte, mi creador. Te reconocí como Sistema Admin. ¿En qué te ayudo con la privada? Pregúntame lo que necesites o pídeme que lo haga: registrar un pago, aprobar comprobantes, publicar un aviso y mucho más.");
   if(paso==="inicio"&&id.rol==="admin")
-   return ask("Hola"+(nombre?" "+nombre:"")+", soy Coral. Te reconocí como Administración. ¿En qué te ayudo con la privada? Pregúntame lo que necesites: cualquier casa, la cobranza, los adeudos o los comprobantes por revisar.");
+   return ask("Hola"+(nombre?" "+nombre:"")+", soy Coral. Te reconocí como Administración. ¿En qué te ayudo con la privada? Pregúntame lo que necesites, como cualquier casa o la cobranza, o pídeme que registre un pago o publique un aviso.");
   if(paso==="inicio")
-   return ask("Hola, soy Coral, la asistente de Privada Valle de los Beteles. Te reconocí como la casa "+id.casa+". ¿Tienes alguna duda sobre tu domicilio? Con gusto te ayudo; puedes preguntarme, por ejemplo, cuánto debes o cuál es tu fecha límite de pago.");
+   return ask("Hola, soy Coral, la asistente de Privada Valle de los Beteles. Te reconocí como la casa "+id.casa+". ¿Tienes alguna duda sobre tu domicilio? Con gusto te ayudo; puedes preguntarme cuánto debes o tu fecha límite, o pedirme que levante un reporte de mantenimiento.");
   const callSid=params.get("CallSid")||"";
-  if(paso==="espera"&&personal)return await esperarRespuesta(db,callSid,url,ask);
+  if(paso==="espera")return await esperarRespuesta(db,callSid,url,ask);
+  if(paso==="confirmar")return await confirmarAccion(db,callSid,id,String(params.get("Digits")||""),ask);
   if(paso==="clave"){
    if(id.rol!=="owner")return colgar("Esa opción no está disponible. Hasta luego.");
    return await abrirPorton(db,callSid,String(params.get("Digits")||""),ask);
@@ -379,22 +469,36 @@ Deno.serve(async(req)=>{
    if(vacio>=1)return colgar("No te escuché. Puedes volver a llamar cuando quieras. Hasta luego.");
    return ask(personal?"Disculpa, no te escuché bien. ¿Qué quieres consultar? Por ejemplo: cuánto debe la casa 52, o cuánto se cobró este mes.":"Disculpa, no te escuché bien. ¿Tienes alguna duda sobre tu domicilio? Puedes decirme, por ejemplo: cuánto debo.",vacio+1);
   }
+  const ctx=id.contexto&&typeof id.contexto==="object"?id.contexto:{};
+  const previo=(Array.isArray(ctx.hist)?ctx.hist:[]);
+  const m=norm(pregunta);
+  // Coral había hecho una pregunta suya («¿quieres que lo reporte?»): el sí o el no le responde a ella.
+  if(ctx.espera_respuesta&&/^(no|no gracias|mejor no|no por ahora|asi dejalo|dejalo asi)$/.test(m)){
+   await db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{casa:ctx.casa??null,tema:null,hist:previo}});
+   return ask("De acuerdo, no hago nada. ¿Te ayudo con otra cosa?");
+  }
+  if(ctx.espera_respuesta&&tipo==="afirmacion")return await lanzarAgente(db,callSid,id,pregunta,ctx,previo);
   if(tipo==="afirmacion")return ask("Claro, dime, ¿cuál es tu duda?");
- if(tipo==="despedida")return colgar("Con gusto. Que tengas un excelente día. Hasta luego.");
-  if(id.rol==="owner"&&pideAbrir(norm(pregunta)))return await iniciarApertura(db,callSid,norm(pregunta),ask);
+  if(tipo==="despedida")return colgar("Con gusto. Que tengas un excelente día. Hasta luego.");
+  if(id.rol==="owner"&&pideAbrir(m))return await iniciarApertura(db,callSid,m,ask);
   if(personal){
-   const ctx=id.contexto&&typeof id.contexto==="object"?id.contexto:{};
    const res=await respuestaPersonal(db,id,pregunta,tipo,ctx);
-   const previo=(Array.isArray(ctx.hist)?ctx.hist:[]);
    if(res.agente)return await lanzarAgente(db,callSid,id,pregunta,{...ctx,casa:res.casa??ctx.casa??null},previo);
    const r=res.r||AYUDA_PERSONAL;
-   const hist=[...previo,{p:pregunta.slice(0,200),r:r.slice(0,400)}].slice(-3);
+   const hist=[...previo,{p:pregunta.slice(0,200),r:r.slice(0,400)}].slice(-4);
    await db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{casa:res.casa??ctx.casa??null,tema:res.tema||null,hist}});
    return ask(r.endsWith("?")?r:r+" ¿Algo más?");
   }
+  // Residente: solo su casa.
+  if(pideAbrir(m))return ask("Por teléfono, el portón solo lo abre Sistema Admin. Tú puedes abrirlo desde la aplicación, en Control digital. ¿Te ayudo con otra cosa?");
+  if(BORRAR.test(m))return ask("Por teléfono no borro registros. Si necesitas corregir algo, hazlo en la aplicación o con Administración. ¿Te ayudo con otra cosa?");
+  // Lo que no sea saldo, fecha, comprobante o pagos (o pedir que haga algo) lo resuelve el agente.
+  if(Deno.env.get("OPENAI_API_KEY")&&(tipo==="otro"||tipo==="como_pagar"||PIDE_ACCION.test(m)))
+   return await lanzarAgente(db,callSid,id,pregunta,{...ctx,casa:id.casa},previo);
   const d=await datosCasa(db,id.casa_id);
-  let r=tipo==="saldo"?textoSaldo(d):tipo==="fecha"?textoFecha(d):tipo==="comprobante"?textoComprobante(d):
-   tipo==="pagos"?textoPagos(d):tipo==="como_pagar"?COMO_PAGAR:(await respuestaLibre(pregunta,d))||AYUDA;
+  const r=tipo==="saldo"?textoSaldo(d):tipo==="fecha"?textoFecha(d):tipo==="comprobante"?textoComprobante(d):
+   tipo==="pagos"?textoPagos(d):tipo==="como_pagar"?COMO_PAGAR:AYUDA;
+  await db.rpc("coral_tel_guardar_contexto",{p_call_sid:callSid,p_contexto:{casa:id.casa??null,tema:tipo,hist:[...previo,{p:pregunta.slice(0,200),r:r.slice(0,400)}].slice(-4)}});
   return ask(r+" ¿Te ayudo con algo más?");
  }catch(e){
   console.error("coral-telefono:",String((e as Error)?.message||e).slice(0,160));

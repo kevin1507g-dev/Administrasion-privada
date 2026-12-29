@@ -10,7 +10,7 @@
   {id:"llamadas",label:"🧪 Prueba de llamada",roles:["owner"],anchor:"interfonVoiceDemo"},
   {id:"whatsapp",label:"💬 WhatsApp (Twilio)",roles:["owner"],anchor:"interfonWhatsappDemo"},
   {id:"datos",label:"🪪 Datos de administración",roles:["owner"],anchor:"interfonAdminDatosCard"},
-  {id:"coral",label:"🤖 Coral por teléfono",roles:["owner"],anchor:"coralTelPersonalCard"},
+  {id:"coral",label:"🤖 Coral por teléfono",roles:["owner","admin","residente"],anchor:"coralTelPersonalCard"},
   {id:"informacion",label:"ℹ️ Cómo funciona",roles:["residente","owner","admin"],anchor:"interfonTelInfoCard"}
  ];
  const tabs=new Map(),panels=new Map();
