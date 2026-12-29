@@ -35,7 +35,7 @@ test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño
  assert.ok(T.muertos.picado.length,"Día de Muertos con papel picado");
  // Ya no salen: Candelaria, Constitución, Bandera, Primavera, Trabajo, 5 de Mayo, Maestro, Independencia,
  // Revolución ni Guadalupe.
- for(const [m,dia] of [[2,2],[2,5],[2,24],[3,21],[5,1],[5,5],[5,15],[9,15],[9,16],[11,20]])
+ for(const [m,dia] of [[2,2],[2,5],[2,24],[3,21],[5,1],[5,5],[5,15],[9,16],[11,20]])
   assert.equal(t(d(2027,m,dia)),null,`${m}-${dia}`);
  assert.equal(t(d(2027,12,12)).tipo,"pino","12 de diciembre: solo el pino navideño");
  assert.equal(t(d(2027,6,13)),null,"segundo domingo de junio no es Día del Padre");
@@ -45,13 +45,15 @@ test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño
  }
 });
 
-test("aniversario de la plataforma: cada 7 de septiembre desde 2026, con el fundador",()=>{
+test("aniversario de la plataforma: del 1 al 15 de septiembre desde 2027, con el fundador",()=>{
  const {festivoTemporada:t}=cargar();
  assert.equal(t(d(2026,9,7)),null,"el día que empezó no es aniversario");
+ for(const dia of [1,7,15])assert.equal(t(d(2027,9,dia)).tipo,"aniversario","sep "+dia);
+ assert.equal(t(d(2027,9,16)),null,"el 16 ya terminó");
+ assert.equal(t(d(2027,8,31)),null);
  assert.deepEqual([t(d(2027,9,7)).tipo,t(d(2027,9,7)).anios],["aniversario",1]);
  assert.equal(t(d(2028,9,7)).anios,2);
  assert.equal(t(d(2031,9,7)).anios,5);
- assert.equal(t(d(2027,9,6)),null);
  assert.match(js,/INICIO_PLATAFORMA=\{anio:2026,mes:9,dia:7\}/);
  assert.match(js,/¡Feliz aniversario!/);
  assert.match(js,/FUNDADOR=\{nombre:"Kevin Emiliano Mendoza Gómez",rol:"Sistema Admin"\}/);
@@ -108,6 +110,6 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
  assert.match(html,/festivo\.css\?v=6/);
- assert.match(html,/festivo\.js\?v=9/);
+ assert.match(html,/festivo\.js\?v=10/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });

@@ -2,7 +2,7 @@
 // Solo las más importantes: Día de Reyes, San Valentín, Pascua (domingo de Resurrección, calculado),
 // Día del Niño, Día de las Madres, Día del Padre (3er domingo de junio), Halloween, Día de Muertos
 // (1 y 2 de noviembre), Navidad, Año Nuevo y el
-// aniversario de la plataforma (7 de septiembre, desde 2026; fundador: Kevin Emiliano Mendoza Gómez, Sistema Admin).
+// aniversario de la plataforma (del 1 al 15 de septiembre; empezó el 7 de septiembre de 2026; fundador: Kevin Emiliano Mendoza Gómez, Sistema Admin).
 // - Diciembre: gorrito navideño sobre el logo y, cada vez que se inicia, un pino animado con esferas.
 // - 24 y 25 de diciembre: el pino con "¡Feliz Nochebuena / Navidad, <nombre>!".
 // - 30 y 31 de diciembre: cuenta regresiva en vivo para el año nuevo (azul noche, dorado y fuegos
@@ -16,6 +16,7 @@
  const MESES_ANIO_NUEVO=[0]; // enero completo con el año debajo del logo
  // Inicio de la plataforma Administración Residencial: primera cuenta y proyecto, 7 de septiembre de 2026.
  const INICIO_PLATAFORMA={anio:2026,mes:9,dia:7};
+ const ANIVERSARIO_HASTA=15; // se celebra del 1 al 15 de septiembre
  // Fundador de la plataforma (rol Sistema Admin).
  const FUNDADOR={nombre:"Kevin Emiliano Mendoza Gómez",rol:"Sistema Admin"};
  const anioTxt=n=>n===1?"1 año":n+" años";
@@ -50,7 +51,8 @@
   const [pm,pd]=pascua(anio);
   if(mes===pm&&dia===pd)return "pascua";
   if(mes===6&&d.getDay()===0&&dia>=15&&dia<=21)return "padre";
-  if(mes===INICIO_PLATAFORMA.mes&&dia===INICIO_PLATAFORMA.dia&&anio>INICIO_PLATAFORMA.anio)return "aniversario";
+  // El aniversario se celebra la primera mitad de septiembre (del 1 al 15).
+  if(mes===INICIO_PLATAFORMA.mes&&dia<=ANIVERSARIO_HASTA&&anio>INICIO_PLATAFORMA.anio)return "aniversario";
   return ({106:"reyes",214:"valentin",430:"nino",510:"madres",1031:"halloween",1101:"muertos",1102:"muertos",1224:"nochebuena"})[md]||null;
  }
  // Qué toca según la fecha local del teléfono.
@@ -320,7 +322,8 @@
   const a1=el("div","fa-acto fa-acto1",escenario);
   el("p","fa-kicker",a1,"7 · septiembre · 2026");
   constelacion(a1);
-  el("p","fa-narra",a1,"Un día como hoy se encendió una luz en Privada Beteles…");
+  const elDia=hoy().getDate()===INICIO_PLATAFORMA.dia;
+  el("p","fa-narra",a1,(elDia?"Un día como hoy":"Un 7 de septiembre")+" se encendió una luz en Privada Beteles…");
   el("p","fa-nace",a1,"Nació Administración Residencial");
   // Acto 2: los días y los hitos.
   const a2=el("div","fa-acto fa-acto2",escenario);
