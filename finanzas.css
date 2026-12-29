@@ -2,6 +2,7 @@
 #finanzas .fin-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 #finanzas .fin-barra input,#finanzas .fin-barra select{width:auto;min-width:0;flex:0 1 auto}
 #finanzas .fin-barra input[type=search]{flex:1 1 200px}
+#finanzas .fin-descargas{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .fin-aviso{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(46,196,182,.15);border:1px solid rgba(46,196,182,.45)}
 .fin-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .fin-tabs button{flex:0 0 auto;width:auto;margin:0;padding:9px 14px;border-radius:999px;opacity:.75}

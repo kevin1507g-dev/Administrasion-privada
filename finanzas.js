@@ -1,6 +1,7 @@
 // 💹 Finanzas (solo Sistema Admin).
 // Resumen: ingresos, egresos, balance y por cobrar, desglosados por categoría, método, mes y casa.
 // Movimientos: todo el dinero (+ pagos, − gastos, ± ajustes) con corrección del monto (queda auditada).
+// Descargas: PDF y Excel del periodo con marca de agua, sello oficial y folio verificable (documentos-oficiales.js).
 // Ajustes: entradas/salidas manuales con motivo, anulación e historial de cambios.
 // Financiar: controles o servicios en parcialidades; crea cuotas normales en la casa del residente.
 (()=>{
@@ -112,6 +113,7 @@
      <option value="anio">Este año</option><option value="todo">Todo</option><option value="rango">Elegir fechas</option></select></label>
     <span id="finRango" ${periodo==="rango"?"":"hidden"}><input type="date" id="finDesde" value="${h(d||"")}"> a <input type="date" id="finHasta" value="${h(hh||"")}"></span>
     <button type="button" class="mini" id="finActualizar">↻ Actualizar</button>
+    <span class="fin-descargas"><button type="button" class="mini" id="finPdf">📄 Descargar PDF</button><button type="button" class="mini" id="finExcel">📊 Descargar Excel</button></span>
    </div>
    <div id="finAviso" class="fin-aviso" hidden></div>
    <div class="fin-tabs" role="tablist">
@@ -122,6 +124,8 @@
   $("finPeriodo").value=periodo;
   $("finPeriodo").onchange=e=>{periodo=e.target.value;if(periodo==="rango"){$("finRango").hidden=false;return;}cargar();};
   $("finActualizar").onclick=()=>cargar();
+  $("finPdf").onclick=e=>descargar("pdf",e.currentTarget);
+  $("finExcel").onclick=e=>descargar("excel",e.currentTarget);
   ["finDesde","finHasta"].forEach(id=>$(id).onchange=()=>{if(periodo==="rango"&&$("finDesde").value&&$("finHasta").value)cargar();});
   root.querySelectorAll("[data-fin-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.finTab;editando=null;pintar();});
   ({resumen:pintarResumen,movimientos:pintarMovimientos,ajustes:pintarAjustes,financiar:pintarFinanciar})[tab]();
@@ -169,7 +173,6 @@
    <div class="fin-barra">
     <select id="finTipo"><option value="todos">Todos</option><option value="ingreso">➕ Ingresos (pagos)</option><option value="egreso">➖ Egresos (gastos)</option><option value="ajuste">✏️ Ajustes</option></select>
     <input id="finBuscar" type="search" placeholder="Buscar concepto, casa, referencia…" value="${h(filtro.q)}">
-    <button type="button" class="mini" id="finCsv">⬇️ Descargar CSV</button>
    </div>
    <p class="muted">${lista.length} movimiento${lista.length===1?"":"s"} · Entra ${pesos(lista.filter(m=>m.tipo==="ingreso").reduce((s,m)=>s+Number(m.monto),0))} · Sale ${pesos(lista.filter(m=>m.tipo==="egreso").reduce((s,m)=>s+Number(m.monto),0))}</p>
    <div class="fin-movs">${lista.length?lista.map(m=>{
@@ -190,7 +193,6 @@
   $("finTipo").value=filtro.tipo;
   $("finTipo").onchange=e=>{filtro.tipo=e.target.value;pintarMovimientos();};
   $("finBuscar").oninput=e=>{filtro.q=e.target.value;clearTimeout(pintarMovimientos.t);pintarMovimientos.t=setTimeout(()=>{pintarMovimientos();const b=$("finBuscar");b.focus();b.setSelectionRange(b.value.length,b.value.length);},250);};
-  $("finCsv").onclick=()=>descargarCsv(lista);
   document.querySelectorAll("[data-fin-editar]").forEach(b=>b.onclick=()=>{editando=editando===b.dataset.finEditar?null:b.dataset.finEditar;pintarMovimientos();$("finNuevoMonto")?.focus();});
   document.querySelector("[data-fin-cancelar]")?.addEventListener("click",()=>{editando=null;pintarMovimientos();});
   document.querySelector("[data-fin-guardar]")?.addEventListener("click",async e=>{
@@ -204,13 +206,84 @@
    else e.target.disabled=false;
   });
  }
- function descargarCsv(lista){
-  const fila=a=>a.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",");
-  const csv=[fila(["Fecha","Tipo","Origen","Concepto","Categoría","Casa","Método/Proveedor","Referencia","Monto"]),
-   ...lista.map(m=>fila([m.fecha,m.tipo,m.origen,m.concepto,m.categoria,m.casa||"",m.metodo,m.referencia,(m.tipo==="ingreso"?"":"-")+Number(m.monto).toFixed(2)]))].join("\n");
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
-  a.download="finanzas-"+iso(new Date())+".csv";document.body.appendChild(a);a.click();a.remove();
+ // ---------- Descarga oficial (PDF y Excel con marca de agua, sello y folio verificable) ----------
+ const ORIGEN={pago:"Pago",gasto:"Gasto",ajuste:"Ajuste"};
+ function periodoTexto(d,hh){
+  const f=x=>x?new Date(x+"T12:00:00").toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"numeric"}):"";
+  if(!d&&!hh)return "Todo el historial";
+  return (d?f(d):"Inicio")+" – "+(hh?f(hh):"Hoy");
+ }
+ // Todo lo que va en el documento, ya calculado (la huella del sello se saca de esto).
+ function reporte(){
+  const movs=datos.movimientos||[],t=totales(movs),pc=datos.por_cobrar||{};
+  const [d,hh]=rango(periodo,$("finDesde")?.value,$("finHasta")?.value);
+  const reales=movs.filter(m=>m.origen!=="ajuste");
+  return {periodo:periodoTexto(d,hh),desde:d,hasta:hh,totales:t,
+   por_cobrar:{total:Number(pc.total||0),vencido:Number(pc.vencido||0),mensualidades:Number(pc.mensualidades||0),financiamientos:Number(pc.financiamientos||0),
+    otras:Math.round((Number(pc.total||0)-Number(pc.mensualidades||0)-Number(pc.financiamientos||0))*100)/100},
+   casas:(pc.casas||[]).map(c=>({casa:String(c.casa),saldo:Number(c.saldo||0),vencido:Number(c.vencido||0)})),
+   ingresosTipo:agrupar(reales,m=>m.categoria,"ingreso"),egresosCategoria:agrupar(reales,m=>m.categoria,"egreso"),
+   ingresosMetodo:agrupar(reales,m=>m.metodo||"Sin método","ingreso"),meses:porMes(movs),
+   movimientos:movs.map(m=>({fecha:String(m.fecha||"").slice(0,10),tipo:m.tipo,origen:m.origen,concepto:m.concepto||"",categoria:m.categoria||"",
+    casa:m.casa?String(m.casa):"",metodo:m.metodo||"",referencia:m.referencia||"",monto:Number(m.monto||0)})),
+   financiamientos:(datos.financiamientos||[]).map(f=>({folio:"F"+f.folio,casa:String(f.casa),concepto:f.concepto||"",estado:f.estado,total:Number(f.monto_total||0),pagado:Number(f.pagado||0),cargado:Number(f.cargado||0)}))};
+ }
+ async function descargar(formato,boton){
+  if(!esOwner()||!datos)return;
+  const D=window.DocOficial;
+  if(!D){alert("No se cargó el generador de documentos. Actualiza la página.");return;}
+  const txt=boton.textContent;boton.disabled=true;boton.textContent="⏳ Preparando…";
+  try{
+   const r=reporte(),titulo="Reporte de finanzas";
+   const e=await D.emitir({tipo:"finanzas",titulo:titulo+" · "+r.periodo,contenido:r,
+    resumen:{"Periodo":r.periodo,"Ingresos":pesos(r.totales.ingresos),"Egresos":pesos(r.totales.egresos),"Balance":pesos(r.totales.balance),
+     "Por cobrar":pesos(r.por_cobrar.total),"Movimientos":r.movimientos.length,"Formato":formato==="pdf"?"PDF":"Excel"}});
+   const archivo="Finanzas_Beteles_"+(r.desde||"inicio")+"_"+(r.hasta||iso(new Date()))+"_"+e.folio;
+   if(formato==="pdf")await finanzasPdf(D,r,e,archivo);else await finanzasExcel(D,r,e,archivo);
+   aviso(e.registrado?`✅ Documento ${e.folio} descargado con sello verificable.`:"⚠️ Se descargó sin registro en línea: el folio no se podrá verificar.");
+  }catch(err){alert("No se pudo generar el documento: "+(err?.message||err));}
+  finally{boton.disabled=false;boton.textContent=txt;}
+ }
+ // En el PDF se usa el guion normal: la fuente estándar del PDF no tiene el signo "−".
+ const signo=m=>m.tipo==="ingreso"?"+"+pesos(m.monto):"-"+pesos(m.monto);
+ async function finanzasPdf(D,r,e,archivo){
+  const p=await D.pdfReporte({titulo:"Reporte de finanzas",subtitulo:r.periodo}).iniciar();
+  const t=r.totales;
+  p.texto("Periodo: "+r.periodo+"   ·   Emitido: "+new Date(e.fecha).toLocaleString("es-MX",{dateStyle:"long",timeStyle:"short"}),{tam:8.6,color:[96,110,104]});p.y+=2;
+  p.kpis([{t:"Ingresos",v:pesos(t.ingresos),color:[31,122,74]},{t:"Egresos",v:pesos(t.egresos),color:[180,35,24]},{t:"Ajustes",v:(t.ajustes>=0?"+":"")+pesos(t.ajustes),color:[96,110,104]},
+   {t:"Balance",v:pesos(t.balance),color:t.balance>=0?[12,57,36]:[180,35,24]},{t:"Por cobrar",v:pesos(r.por_cobrar.total),color:[181,150,79],nota:"Vencido "+pesos(r.por_cobrar.vencido)}]);
+  const dos=[{t:"Concepto",w:3},{t:"Monto",w:1.4,a:"r"}];
+  p.seccion("Ingresos por tipo");p.tabla(dos,r.ingresosTipo.map(x=>[x.k,pesos(x.v)]),{total:r.ingresosTipo.length?["Total",pesos(r.ingresosTipo.reduce((s,x)=>s+x.v,0))]:null,vacio:"Sin ingresos en el periodo."});
+  p.seccion("Egresos por categoría");p.tabla(dos,r.egresosCategoria.map(x=>[x.k,pesos(x.v)]),{total:r.egresosCategoria.length?["Total",pesos(r.egresosCategoria.reduce((s,x)=>s+x.v,0))]:null,vacio:"Sin egresos en el periodo."});
+  p.seccion("Ingresos por método de pago");p.tabla(dos,r.ingresosMetodo.map(x=>[x.k,pesos(x.v)]),{vacio:"Sin ingresos en el periodo."});
+  p.seccion("Balance por mes");p.tabla([{t:"Mes",w:2},{t:"Entra",w:1.4,a:"r"},{t:"Sale",w:1.4,a:"r"},{t:"Balance",w:1.4,a:"r"}],r.meses.map(x=>[mesTxt(x.mes),pesos(x.ingresos),pesos(x.egresos),pesos(x.balance)]),{vacio:"Sin movimientos."});
+  p.seccion("Por cobrar");p.tabla(dos,[["Mensualidades",pesos(r.por_cobrar.mensualidades)],["Financiamientos",pesos(r.por_cobrar.financiamientos)],["Otras cuotas",pesos(r.por_cobrar.otras)],["Vencido",pesos(r.por_cobrar.vencido)]],{total:["Total por cobrar",pesos(r.por_cobrar.total)]});
+  p.seccion("Casas con saldo");p.tabla([{t:"Casa",w:1.4},{t:"Saldo",w:1.4,a:"r"},{t:"Vencido",w:1.4,a:"r"}],r.casas.map(c=>["Casa "+c.casa,pesos(c.saldo),c.vencido?pesos(c.vencido):"—"]),{vacio:"Ninguna casa tiene saldo pendiente."});
+  if(r.financiamientos.length){p.seccion("Financiamientos");p.tabla([{t:"Folio",w:.8},{t:"Casa",w:.8},{t:"Concepto",w:2.4},{t:"Estado",w:1},{t:"Total",w:1.2,a:"r"},{t:"Pagado",w:1.2,a:"r"}],
+   r.financiamientos.map(f=>[f.folio,"Casa "+f.casa,f.concepto,f.estado,pesos(f.total),pesos(f.pagado)]));}
+  p.seccion("Movimientos del periodo ("+r.movimientos.length+")");
+  p.tabla([{t:"Fecha",w:1.1},{t:"Origen",w:.8},{t:"Concepto",w:2.6},{t:"Categoría",w:1.4},{t:"Casa",w:.7,a:"c"},{t:"Método / Ref.",w:1.7},{t:"Monto",w:1.3,a:"r"}],
+   r.movimientos.map(m=>[fecha(m.fecha),ORIGEN[m.origen]||m.origen,m.concepto,m.categoria,m.casa||"—",[m.metodo,m.referencia&&"Ref. "+m.referencia].filter(Boolean).join(" · ")||"—",signo(m)]),
+   {total:r.movimientos.length?["","","","","","Balance",pesos(t.balance)]:null,vacio:"No hay movimientos en este periodo."});
+  p.cerrar(e,{firma:"Sistema Admin · Administración Residencial"}).save(archivo+".pdf");
+ }
+ async function finanzasExcel(D,r,e,archivo){
+  const t=r.totales,m2=[{t:"Concepto",ancho:36},{t:"Monto",ancho:18,tipo:"moneda"}];
+  await D.excel({archivo,titulo:"Reporte de finanzas",subtitulo:"Periodo: "+r.periodo,emision:e,hojas:[
+   {nombre:"Resumen",columnas:[{t:"Indicador",ancho:34},{t:"Monto",ancho:20,tipo:"moneda"},{t:"",ancho:16},{t:"",ancho:16},{t:"",ancho:18}],
+    datos:[["Ingresos",t.ingresos,"moneda"],["Egresos",t.egresos,"moneda"],["Ajustes",t.ajustes,"moneda"],["Balance del periodo",t.balance,"moneda"],
+     ["Por cobrar",r.por_cobrar.total,"moneda"],["Vencido",r.por_cobrar.vencido,"moneda"],["Mensualidades por cobrar",r.por_cobrar.mensualidades,"moneda"],
+     ["Financiamientos por cobrar",r.por_cobrar.financiamientos,"moneda"],["Otras cuotas por cobrar",r.por_cobrar.otras,"moneda"],["Movimientos",r.movimientos.length,"numero"],["Casas con saldo",r.casas.length,"numero"]]},
+   {nombre:"Movimientos",columnas:[{t:"Fecha",ancho:13,tipo:"fecha"},{t:"Tipo",ancho:10},{t:"Origen",ancho:10},{t:"Concepto",ancho:34},{t:"Categoría",ancho:20},{t:"Casa",ancho:8},{t:"Método / Proveedor",ancho:22},{t:"Referencia",ancho:18},{t:"Monto",ancho:15,tipo:"moneda"}],
+    filas:r.movimientos.map(m=>[m.fecha,m.tipo==="ingreso"?"Entrada":"Salida",ORIGEN[m.origen]||m.origen,m.concepto,m.categoria,m.casa||"",m.metodo,m.referencia,m.tipo==="ingreso"?m.monto:-m.monto]),total:true,vacio:"No hay movimientos en este periodo."},
+   {nombre:"Por mes",columnas:[{t:"Mes",ancho:16},{t:"Entra",ancho:16,tipo:"moneda"},{t:"Sale",ancho:16,tipo:"moneda"},{t:"Balance",ancho:16,tipo:"moneda"}],filas:r.meses.map(x=>[mesTxt(x.mes),x.ingresos,x.egresos,x.balance]),total:true},
+   {nombre:"Ingresos por tipo",columnas:m2,filas:r.ingresosTipo.map(x=>[x.k,x.v]),total:true},
+   {nombre:"Egresos por categoría",columnas:m2,filas:r.egresosCategoria.map(x=>[x.k,x.v]),total:true},
+   {nombre:"Ingresos por método",columnas:m2,filas:r.ingresosMetodo.map(x=>[x.k,x.v]),total:true},
+   {nombre:"Casas con saldo",columnas:[{t:"Casa",ancho:12},{t:"Saldo",ancho:16,tipo:"moneda"},{t:"Vencido",ancho:16,tipo:"moneda"}],filas:r.casas.map(c=>["Casa "+c.casa,c.saldo,c.vencido]),total:true,vacio:"Ninguna casa tiene saldo pendiente."},
+   {nombre:"Financiamientos",columnas:[{t:"Folio",ancho:10},{t:"Casa",ancho:10},{t:"Concepto",ancho:32},{t:"Estado",ancho:12},{t:"Total",ancho:15,tipo:"moneda"},{t:"Cargado",ancho:15,tipo:"moneda"},{t:"Pagado",ancho:15,tipo:"moneda"}],
+    filas:r.financiamientos.map(f=>[f.folio,"Casa "+f.casa,f.concepto,f.estado,f.total,f.cargado,f.pagado]),total:true,vacio:"Aún no hay financiamientos."}
+  ]});
  }
 
  function opcionesCasas(){return (datos.casas||[]).map(c=>`<option value="${h(c.id)}">Casa ${h(c.numero)}</option>`).join("");}
@@ -321,7 +394,7 @@
   });
  }
 
- const api={rango,totales,agrupar,porMes,plan};
+ const api={rango,totales,agrupar,porMes,plan,periodoTexto};
  if(typeof window!=="undefined"){window.finanzasCargar=()=>{if(!esOwner())return;cargar();};window.finanzasCalculo=api;}
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })();

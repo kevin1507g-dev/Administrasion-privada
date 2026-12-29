@@ -54,7 +54,7 @@ test("app: ventana Finanzas solo para Sistema Admin",()=>{
  assert.match(html,/<section id="finanzas" class="ownerOnly hidden">/);
  assert.match(html,/class="ownerOnly hidden" onclick="show\('finanzas'\)">💹 Finanzas/);
  assert.match(html,/if\(id==='finanzas'\)\{\s*if\(profile\?\.rol!=='owner'\)return;/);
- assert.match(html,/finanzas\.js\?v=1/);assert.match(html,/finanzas\.css\?v=1/);
+ assert.match(html,/finanzas\.js\?v=2/);assert.match(html,/finanzas\.css\?v=2/);
  assert.match(js,/esOwner\(\)/);
  assert.doesNotMatch(js,/\.from\("(pagos|gastos|cuotas)"\)\.(insert|update|delete)/,"solo escribe con RPC auditadas");
 });

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C3924">
+<meta name="robots" content="noindex">
+<title>Verificar documento · Privada Valle de los Beteles</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:light;--verde:#0C3924;--oro:#B5964F;--tinta:#13201c;--gris:#5f6e68}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f3f6f4;color:var(--tinta);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--verde);border-bottom:5px solid var(--oro);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:14px}
+header img{width:74px;height:57px;background:#fff;border-radius:12px;padding:5px}
+header small{display:block;letter-spacing:.32em;font-size:11px;color:#e7d4a1}
+header strong{display:block;font:700 21px/1.15 Georgia,serif}
+main{width:min(560px,100%);margin:0 auto;padding:22px 18px 40px}
+.card{background:#fff;border:1px solid #d6e2db;border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(12,57,36,.07)}
+h1{margin:0 0 6px;font:700 24px Georgia,serif;color:var(--verde)}
+p{line-height:1.55;color:var(--gris);margin:6px 0}
+label{display:block;margin:18px 0 7px;font-weight:700}
+input{display:block;width:100%;padding:13px;border:1.5px solid #b9cbc1;border-radius:12px;font:700 18px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
+input:focus{outline:3px solid rgba(181,150,79,.35);border-color:var(--oro)}
+button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:var(--verde);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.resultado{margin-top:20px;border-radius:16px;padding:18px;display:grid;grid-template-columns:88px 1fr;gap:16px;align-items:start}
+.resultado.ok{background:#f1f8f3;border:2px solid #1f7a4a}
+.resultado.mal{background:#fdf2f1;border:2px solid #b42318;grid-template-columns:1fr}
+.resultado img{width:88px;height:88px}
+.resultado h2{margin:0 0 8px;font-size:19px}
+.ok h2{color:#1f6b41}.mal h2{color:#b42318}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+dt{font-weight:700;color:var(--verde)}dd{margin:0;word-break:break-word}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.nota{font-size:13px;margin-top:16px}
+.hidden{display:none!important}
+@media(max-width:460px){.resultado.ok{grid-template-columns:1fr}.resultado img{width:72px;height:72px}}
+</style>
+</head>
+<body>
+<header>
+ <img src="./logo-beteles.svg" alt="Logo de Privada Valle de los Beteles">
+ <div><small>PRIVADA</small><strong>Valle de los Beteles</strong><small>ADMINISTRACIÓN RESIDENCIAL</small></div>
+</header>
+<main>
+ <section class="card">
+  <h1>Verificar documento oficial</h1>
+  <p>Escriba el folio que aparece en el sello de autenticidad del documento (por ejemplo <span class="mono">PVB-7K2M-Q9RT-4HXA</span>) o escanee su código QR.</p>
+  <form id="forma" autocomplete="off">
+   <label for="folio">Folio del documento</label>
+   <input id="folio" maxlength="22" placeholder="PVB-XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" required>
+   <button id="verificar" type="submit">Verificar autenticidad</button>
+  </form>
+  <div id="resultado" class="resultado hidden" role="status" aria-live="polite"></div>
+  <p class="nota">Esta página solo confirma que la Administración emitió el documento y muestra sus datos básicos. Compare el título, la fecha y la huella con los del documento: si no coinciden, el documento pudo ser alterado.</p>
+ </section>
+</main>
+<script>
+'use strict';
+const sb=supabase.createClient('https://nndlfkuelwpwklldvtfo.supabase.co','sb_publishable_f5ZypC_Rs-07K5mKwV-j5A_JrUqHzW_',{auth:{persistSession:false,autoRefreshToken:false}});
+const $=id=>document.getElementById(id);
+const TIPOS={finanzas:'Reporte de finanzas',reporte_general:'Reporte general (Excel)',aclaracion_gastos:'Aclaración de gastos',incidente:'Reporte de incidente',aviso_disciplina:'Aviso o multa',qr_portero:'QR del Portero Virtual'};
+function normalizar(v){
+ const s=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const c=s.startsWith('PVB')?s.slice(3):s;
+ return c.length===12?'PVB-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8,12):String(v||'').trim().toUpperCase();
+}
+function fila(dl,k,v,mono){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;if(mono)dd.className='mono';dl.append(dt,dd);}
+function mostrar(r){
+ const box=$('resultado');box.replaceChildren();box.classList.remove('hidden','ok','mal');
+ if(!r||!r.valido){
+  box.classList.add('mal');
+  const h=document.createElement('h2');h.textContent='❌ Documento no encontrado';
+  const p=document.createElement('p');
+  p.textContent=r?.motivo==='formato'?'El folio no tiene el formato correcto. Revise que tenga la forma PVB-XXXX-XXXX-XXXX.':
+   'Ningún documento oficial tiene este folio. Puede que se haya escrito mal, que se haya emitido sin conexión o que no sea auténtico.';
+  box.append(h,p);return;
+ }
+ box.classList.add('ok');
+ const img=document.createElement('img');img.src='./sello-beteles.svg';img.alt='Sello oficial';
+ const d=document.createElement('div');
+ const h=document.createElement('h2');h.textContent='✅ Documento auténtico';
+ const dl=document.createElement('dl');
+ fila(dl,'Folio',r.folio,true);
+ fila(dl,'Documento',r.titulo);
+ fila(dl,'Tipo',TIPOS[r.tipo]||r.tipo);
+ fila(dl,'Emitido',new Date(r.emitido_at).toLocaleString('es-MX',{dateStyle:'long',timeStyle:'short'}));
+ fila(dl,'Emitido por',r.emitido_por);
+ fila(dl,'Huella SHA-256',String(r.huella||'').toUpperCase().replace(/(.{4})(?=.)/g,'$1 ')+' …',true);
+ for(const [k,v] of Object.entries(r.resumen||{}))fila(dl,k,String(v));
+ d.append(h,dl);box.append(img,d);
+}
+async function verificar(folio){
+ const b=$('verificar');b.disabled=true;b.textContent='Verificando…';
+ try{
+  const {data,error}=await sb.rpc('documento_oficial_verificar',{p_folio:folio});
+  if(error)throw error;
+  mostrar(data);
+ }catch(e){
+  const box=$('resultado');box.className='resultado mal';box.replaceChildren();
+  const h=document.createElement('h2');h.textContent='No se pudo verificar ahora';
+  const p=document.createElement('p');p.textContent='Revise su conexión a Internet e intente de nuevo.';box.append(h,p);
+ }finally{b.disabled=false;b.textContent='Verificar autenticidad';}
+}
+$('forma').addEventListener('submit',e=>{e.preventDefault();const f=normalizar($('folio').value);$('folio').value=f;verificar(f);});
+const inicial=new URLSearchParams(location.search).get('f');
+if(inicial){$('folio').value=normalizar(inicial);verificar($('folio').value);}
+</script>
+</body>
+</html>
