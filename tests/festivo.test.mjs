@@ -1,4 +1,4 @@
-// Temporada navideña y año nuevo: fechas, una animación por día y conexión con la app.
+// Fechas festivas: solo las importantes, cuenta regresiva de año nuevo y aniversario de la plataforma.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
@@ -7,17 +7,18 @@ import test from "node:test";
 const leer=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const js=leer("festivo.js"),css=leer("festivo.css"),html=leer("index.html");
 
-function cargar(){
- const ctx={URLSearchParams,location:{search:""},document:{readyState:"complete",querySelectorAll:()=>[]},window:{}};
+function cargar(search=""){
+ const ctx={URLSearchParams,location:{search},document:{readyState:"complete",querySelectorAll:()=>[]},window:{}};
  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(js,ctx);return ctx;
 }
 const d=(a,m,dia)=>new Date(a,m-1,dia,12);
 
-test("calendario: gorrito en diciembre, Navidad el 25, año nuevo el 1 y año bajo el logo en enero",()=>{
+test("calendario: gorrito en diciembre, Navidad el 25, cuenta regresiva el 30 y 31, año nuevo el 1 y año bajo el logo en enero",()=>{
  const {festivoTemporada:t}=cargar();
  assert.deepEqual([t(d(2026,12,21)).tipo,t(d(2026,12,21)).gorrito],["pino",true]);
  assert.equal(t(d(2026,12,25)).tipo,"navidad");
- assert.equal(t(d(2026,12,31)).gorrito,true);
+ assert.equal(t(d(2026,12,29)).tipo,"pino");
+ for(const dia of [30,31]){const c=t(d(2026,12,dia));assert.deepEqual([c.tipo,c.nuevo,c.gorrito],["cuenta",2027,true],"dic "+dia);}
  const an=t(d(2027,1,1));
  assert.deepEqual([an.tipo,an.anio,an.gorrito],["anio",2027,false]);
  assert.deepEqual([t(d(2027,1,20)).tipo,t(d(2027,1,20)).anio],[null,2027]);
@@ -25,24 +26,54 @@ test("calendario: gorrito en diciembre, Navidad el 25, año nuevo el 1 y año ba
  assert.equal(t(d(2027,11,30)),null);
 });
 
-test("fechas festivas: Pascua calculada, Día del Padre y catálogo completo",()=>{
+test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño, Madres, Padre)",()=>{
  const {festivoTemporada:t,festivoTemas:T}=cargar();
- const casos=[[2027,1,6,"reyes"],[2027,2,2,"candelaria"],[2027,2,5,"constitucion"],[2027,2,14,"valentin"],[2027,2,24,"bandera"],
-  [2027,3,21,"primavera"],[2027,3,28,"pascua"],[2028,4,16,"pascua"],[2027,4,30,"nino"],[2027,5,1,"trabajo"],[2027,5,5,"puebla"],
-  [2027,5,10,"madres"],[2027,5,15,"maestro"],[2027,6,20,"padre"],[2028,6,18,"padre"],[2027,9,15,"independencia"],[2027,9,16,"independencia"],
-  [2027,10,31,"halloween"],[2027,11,1,"muertos"],[2027,11,2,"muertos"],[2027,11,20,"revolucion"],[2027,12,12,"guadalupe"]];
+ const casos=[[2027,1,6,"reyes"],[2027,2,14,"valentin"],[2027,3,28,"pascua"],[2028,4,16,"pascua"],[2027,4,30,"nino"],
+  [2027,5,10,"madres"],[2027,6,20,"padre"],[2028,6,18,"padre"]];
  for(const [a,m,dia,tema] of casos){const r=t(d(a,m,dia));assert.equal(r.tema,tema,`${a}-${m}-${dia}`);assert.equal(r.tipo,"tema");assert.ok(T[tema],tema);}
+ assert.deepEqual(Object.keys(T).sort(),["madres","nino","padre","pascua","reyes","valentin"]);
+ // Ya no salen: Candelaria, Constitución, Bandera, Primavera, Trabajo, 5 de Mayo, Maestro, Independencia,
+ // Halloween, Muertos, Revolución ni Guadalupe.
+ for(const [m,dia] of [[2,2],[2,5],[2,24],[3,21],[5,1],[5,5],[5,15],[9,15],[9,16],[10,31],[11,1],[11,2],[11,20]])
+  assert.equal(t(d(2027,m,dia)),null,`${m}-${dia}`);
+ assert.equal(t(d(2027,12,12)).tipo,"pino","12 de diciembre: solo el pino navideño");
  assert.equal(t(d(2027,6,13)),null,"segundo domingo de junio no es Día del Padre");
- assert.equal(t(d(2027,3,27)),null);
- assert.equal(t(d(2027,12,12)).gorrito,true,"Guadalupe conserva el gorrito de diciembre");
  const nb=t(d(2026,12,24));assert.deepEqual([nb.tipo,nb.nochebuena],["navidad",true]);
  for(const [k,v] of Object.entries(T)){
   assert.ok(v.titulo.startsWith("¡")&&v.sub&&v.escena.length&&v.lluvia.length&&v.fondo.length===2&&v.logo,k);
  }
 });
 
-test("animaciones: 2026 gira a 2027, nombre del perfil sin HTML y respeta movimiento reducido",()=>{
- assert.match(js,/String\(t\.anio-1\)/);
+test("aniversario de la plataforma: cada 7 de septiembre desde 2026, contando los años",()=>{
+ const {festivoTemporada:t}=cargar();
+ assert.equal(t(d(2026,9,7)),null,"el día que empezó no es aniversario");
+ assert.deepEqual([t(d(2027,9,7)).tipo,t(d(2027,9,7)).anios],["aniversario",1]);
+ assert.equal(t(d(2028,9,7)).anios,2);
+ assert.equal(t(d(2031,9,7)).anios,5);
+ assert.equal(t(d(2027,9,6)),null);
+ assert.match(js,/INICIO_PLATAFORMA=\{anio:2026,mes:9,dia:7\}/);
+ assert.match(js,/¡Feliz aniversario!/);
+ assert.match(js,/¡Gracias por crearla/,"Sistema Admin la ve como creador");
+});
+
+test("cuenta regresiva: hasta el 1 de enero a las 00:00, se abre sola a las 23:59 y al final sale ¡Feliz Año Nuevo!",()=>{
+ assert.match(js,/new Date\(nuevo,0,1,0,0,0\)/);
+ assert.match(js,/Un nuevo comienzo/);
+ assert.match(js,/falta\(t\.nuevo\)\.ms-60000/);
+ assert.match(js,/felizAnio\(caja,t\.nuevo,quien\)/);
+ assert.match(js,/salud, amor y alegría\./);
+ assert.match(js,/¡Por un año increíble/);
+ assert.doesNotMatch(js,/["']3["'],\s*["']2["'],\s*["']1["']/,"sin el conteo 3, 2, 1 del video");
+ // Vista previa con hora: ?festivo=AAAA-MM-DDTHH:MM:SS
+ const c=cargar("?festivo=2026-12-31T23:59:30");
+ const h=c.festivoTemporada();
+ assert.deepEqual([h.tipo,h.nuevo],["cuenta",2027]);
+ assert.equal(cargar("?festivo=2027-01-01T00:00:05").festivoTemporada().tipo,"anio");
+ assert.match(css,/\.fa-noche/);
+ assert.match(css,/\.fa-anio/);
+});
+
+test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento reducido",()=>{
  assert.match(js,/¡Feliz Año Nuevo/);
  assert.match(js,/¡Feliz Navidad/);
  assert.doesNotMatch(js,/innerHTML\s*=\s*[^G]/,"el nombre solo se escribe con textContent");
@@ -52,7 +83,7 @@ test("animaciones: 2026 gira a 2027, nombre del perfil sin HTML y respeta movimi
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
- assert.match(html,/festivo\.css\?v=2/);
- assert.match(html,/festivo\.js\?v=3/);
+ assert.match(html,/festivo\.css\?v=3/);
+ assert.match(html,/festivo\.js\?v=4/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });
