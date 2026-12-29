@@ -6,6 +6,7 @@ import test from "node:test";
 
 const leer=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const js=leer("festivo.js"),css=leer("festivo.css"),html=leer("index.html");
+const fuente3d=leer("fuentes/festivo-3d.js"),bundle3d=leer("festivo-3d.js");
 
 function cargar(search=""){
  const ctx={URLSearchParams,location:{search},document:{readyState:"complete",querySelectorAll:()=>[]},window:{}};
@@ -41,7 +42,8 @@ test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño
  assert.equal(t(d(2027,6,13)),null,"segundo domingo de junio no es Día del Padre");
  const nb=t(d(2026,12,24));assert.deepEqual([nb.tipo,nb.nochebuena],["navidad",true]);
  for(const [k,v] of Object.entries(T)){
-  assert.ok(v.titulo.startsWith("¡")&&v.sub&&v.escena.length&&v.lluvia.length&&v.fondo.length===2&&v.logo,k);
+  assert.ok(v.titulo.startsWith("¡")&&v.sub&&v.fondo.length===2&&v.logo,k);
+  assert.doesNotMatch(v.titulo+v.sub,/\p{Extended_Pictographic}/u,"textos sin emojis: "+k);
  }
 });
 
@@ -109,8 +111,8 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
- assert.match(html,/festivo\.css\?v=7/);
- assert.match(html,/festivo\.js\?v=11/);
+ assert.match(html,/festivo\.css\?v=8/);
+ assert.match(html,/festivo\.js\?v=12/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });
 
@@ -144,4 +146,45 @@ test("ventana de Sistema Admin: todas las fechas, próxima fecha y vista previa 
  assert.match(html,/<section id="fechasEspeciales" class="ownerOnly hidden">/);
  assert.match(html,/if\(id==='fechasEspeciales'&&profile\?\.rol!=='owner'\)return;/);
  assert.match(html,/if\(id==='fechasEspeciales'&&profile\?\.rol==='owner'\)window\.festivoPanel\?\.\(\);/);
+});
+
+test("escenas 3D: cada fecha tiene su escena modelada (sin emojis) y se libera al cerrar",()=>{
+ const c=cargar();
+ // Una escena 3D por tema, más Navidad, año nuevo y aniversario.
+ for(const k of [...Object.keys(c.festivoTemas),"navidad","anio","aniversario"])assert.match(fuente3d,new RegExp("ESCENAS\\."+k+" = "),"falta la escena 3D: "+k);
+ for(const f of ["escena3D","miniatura","liberarMiniaturas"])assert.match(fuente3d,new RegExp("export (async )?function "+f+"\\("));
+ // Las animaciones ya no usan emojis: ni escena de emojis ni lluvia de emojis.
+ assert.doesNotMatch(js,/fest-emoji|fest-icono|T\.escena|T\.lluvia/);
+ assert.doesNotMatch(css,/\.fest-emoji|\.fest-icono/);
+ const anv=js.slice(js.indexOf("function aniversario("),js.indexOf("// Guion de los actos."));
+ assert.doesNotMatch(anv,/\p{Extended_Pictographic}/u,"hitos del aniversario con iconos dibujados");
+ assert.match(js,/icono\(el\("span","",h\),ic\)/);
+ // Se descarga solo al mostrarse, con versión, y cae al texto si no hay WebGL o falla la descarga.
+ assert.match(js,/import\("\.\/festivo-3d\.js\?v="\+V3D\)/);
+ assert.match(js,/getContext\("webgl2"\)\|\|c\.getContext\("webgl"\)/);
+ assert.match(js,/montar3D\(capa,tema,\{\},\(\)=>\{if\(T\.picado\)papelPicado\(capa,T\.picado\);\}\)/);
+ assert.match(js,/montar3D\(capa,"navidad",\{corto:t\.tipo==="pino"\},\(\)=>\{nieve\(capa,reducido\(\)\?0:40\);pino\(caja\);\}\)/);
+ assert.match(js,/montar3D\(capa,"anio",\(\)=>\(\{anio:anio3D,modo:capa\._modo3D\}\)\)/);
+ assert.match(js,/montar3D\(capa,"aniversario",/);
+ // Cuenta regresiva: los últimos segundos y la llegada del año pasan a la escena.
+ assert.match(js,/capa\._3d\?\.accion\("segundo",f\.total\)/);
+ assert.match(js,/capa\._modo3D="feliz";capa\._3d\?\.accion\("llegar"\)/);
+ // Al cerrar se libera la tarjeta gráfica.
+ assert.match(js,/capa\._3d\?\.parar\(\);capa\._3d=null;capa\.remove\(\);/);
+ assert.match(fuente3d,/renderer\.forceContextLoss\(\)/);
+ // Movimiento reducido: una imagen fija.
+ assert.match(js,/reducido:!!reducido\(\)/);
+ assert.match(fuente3d,/else if \(reducido\) paso\(6\.5\)/);
+ // Solo decoración: sin datos, sin red, sin HTML inyectado.
+ assert.doesNotMatch(fuente3d,/fetch\(|localStorage|XMLHttpRequest|innerHTML|\bsb\./);
+ // El archivo servido es el generado desde la fuente, con las licencias.
+ assert.match(bundle3d,/^\/\* Escenas 3D de las fechas especiales de Privada Beteles\. Generado desde fuentes\/festivo-3d\.js/);
+ assert.match(bundle3d,/Escena 3D desconocida/);
+ assert.match(leer("vendor/three-LICENSE.md"),/The MIT License/);
+ assert.match(leer("vendor/three-fuentes-LICENSE.md"),/MAGENTA/);
+ const cifras=JSON.parse(leer("fuentes/optimer-bold-cifras.json"));
+ assert.deepEqual(Object.keys(cifras.glyphs).sort().join(""),"0123456789","solo las cifras");
+ // Ventana de Sistema Admin: miniaturas 3D en lugar de emojis.
+ assert.match(js,/m\.miniatura\(x\.mini\.tema,x\.mini\.opc,128\)/);
+ for(const e of c.festivoEventos)assert.ok(e.emoji,"respaldo sin 3D: "+e.id);
 });
