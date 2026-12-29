@@ -89,7 +89,7 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 });
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
- assert.match(html,/festivo\.css\?v=3/);
- assert.match(html,/festivo\.js\?v=4/);
+ assert.match(html,/festivo\.css\?v=4/);
+ assert.match(html,/festivo\.js\?v=5/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });
