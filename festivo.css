@@ -60,17 +60,11 @@
  .fest-viejo{display:none}.fest-nuevo{transform:none;animation:none}
 }
 
-/* Fechas festivas: escena de emojis, lluvia, papel picado, fuegos artificiales y accesorio del logo. */
+/* Fechas festivas: papel picado (respaldo sin 3D), fuegos artificiales y accesorio del logo. */
 .fest-accesorio{position:absolute;right:-9px;top:-11px;z-index:2;pointer-events:none;font-size:17px;line-height:1;
  filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));animation:fest-rebote 1.8s ease-in-out infinite}
 .loginBrand.fest-logo .fest-accesorio{font-size:46px;right:calc(50% - 125px);top:-18px}
 .sidebarBrand.fest-logo .fest-accesorio{font-size:13px;right:auto;left:22px;top:-8px}
-.fest-escena{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin-bottom:6px}
-.fest-icono{display:inline-block;font-size:clamp(58px,17vw,92px);line-height:1;
- filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));animation:fest-pop .55s cubic-bezier(.3,1.7,.5,1) both,fest-flota 2.4s ease-in-out infinite alternate}
-.fest-icono:nth-child(2){font-size:clamp(76px,22vw,120px)}
-.fest-emoji{position:absolute;top:-40px;line-height:1;font-style:normal;animation:fest-cae-emoji linear infinite both}
-.fest-emoji.fest-sube{top:auto;bottom:-40px;animation-name:fest-sube-emoji}
 .fest-picado{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:0 2%;pointer-events:none}
 .fest-picado::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:rgba(255,255,255,.55)}
 .fest-bandera{position:relative;width:8.6%;height:54px;margin-top:6px;opacity:.92;transform-origin:50% 0;
@@ -82,14 +76,11 @@
 .fest-fuego i{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;opacity:0;
  box-shadow:0 0 8px currentColor;animation:fest-explota 1.4s ease-out infinite}
 @keyframes fest-rebote{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-3px) rotate(8deg)}}
-@keyframes fest-flota{from{transform:translateY(0)}to{transform:translateY(-10px)}}
-@keyframes fest-cae-emoji{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--x),112vh) rotate(200deg)}}
-@keyframes fest-sube-emoji{from{transform:translate(0,0)}to{transform:translate(var(--x),-115vh)}}
 @keyframes fest-baja{from{transform:translateY(-70px)}to{transform:none}}
 @keyframes fest-ondea{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @keyframes fest-explota{0%{opacity:1;transform:translate(0,0) scale(1)}80%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
 @media (prefers-reduced-motion:reduce){
- .fest-accesorio,.fest-icono,.fest-bandera{animation:none!important}
+ .fest-accesorio,.fest-bandera{animation:none!important}
 }
 
 /* Año nuevo (cuenta regresiva y ¡Feliz Año Nuevo!) y aniversario: azul noche, dorado y fuegos artificiales. */
@@ -233,3 +224,20 @@
 @media (max-width:520px){.fest-panel-item{grid-template-columns:auto 1fr}.fest-panel-ver{grid-column:1/-1}}
 .fest-etiqueta-previa{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;padding:5px 12px;border-radius:999px;
  font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.04em;color:#111;background:rgba(255,214,120,.92);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+
+/* Escenas 3D (festivo-3d.js): lienzo transparente detrás del texto; el texto baja para dejarles el centro. */
+.f3-escena{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .9s ease}
+.f3-escena.f3-listo{opacity:1}
+.f3-canvas{display:block;width:100%;height:100%}
+.f3-con-3d{place-items:end center}
+.f3-con-3d .fest-caja{padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px))}
+.f3-con-3d .fest-texto,.f3-con-3d .fest-sub{text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.f3-con-3d .fa-anillo,.f3-con-3d .fa-anio{display:none}
+.f3-con-3d .fa-caja{padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px))}
+@media (prefers-reduced-motion:reduce){.f3-escena{transition:none}.fa-destello::before{display:none}}
+.fa-icono{width:26px;height:26px;fill:none;stroke:#f6d48a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(246,199,102,.45))}
+/* Aniversario con 3D: la casa 3D sustituye a la constelación dibujada y los actos se apoyan abajo. */
+.f3-con-3d .fa-constelacion{display:none}
+.f3-con-3d .fa-acto{align-content:end}
+.fest-panel-mini{display:grid;place-items:center;width:58px;height:58px;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.25)}
+.fest-panel-mini img{width:100%;height:100%;object-fit:cover;animation:fest-entra .5s ease-out both}

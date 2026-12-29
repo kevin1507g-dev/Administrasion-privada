@@ -9,6 +9,10 @@
 //   artificiales). Si la app está abierta a las 23:59 del 31 se abre sola y, al llegar a cero, sigue
 //   el "¡Feliz Año Nuevo!".
 // - 1 de enero: "¡Feliz Año Nuevo, <nombre>!" con el año nuevo. Enero: el año aparece debajo del logo.
+// Escenas en 3D (festivo-3d.js, hecho con Three.js desde fuentes/festivo-3d.js): pino de Navidad, rosca y
+// corona de Reyes, corazón de San Valentín, nido de Pascua, globos del Día del Niño, ramo de las Madres,
+// trofeo del Padre, calabaza de Halloween, altar de Muertos y el año en oro con fuegos artificiales.
+// Se descarga solo cuando hay una fecha y se dibuja detrás del texto; sin WebGL queda el texto (y el pino dibujado).
 // Vista previa: agregar ?festivo=AAAA-MM-DD o ?festivo=AAAA-MM-DDTHH:MM:SS a la dirección (solo cambia
 // la decoración; el reloj sigue avanzando desde esa hora).
 (()=>{
@@ -113,7 +117,7 @@
   const esferas=[[70,195],[130,192],[100,180],[60,200],[140,203],[82,150],[120,148],[100,135],[90,105],[112,100],[100,80]];
   esferas.forEach(([x,y],i)=>add("circle",{cx:x,cy:y,r:7,fill:COLORES[i%COLORES.length],class:"fest-esfera",style:`animation-delay:${0.9+i*0.12}s`}));
   add("polygon",{points:"100,18 106,34 123,34 109,44 114,60 100,50 86,60 91,44 77,34 94,34",fill:"#ffd166",class:"fest-estrella"});
-  capa.appendChild(svg);
+  capa.prepend(svg);
  }
  function confeti(capa,n){
   for(let i=0;i<n;i++){
@@ -126,16 +130,16 @@
   }
  }
 
- // Catálogo de temas: escena (emojis grandes animados), lluvia de emojis y efectos.
+ // Catálogo de temas: textos, colores y accesorio del logo. La escena de cada uno es 3D (festivo-3d.js).
  const TEMAS={
-  reyes:{titulo:"¡Feliz Día de Reyes",sub:"Que te toque el muñequito en la rosca 👑",escena:["🐪","👑","🎁"],lluvia:["⭐","✨","🎁"],efecto:"cae",fondo:["#3b2470","#0c0a20"],acento:"#ffd166",logo:"👑"},
-  valentin:{titulo:"¡Feliz Día del Amor y la Amistad",sub:"Con cariño, Privada Beteles 💌",escena:["💘","🌹","💌"],lluvia:["❤️","💖","💕","🌹"],efecto:"sube",fondo:["#7a1238","#1c0410"],acento:"#ff8fb1",logo:"❤️"},
-  pascua:{titulo:"¡Feliz Pascua",sub:"Que encuentres muchos huevitos 🐣",escena:["🐰","🥚","🐣"],lluvia:["🥚","🌷","🐣","🌼"],efecto:"cae",fondo:["#5b3f8c","#140c24"],acento:"#ffd6f5",logo:"🐰"},
-  nino:{titulo:"¡Feliz Día del Niño",sub:"Para los niños de la privada… y el que llevas dentro 🎈",escena:["🎈","🧸","🪁"],lluvia:["🎈","🎈","🍭","⭐"],efecto:"sube",fondo:["#1a5fa8","#06162b"],acento:"#ffe066",logo:"🎈"},
-  madres:{titulo:"¡Feliz Día de las Madres",sub:"Para todas las mamás de Privada Beteles 💐",escena:["💐","❤️","🌹"],lluvia:["🌹","🌸","💖","🌷"],efecto:"cae",fondo:["#8a2152","#1e0613"],acento:"#ffc2dc",logo:"💐"},
-  padre:{titulo:"¡Feliz Día del Padre",sub:"Para todos los papás de Privada Beteles 👔",escena:["👔","🏆","🔧"],lluvia:["⭐","🏆","👔"],efecto:"cae",fondo:["#1d3f73","#060f1e"],acento:"#9fd3ff",logo:"👔"},
-  halloween:{titulo:"¡Feliz Halloween",sub:"¿Dulce o truco? 🍬",escena:["🎃","👻","🦇"],lluvia:["🦇","🍬","👻","🕸️"],efecto:"cae",fondo:["#3d1a5c","#0a0412"],acento:"#ff9f1c",logo:"🎃"},
-  muertos:{titulo:"¡Feliz Día de Muertos",sub:"Recordando con amor a quienes ya no están 🕯️",escena:["💀","🕯️","🌼"],lluvia:["🌼","🧡","🌼","🕯️"],efecto:"cae",picado:["#ff6fb5","#ff9f1c","#7b2cbf","#2ec4b6","#ffd166"],fondo:["#4a1460","#0d0414"],acento:"#ff9f1c",logo:"💀"}
+  reyes:{titulo:"¡Feliz Día de Reyes",sub:"Que te toque el muñequito en la rosca",fondo:["#3b2470","#0c0a20"],acento:"#ffd166",logo:"👑"},
+  valentin:{titulo:"¡Feliz Día del Amor y la Amistad",sub:"Con cariño, Privada Beteles",fondo:["#7a1238","#1c0410"],acento:"#ff8fb1",logo:"❤️"},
+  pascua:{titulo:"¡Feliz Pascua",sub:"Que encuentres muchos huevitos",fondo:["#5b3f8c","#140c24"],acento:"#ffd6f5",logo:"🐰"},
+  nino:{titulo:"¡Feliz Día del Niño",sub:"Para los niños de la privada… y el que llevas dentro",fondo:["#1a5fa8","#06162b"],acento:"#ffe066",logo:"🎈"},
+  madres:{titulo:"¡Feliz Día de las Madres",sub:"Para todas las mamás de Privada Beteles",fondo:["#8a2152","#1e0613"],acento:"#ffc2dc",logo:"💐"},
+  padre:{titulo:"¡Feliz Día del Padre",sub:"Para todos los papás de Privada Beteles",fondo:["#1d3f73","#060f1e"],acento:"#9fd3ff",logo:"👔"},
+  halloween:{titulo:"¡Feliz Halloween",sub:"¿Dulce o truco?",fondo:["#3d1a5c","#0a0412"],acento:"#ff9f1c",logo:"🎃"},
+  muertos:{titulo:"¡Feliz Día de Muertos",sub:"Recordando con amor a quienes ya no están",picado:["#ff6fb5","#ff9f1c","#7b2cbf","#2ec4b6","#ffd166"],fondo:["#4a1460","#0d0414"],acento:"#ff9f1c",logo:"💀"}
  };
  // Papel picado (Día de Muertos).
  function papelPicado(capa,colores){
@@ -146,23 +150,41 @@
    f.style.animationDelay=(i*0.12).toFixed(2)+"s";
   }
  }
- function lluvia(capa,emojis,n,sube){
-  for(let i=0;i<n;i++){
-   const c=el("i",sube?"fest-emoji fest-sube":"fest-emoji",capa,emojis[i%emojis.length]);
-   c.style.left=(Math.random()*96).toFixed(1)+"%";
-   c.style.fontSize=(16+Math.random()*18).toFixed(0)+"px";
-   c.style.animationDelay=(Math.random()*4).toFixed(2)+"s";
-   c.style.animationDuration=(4.5+Math.random()*3.5).toFixed(2)+"s";
-   c.style.setProperty("--x",(Math.random()*80-40).toFixed(0)+"px");
-  }
+ // ---------------- Escenas 3D ----------------
+ // festivo-3d.js se descarga solo cuando toca una fecha (el service worker lo guarda) y dibuja en un
+ // lienzo transparente detrás del texto. Al cerrar se libera la tarjeta gráfica.
+ const V3D="1";
+ let soporte3D=null,modulo3D=null;
+ const puede3D=()=>{
+  if(soporte3D==null){try{const c=document.createElement("canvas");soporte3D=!!(window.WebGLRenderingContext&&(c.getContext("webgl2")||c.getContext("webgl")));}catch{soporte3D=false;}}
+  return soporte3D;
+ };
+ const cargar3D=()=>modulo3D||(modulo3D=import("./festivo-3d.js?v="+V3D).catch(e=>{modulo3D=null;throw e;}));
+ // opciones puede ser una función: se lee al montar (la cuenta regresiva pudo llegar a cero mientras se descargaba).
+ function montar3D(capa,tema,opciones,alFallar){
+  if(!puede3D()){alFallar?.();return false;}
+  capa.classList.add("f3-con-3d");
+  const cont=el("div","f3-escena",capa);cont.setAttribute("aria-hidden","true");
+  const fallo=()=>{cont.remove();capa.classList.remove("f3-con-3d");if(abierto===capa)alFallar?.();};
+  cargar3D().then(m=>{
+   if(abierto!==capa)return;
+   requestAnimationFrame(()=>{
+    if(abierto!==capa)return;
+    try{
+     const o=typeof opciones==="function"?opciones():(opciones||{});
+     capa._3d=m.escena3D(tema,cont,{...o,reducido:!!reducido()});
+    }catch{fallo();return;}
+    cont.classList.add("f3-listo");
+    capa._al3D?.(capa._3d);
+   });
+  }).catch(fallo);
+  return true;
  }
  function escenaTema(capa,caja,tema,quien){
   const T=TEMAS[tema];if(!T)return false;
   capa.style.background=`radial-gradient(circle at 50% 35%,${T.fondo[0]},${T.fondo[1]})`;
-  if(T.picado)papelPicado(capa,T.picado);
-  if(!reducido())lluvia(capa,T.lluvia,26,T.efecto==="sube");
-  const esc=el("div","fest-escena",caja);
-  T.escena.forEach((e,i)=>{const s=el("span","fest-icono",esc,e);s.style.animationDelay=(0.25+i*0.3).toFixed(2)+"s, "+(1.3+i*0.3).toFixed(2)+"s";});
+  // Sin 3D: solo el texto (y el papel picado en Día de Muertos).
+  montar3D(capa,tema,{},()=>{if(T.picado)papelPicado(capa,T.picado);});
   const h=el("h2","fest-texto",caja,T.titulo+(quien?", "+quien:"")+"!");
   h.style.color=T.acento;h.style.animationDelay="1.2s";
   const p=el("p","fest-sub",caja,T.sub);p.style.animationDelay="1.5s";
@@ -185,7 +207,7 @@
  function fuegosArtificiales(capa){
   const cv=el("canvas","fa-fuegos",capa);cv.setAttribute("aria-hidden","true");
   const cx=cv.getContext?.("2d");
-  if(!cx||reducido())return {intensidad(){},parar(){}};
+  if(!cx||reducido())return {intensidad(ms){this.s3?.accion("fuegos",ms);},parar(){},usar3D(s){this.s3=s;cv.remove();}};
   let w=0,h=0,cada=1500,ult=0,raf=0,vivo=true;const parts=[],cohetes=[];
   const medir=()=>{const r=window.devicePixelRatio||1;w=capa.clientWidth;h=capa.clientHeight;cv.width=w*r;cv.height=h*r;cx.setTransform(r,0,0,r,0,0);};
   medir();window.addEventListener("resize",medir);
@@ -218,7 +240,10 @@
    cx.globalAlpha=1;
   };
   raf=requestAnimationFrame(cuadro);
-  return {intensidad(ms){cada=ms;ult=0;},parar(){vivo=false;cancelAnimationFrame(raf);window.removeEventListener("resize",medir);}};
+  let s3=null;
+  const parar=()=>{vivo=false;cancelAnimationFrame(raf);window.removeEventListener("resize",medir);};
+  // Con la escena 3D, los fuegos los dibuja ella (en profundidad) y este lienzo se quita.
+  return {intensidad(ms){cada=ms;ult=0;s3?.accion("fuegos",ms);},parar,usar3D(s){s3=s;parar();cv.remove();s.accion("fuegos",cada);}};
  }
  const divisor=padre=>{const d=el("div","fa-divisor",padre);el("i","",d);d.setAttribute("aria-hidden","true");return d;};
  // Lo que falta para el 1 de enero a las 00:00 (hora del teléfono).
@@ -259,7 +284,7 @@
    a.arco.style.strokeDashoffset=(CIRC*(1-(f.ms%60000)/60000)).toFixed(1);
    const final=f.total<=10&&f.total>0;
    box.classList.toggle("fa-ultimos",final);
-   if(final&&previo!==f.total){a.num.classList.remove("fa-late");void a.num.offsetWidth;a.num.classList.add("fa-late");}
+   if(final&&previo!==f.total){a.num.classList.remove("fa-late");void a.num.offsetWidth;a.num.classList.add("fa-late");capa._3d?.accion("segundo",f.total);}
    previo=f.total;
    if(f.ms<=0)alTerminar();
    return f;
@@ -316,6 +341,18 @@
   const h=hoy();const f=new Date(h.getFullYear(),h.getMonth(),h.getDate(),12);
   return Math.max(0,Math.round((f-i)/86400000));
  }
+ // Iconos de línea dorada (sin emojis) para los hitos del aniversario.
+ const ICONOS={
+  casa:[["path",{d:"M4 11.5 12 4.5l8 7V20H4z"}],["path",{d:"M10 20v-5.5h4V20"}]],
+  candado:[["rect",{x:5,y:11,width:14,height:9,rx:2}],["path",{d:"M8 11V8.5a4 4 0 0 1 8 0V11"}],["path",{d:"M12 14.5v2"}]],
+  tarjeta:[["rect",{x:3,y:6,width:18,height:12,rx:2}],["path",{d:"M3 10h18M6.5 14.5h4"}]],
+  coral:[["path",{d:"M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z"}],["path",{d:"M18.5 3.5v3M17 5h3"}]]
+ };
+ function icono(padre,nombre){
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","fa-icono");svg.setAttribute("aria-hidden","true");
+  for(const [tag,attrs] of ICONOS[nombre]){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);svg.appendChild(n);}
+  padre.appendChild(svg);return svg;
+ }
  function aniversario(caja,t,quien,ctl){
   const escenario=el("div","fa-escenario",caja);
   // Acto 1: la constelación de la privada.
@@ -331,9 +368,9 @@
   const cont=el("div","fa-contador",a2);
   const num=el("b","",cont,"0");el("small","",cont,"días cuidando la privada");
   const hitos=el("div","fa-hitos",a2);
-  [["🏡","Casas"],["🔐","Accesos"],["💳","Pagos"],["🤖","Coral"]].forEach(([e,txt],i)=>{
+  [["casa","Casas"],["candado","Accesos"],["tarjeta","Pagos"],["coral","Coral"]].forEach(([ic,txt],i)=>{
    const h=el("div","fa-hito",hitos);h.style.animationDelay=(.5+i*.35).toFixed(2)+"s";
-   el("span","",h,e);el("small","",h,txt);
+   icono(el("span","",h),ic);el("small","",h,txt);
   });
   el("p","fa-narra",a2,"Cada acceso, cada pago y cada respuesta de Coral escribieron esta historia.");
   // Acto 3: la celebración.
@@ -361,7 +398,7 @@
   const total=diasDesdeInicio();
   let acto=0;
   const ir=n=>{
-   if(n<=acto)return;acto=n;
+   if(n<=acto)return;acto=n;ctl.acto3D?.(n);
    [a1,a2,a3].forEach((x,i)=>x.classList.toggle("fa-activo",i===n-1));
    if(n===2&&!reducido()){
     const t0=performance.now();
@@ -383,7 +420,7 @@
   capa._fuegos?.parar();
   capa._restaurar?.();
   capa.classList.add("fest-saliendo");
-  setTimeout(()=>capa.remove(),reducido()?0:450);
+  setTimeout(()=>{capa._3d?.parar();capa._3d=null;capa.remove();},reducido()?0:450);
  }
  const cerrarEn=ms=>{timers.forEach(clearTimeout);timers=[setTimeout(cerrar,ms)];};
  function mostrar(t,nombre,opc={}){
@@ -396,15 +433,27 @@
   let espera=t.tipo==="pino"?4200:t.tipo==="tema"?6500:7500;
   if(t.tipo==="tema"){
    if(!escenaTema(capa,caja,t.tema,quien)){capa.remove();abierto=null;return false;}
+   if(capa.classList.contains("f3-con-3d"))espera=9000;
   }else if(t.tipo==="cuenta"||t.tipo==="anio"||t.tipo==="aniversario"){
    capa.classList.add("fa-noche");
    estrellas(capa,reducido()?40:90);
    capa._fuegos=fuegosArtificiales(capa);
    caja.classList.add("fa-caja");
+   if(t.tipo!=="aniversario"){
+    // El año en cifras de oro 3D: el que se va durante la cuenta y, al llegar a cero, el nuevo.
+    capa._modo3D=t.tipo==="anio"?"feliz":"cuenta";
+    const anio3D=t.tipo==="anio"?t.anio:t.nuevo;
+    capa._al3D=s=>capa._fuegos.usar3D?.(s);
+    montar3D(capa,"anio",()=>({anio:anio3D,modo:capa._modo3D}));
+   }
    if(t.tipo==="aniversario"){
     capa.classList.add("fa-tipo-aniv");
     capa._fuegos.intensidad(1400);
+    // Casa de Privada Beteles en 3D (constelación); el acto actual se lee al montar.
+    capa._al3D=s=>capa._fuegos.usar3D?.(s);
+    montar3D(capa,"aniversario",()=>({anios:t.anios,acto:capa._acto3D||1}));
     const guion=aniversario(caja,t,quien,{
+     acto3D:n=>{capa._acto3D=n;capa._3d?.accion("acto",n);},
      timer:x=>actos.push(x),intervalo:x=>intervalos.push(x),
      fuegos:ms=>capa._fuegos.intensidad(ms),cerrarEn:ms=>{if(abierto===capa)cerrarEn(ms);}});
     capa._saltar=()=>guion.saltar();
@@ -415,6 +464,7 @@
     capa._fuegos.intensidad(1600);
     const celebrar=()=>{
      clearInterval(relojCuenta);relojCuenta=0;
+     capa._modo3D="feliz";capa._3d?.accion("llegar");
      capa.classList.add("fa-destello");
      felizAnio(caja,t.nuevo,quien);
      el("small","fest-toca",caja,"Toca para continuar");
@@ -431,12 +481,13 @@
     }else espera=0;
    }
   }else{
-   nieve(capa,reducido()?0:40);
-   pino(caja);
+   // Pino 3D con esferas, foquitos, regalos y nieve; sin 3D, el pino dibujado.
+   const con3D=montar3D(capa,"navidad",{corto:t.tipo==="pino"},()=>{nieve(capa,reducido()?0:40);pino(caja);});
+   if(con3D)espera=t.tipo==="pino"?6500:9000;
    if(t.tipo==="navidad"){
     el("h2","fest-texto",caja,(t.nochebuena?"¡Feliz Nochebuena":"¡Feliz Navidad")+(quien?", "+quien:"")+"!");
-    el("p","fest-sub",caja,"Te desea Privada Beteles 🎄");
-   }else el("p","fest-sub fest-solo",caja,"Felices fiestas"+(quien?", "+quien:"")+" ✨");
+    el("p","fest-sub",caja,"Te desea Privada Beteles");
+   }else el("p","fest-sub fest-solo",caja,"Felices fiestas"+(quien?", "+quien:""));
   }
   if(!caja.querySelector(".fest-toca"))el("small","fest-toca",caja,"Toca para continuar");
   capa.addEventListener("click",()=>{if(capa._saltar?.())return;cerrar();});
@@ -509,13 +560,45 @@
   return true;
  }
  const FMT=new Intl.DateTimeFormat("es-MX",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+ // Miniatura 3D de cada fecha para la ventana (el emoji queda solo como respaldo sin 3D).
+ const NOCHE=["#1b2152","#06071a"],VERDE=["#14503a","#050c14"];
+ function mini3D(ev,fecha){
+  const a=(fecha||hoy()).getFullYear();
+  if(ev.id==="pino")return {tema:"navidad",opc:{corto:true},fondo:VERDE};
+  if(ev.id==="nochebuena"||ev.id==="navidad")return {tema:"navidad",opc:{},fondo:VERDE};
+  if(ev.id==="cuenta")return {tema:"anio",opc:{modo:"cuenta",anio:a+1,t:4},fondo:NOCHE};
+  if(ev.id==="llegada")return {tema:"anio",opc:{modo:"feliz",anio:a+1,t:2.1},fondo:NOCHE};
+  if(ev.id==="anio")return {tema:"anio",opc:{modo:"feliz",anio:a,t:5},fondo:NOCHE};
+  if(ev.id==="aniversario")return {tema:"aniversario",opc:{anios:Math.max(1,a-INICIO_PLATAFORMA.anio),acto:2,t:6},fondo:["#23205a","#05051a"]};
+  return TEMAS[ev.id]?{tema:ev.id,opc:{},fondo:TEMAS[ev.id].fondo}:null;
+ }
+ async function pintarMiniaturas(cont,lista){
+  const turno=cont._turnoMini=(cont._turnoMini||0)+1;
+  let m;
+  try{m=await cargar3D();}catch{lista.forEach(x=>{x.ic.textContent=x.ev.emoji;});return;}
+  for(const x of lista){
+   if(cont._turnoMini!==turno)return;
+   await new Promise(ok=>requestAnimationFrame(()=>setTimeout(ok,0)));
+   try{
+    const url=await m.miniatura(x.mini.tema,x.mini.opc,128);
+    if(cont._turnoMini!==turno)return;
+    const img=new Image();img.alt="";img.decoding="async";img.src=url;
+    x.ic.replaceChildren(img);
+   }catch{x.ic.textContent=x.ev.emoji;}
+  }
+  if(cont._turnoMini===turno)m.liberarMiniaturas?.();
+ }
  function panel(cont=document.getElementById("festivoPanelLista")){
   if(!cont)return;
   cont.replaceChildren();
   const filas=EVENTOS.map(ev=>({ev,p:proximo(ev)})).sort((x,y)=>(x.p?.curso?-1:0)-(y.p?.curso?-1:0)||(x.p?.fecha??0)-(y.p?.fecha??0));
+  const minis=[];
   filas.forEach(({ev,p})=>{
    const c=el("div","fest-panel-item"+(p?.curso||p?.dias===0?" fest-panel-ahora":""),cont);
-   el("span","fest-panel-emoji",c,ev.emoji);
+   const ic=el("span","fest-panel-emoji",c);ic.setAttribute("aria-hidden","true");
+   const mini=puede3D()?mini3D(ev,p?.fecha):null;
+   if(mini){ic.classList.add("fest-panel-mini");ic.style.background=`radial-gradient(circle at 50% 35%,${mini.fondo[0]},${mini.fondo[1]})`;minis.push({ev,ic,mini});}
+   else ic.textContent=ev.emoji;
    const txt=el("div","fest-panel-txt",c);
    el("b","",txt,ev.nombre);
    el("small","",txt,ev.cuando);
@@ -525,6 +608,7 @@
    b.setAttribute("aria-label","Ver ahora: "+ev.nombre);
    b.addEventListener("click",()=>vistaPrevia(ev.id));
   });
+  if(minis.length)pintarMiniaturas(cont,minis);
  }
  window.festivoEventos=EVENTOS;
  window.festivoProximo=proximo;
