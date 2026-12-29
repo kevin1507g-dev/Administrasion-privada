@@ -283,7 +283,7 @@ textarea{width:100%;min-height:100px;padding:12px;border:1px solid #334155;borde
 <link rel="stylesheet" href="./huellas-secciones.css?v=1" />
 <link rel="stylesheet" href="./panel-admin-secciones.css?v=3" />
 <link rel="stylesheet" href="./accesos-secciones.css?v=1" />
-<link rel="stylesheet" href="./telefonos-admin-secciones.css?v=4" />
+<link rel="stylesheet" href="./telefonos-admin-secciones.css?v=5" />
 <link rel="stylesheet" href="./control-reloj.css?v=1" />
 <link rel="stylesheet" href="./mapa-casas.css?v=2" />
 <link rel="stylesheet" href="./fotos-perfil.css?v=1" />
@@ -2172,7 +2172,11 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
           </select>
         </div>
         <div>
-          <label for="interfonOwnerNumero">Teléfono mexicano (10 dígitos)</label>
+          <label for="interfonOwnerPais">País</label>
+          <select id="interfonOwnerPais" required></select>
+        </div>
+        <div>
+          <label for="interfonOwnerNumero">Teléfono (10 dígitos)</label>
           <input id="interfonOwnerNumero" type="tel" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="10 dígitos" required>
         </div>
         <label class="full" style="display:flex;align-items:flex-start;gap:10px">
@@ -2269,8 +2273,12 @@ body[data-session-role="admin"] button[data-answer] {display:none!important}
               <option value="fijo">Teléfono fijo</option>
             </select>
           </div>
+          <div id="interfonTelPaisCampo" class="hidden">
+            <label for="interfonTelPais">País</label>
+            <select id="interfonTelPais" required></select>
+          </div>
           <div class="full">
-            <label for="interfonTelNumero">Número de teléfono de México (10 dígitos)</label>
+            <label for="interfonTelNumero">Número de teléfono (10 dígitos)</label>
             <input id="interfonTelNumero" type="tel" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="Ej. 3312345678" required>
             <p class="muted" style="font-size:.85rem;margin:5px 0 0">Se guardará de forma privada y no se mostrará al visitante. No se hacen llamadas todavía.</p>
           </div>
@@ -9491,11 +9499,12 @@ async function actualizarVistaActiva(){
 <script src="./huellas-control-acceso.js?v=1"></script>
 <script src="./acciones-menu.js?v=2"></script>
 <script src="./qr-servicio-admin.js?v=1"></script>
-<script src="./interfon-telefonos.js?v=solicitudes-residentes-20261203-2"></script>
-<script src="./interfon-residentes-owner.js?v=9"></script>
+<script src="./telefono-pais.js?v=1"></script>
+<script src="./interfon-telefonos.js?v=eeuu-20261229"></script>
+<script src="./interfon-residentes-owner.js?v=10"></script>
 <script src="./telefonos-pendientes.js?v=1"></script>
 <script src="./tema-beteles.js?v=3"></script>
-<script src="./coral-telefono-personal.js?v=3"></script>
+<script src="./coral-telefono-personal.js?v=4"></script>
 <script src="./control-reloj.js?v=2"></script>
 <script src="./mapa-casas.js?v=1"></script>
 <script src="./fotos-perfil.js?v=1"></script>

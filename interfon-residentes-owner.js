@@ -7,17 +7,19 @@
  if(!section)return;
  const estado=el("interfonOwnerEstado"),form=el("interfonOwnerFormulario");
  const casa=el("interfonOwnerCasa"),slot=el("interfonOwnerSlot");
- const tipo=el("interfonOwnerTipo"),numero=el("interfonOwnerNumero");
+ const tipo=el("interfonOwnerTipo"),numero=el("interfonOwnerNumero"),pais=window.telefonoPaises(el("interfonOwnerPais"));
  const autoriza=el("interfonOwnerAutoriza"),guardar=el("interfonOwnerGuardar");
  const actualizar=el("interfonOwnerActualizar"),lista=el("interfonOwnerLista");
  let casas=[],working=false;
  const canEdit=()=>typeof profile!=="undefined"&&profile?.rol==="owner";
  const nombreSlot=x=>x==="principal"?"Principal":"Respaldo";
- const numeroValido=()=>numero.value.replace(/\D/g,"").length===10;
+ // México (+52) o, porque los registra Sistema Admin, Estados Unidos o Canadá (+1).
+ const numeroE164=()=>window.telefonoE164(pais.value,numero.value);
+ const numeroValido=()=>!!numeroE164();
  function bloquear(){
    const dis=working||!canEdit();
    casa.disabled=dis;slot.disabled=dis;tipo.disabled=dis;
-   numero.disabled=dis;autoriza.disabled=dis;actualizar.disabled=dis;
+   numero.disabled=dis;pais.disabled=dis;autoriza.disabled=dis;actualizar.disabled=dis;
    guardar.disabled=dis||!casa.value||!numeroValido()||!autoriza.checked;
  }
  function mostrarContactos(){
@@ -344,9 +346,9 @@
  form.addEventListener("submit",async e=>{
    e.preventDefault();
    if(!canEdit()||working)return;
-   const digits=numero.value.replace(/\D/g,"");
-   if(!casa.value||digits.length!==10||!autoriza.checked){
-     estado.textContent="Selecciona casa, escribe diez dígitos y confirma la autorización del titular.";
+   const e164=numeroE164();
+   if(!casa.value||!e164||!autoriza.checked){
+     estado.textContent="Selecciona casa, escribe un número válido de "+(pais.value==="us"?"Estados Unidos":"México")+" (10 dígitos) y confirma la autorización del titular.";
      return;
    }
    const numeroCasa=casa.value,slotCasa=slot.value;
@@ -354,7 +356,7 @@
    estado.textContent="Guardando de forma cifrada el teléfono de Casa "+numeroCasa+"…";
    try{
      const {data,error}=await sb.rpc("interfon_owner_guardar_casa",{
-       p_casa:numeroCasa,p_slot:slotCasa,p_numero:"+52"+digits,
+       p_casa:numeroCasa,p_slot:slotCasa,p_numero:e164,
        p_tipo:tipo.value,p_autorizacion:true
      });
      if(error||!data?.ok)throw Error(error?.message||"No se pudo guardar.");
@@ -366,7 +368,8 @@
    }finally{working=false;bloquear();mostrarContactos();}
  });
  casa.addEventListener("change",()=>{numero.value="";autoriza.checked=false;mostrarContactos();bloquear();});
- for(const input of [slot,tipo,numero,autoriza]){
+ pais.addEventListener("change",()=>{numero.placeholder=window.telefonoAyuda(pais.value);});
+ for(const input of [slot,tipo,pais,numero,autoriza]){
    input.addEventListener("input",bloquear);input.addEventListener("change",bloquear);
  }
  actualizar.addEventListener("click",cargar);

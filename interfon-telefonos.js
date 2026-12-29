@@ -14,6 +14,7 @@
  const slot=el("interfonTelSlot");
  const tipo=el("interfonTelTipo");
  const numero=el("interfonTelNumero");
+ const pais=window.telefonoPaises(el("interfonTelPais")),paisCampo=el("interfonTelPaisCampo");
  const consent=el("interfonTelConsentimiento");
  const save=el("interfonTelGuardar");
  const refresh=el("interfonTelActualizar");
@@ -21,11 +22,14 @@
  const allowed=()=>typeof profile!=="undefined"&&profile&&["residente","owner"].includes(profile.rol);
  const prettySlot=s=>s==="principal"?"Teléfono principal":s==="respaldo"?"Teléfono de respaldo":"Sistema Admin";
  const esHabilitado=()=>Boolean(last?.captura_habilitada);
+ // Estados Unidos (+1) solo para el celular de Sistema Admin; los residentes registran números de México.
+ const esOwner=()=>typeof profile!=="undefined"&&profile?.rol==="owner";
+ const numeroE164=()=>window.telefonoE164(esOwner()?pais.value:"mx",numero.value);
  function habilitarFormulario(){
    const disabled=working||!esHabilitado()||!allowed();
-   slot.disabled=disabled;tipo.disabled=disabled;numero.disabled=disabled;consent.disabled=disabled;
-   const num=numero.value.replace(/\D/g,"");
-   save.disabled=disabled||num.length!==10||!consent.checked;
+   paisCampo.classList.toggle("hidden",!esOwner());if(!esOwner())pais.value="mx";
+   slot.disabled=disabled;tipo.disabled=disabled;numero.disabled=disabled;consent.disabled=disabled;pais.disabled=disabled;
+   save.disabled=disabled||!numeroE164()||!consent.checked;
  }
  function showList(items){
    list.replaceChildren();
@@ -263,16 +267,16 @@
  form.addEventListener("submit",async(event)=>{
    event.preventDefault();
    if(working||!allowed()||!esHabilitado())return;
-   const digits=numero.value.replace(/\D/g,"");
-   if(digits.length!==10||!consent.checked){
-     status.textContent="Introduce los diez dígitos y confirma tu autorización.";
+   const e164=numeroE164();
+   if(!e164||!consent.checked){
+     status.textContent="Introduce un número válido (10 dígitos) y confirma tu autorización.";
      return;
    }
    working=true;habilitarFormulario();status.textContent="Guardando el número de manera privada…";
    try{
      const {data,error}=await sb.rpc("interfon_guardar_telefono",{
        p_slot:slot.value,
-       p_numero:"+52"+digits,
+       p_numero:e164,
        p_tipo:tipo.value,
        p_consentimiento:true
      });
@@ -283,7 +287,8 @@
      status.textContent="No se pudo guardar el número: "+(err?.message||"intenta otra vez");
    }finally{working=false;habilitarFormulario();}
  });
- for(const control of [numero,consent,slot,tipo]){
+ pais.addEventListener("change",()=>{numero.placeholder=pais.value==="us"?"Ej. 4155550123":"Ej. 3312345678";});
+ for(const control of [numero,consent,slot,tipo,pais]){
    control.addEventListener("input",habilitarFormulario);
    control.addEventListener("change",habilitarFormulario);
  }
