@@ -1,6 +1,7 @@
 // Fechas festivas (solo decoración; no lee ni escribe datos). Cada vez que se inicia sale su animación.
 // Solo las más importantes: Día de Reyes, San Valentín, Pascua (domingo de Resurrección, calculado),
-// Día del Niño, Día de las Madres, Día del Padre (3er domingo de junio), Navidad, Año Nuevo y el
+// Día del Niño, Día de las Madres, Día del Padre (3er domingo de junio), Halloween, Día de Muertos
+// (1 y 2 de noviembre), Navidad, Año Nuevo y el
 // aniversario de la plataforma (7 de septiembre, desde 2026; fundador: Kevin Emiliano Mendoza Gómez, Sistema Admin).
 // - Diciembre: gorrito navideño sobre el logo y, cada vez que se inicia, un pino animado con esferas.
 // - 24 y 25 de diciembre: el pino con "¡Feliz Nochebuena / Navidad, <nombre>!".
@@ -43,7 +44,7 @@
   if(mes===pm&&dia===pd)return "pascua";
   if(mes===6&&d.getDay()===0&&dia>=15&&dia<=21)return "padre";
   if(mes===INICIO_PLATAFORMA.mes&&dia===INICIO_PLATAFORMA.dia&&anio>INICIO_PLATAFORMA.anio)return "aniversario";
-  return ({106:"reyes",214:"valentin",430:"nino",510:"madres",1224:"nochebuena"})[md]||null;
+  return ({106:"reyes",214:"valentin",430:"nino",510:"madres",1031:"halloween",1101:"muertos",1102:"muertos",1224:"nochebuena"})[md]||null;
  }
  // Qué toca según la fecha local del teléfono.
  function temporada(d=hoy()){
@@ -123,8 +124,19 @@
   pascua:{titulo:"¡Feliz Pascua",sub:"Que encuentres muchos huevitos 🐣",escena:["🐰","🥚","🐣"],lluvia:["🥚","🌷","🐣","🌼"],efecto:"cae",fondo:["#5b3f8c","#140c24"],acento:"#ffd6f5",logo:"🐰"},
   nino:{titulo:"¡Feliz Día del Niño",sub:"Para los niños de la privada… y el que llevas dentro 🎈",escena:["🎈","🧸","🪁"],lluvia:["🎈","🎈","🍭","⭐"],efecto:"sube",fondo:["#1a5fa8","#06162b"],acento:"#ffe066",logo:"🎈"},
   madres:{titulo:"¡Feliz Día de las Madres",sub:"Para todas las mamás de Privada Beteles 💐",escena:["💐","❤️","🌹"],lluvia:["🌹","🌸","💖","🌷"],efecto:"cae",fondo:["#8a2152","#1e0613"],acento:"#ffc2dc",logo:"💐"},
-  padre:{titulo:"¡Feliz Día del Padre",sub:"Para todos los papás de Privada Beteles 👔",escena:["👔","🏆","🔧"],lluvia:["⭐","🏆","👔"],efecto:"cae",fondo:["#1d3f73","#060f1e"],acento:"#9fd3ff",logo:"👔"}
+  padre:{titulo:"¡Feliz Día del Padre",sub:"Para todos los papás de Privada Beteles 👔",escena:["👔","🏆","🔧"],lluvia:["⭐","🏆","👔"],efecto:"cae",fondo:["#1d3f73","#060f1e"],acento:"#9fd3ff",logo:"👔"},
+  halloween:{titulo:"¡Feliz Halloween",sub:"¿Dulce o truco? 🍬",escena:["🎃","👻","🦇"],lluvia:["🦇","🍬","👻","🕸️"],efecto:"cae",fondo:["#3d1a5c","#0a0412"],acento:"#ff9f1c",logo:"🎃"},
+  muertos:{titulo:"¡Feliz Día de Muertos",sub:"Recordando con amor a quienes ya no están 🕯️",escena:["💀","🕯️","🌼"],lluvia:["🌼","🧡","🌼","🕯️"],efecto:"cae",picado:["#ff6fb5","#ff9f1c","#7b2cbf","#2ec4b6","#ffd166"],fondo:["#4a1460","#0d0414"],acento:"#ff9f1c",logo:"💀"}
  };
+ // Papel picado (Día de Muertos).
+ function papelPicado(capa,colores){
+  const tira=el("div","fest-picado",capa);
+  for(let i=0;i<10;i++){
+   const f=el("span","fest-bandera",tira);
+   f.style.background=colores[i%colores.length];
+   f.style.animationDelay=(i*0.12).toFixed(2)+"s";
+  }
+ }
  function lluvia(capa,emojis,n,sube){
   for(let i=0;i<n;i++){
    const c=el("i",sube?"fest-emoji fest-sube":"fest-emoji",capa,emojis[i%emojis.length]);
@@ -138,6 +150,7 @@
  function escenaTema(capa,caja,tema,quien){
   const T=TEMAS[tema];if(!T)return false;
   capa.style.background=`radial-gradient(circle at 50% 35%,${T.fondo[0]},${T.fondo[1]})`;
+  if(T.picado)papelPicado(capa,T.picado);
   if(!reducido())lluvia(capa,T.lluvia,26,T.efecto==="sube");
   const esc=el("div","fest-escena",caja);
   T.escena.forEach((e,i)=>{const s=el("span","fest-icono",esc,e);s.style.animationDelay=(0.25+i*0.3).toFixed(2)+"s, "+(1.3+i*0.3).toFixed(2)+"s";});

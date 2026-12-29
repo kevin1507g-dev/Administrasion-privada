@@ -26,15 +26,16 @@ test("calendario: gorrito en diciembre, Navidad el 25, cuenta regresiva el 30 y 
  assert.equal(t(d(2027,11,30)),null);
 });
 
-test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño, Madres, Padre)",()=>{
+test("fechas festivas: solo las importantes (Reyes, San Valentín, Pascua, Niño, Madres, Padre, Halloween, Muertos)",()=>{
  const {festivoTemporada:t,festivoTemas:T}=cargar();
  const casos=[[2027,1,6,"reyes"],[2027,2,14,"valentin"],[2027,3,28,"pascua"],[2028,4,16,"pascua"],[2027,4,30,"nino"],
-  [2027,5,10,"madres"],[2027,6,20,"padre"],[2028,6,18,"padre"]];
+  [2027,5,10,"madres"],[2027,6,20,"padre"],[2028,6,18,"padre"],[2027,10,31,"halloween"],[2027,11,1,"muertos"],[2027,11,2,"muertos"]];
  for(const [a,m,dia,tema] of casos){const r=t(d(a,m,dia));assert.equal(r.tema,tema,`${a}-${m}-${dia}`);assert.equal(r.tipo,"tema");assert.ok(T[tema],tema);}
- assert.deepEqual(Object.keys(T).sort(),["madres","nino","padre","pascua","reyes","valentin"]);
+ assert.deepEqual(Object.keys(T).sort(),["halloween","madres","muertos","nino","padre","pascua","reyes","valentin"]);
+ assert.ok(T.muertos.picado.length,"Día de Muertos con papel picado");
  // Ya no salen: Candelaria, Constitución, Bandera, Primavera, Trabajo, 5 de Mayo, Maestro, Independencia,
- // Halloween, Muertos, Revolución ni Guadalupe.
- for(const [m,dia] of [[2,2],[2,5],[2,24],[3,21],[5,1],[5,5],[5,15],[9,15],[9,16],[10,31],[11,1],[11,2],[11,20]])
+ // Revolución ni Guadalupe.
+ for(const [m,dia] of [[2,2],[2,5],[2,24],[3,21],[5,1],[5,5],[5,15],[9,15],[9,16],[11,20]])
   assert.equal(t(d(2027,m,dia)),null,`${m}-${dia}`);
  assert.equal(t(d(2027,12,12)).tipo,"pino","12 de diciembre: solo el pino navideño");
  assert.equal(t(d(2027,6,13)),null,"segundo domingo de junio no es Día del Padre");
@@ -90,6 +91,6 @@ test("animaciones: nombre del perfil sin HTML, sin datos y respeta movimiento re
 
 test("index: estilos, script y arranque al entrar a la app",()=>{
  assert.match(html,/festivo\.css\?v=4/);
- assert.match(html,/festivo\.js\?v=5/);
+ assert.match(html,/festivo\.js\?v=6/);
  assert.ok(html.indexOf("window.festivoIniciar?.()")>html.indexOf("app.classList.remove('hidden')"));
 });
