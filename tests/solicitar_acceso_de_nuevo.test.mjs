@@ -1,0 +1,22 @@
+// Cuentas sin perfil (residente eliminado): en lugar del mensaje técnico, pueden volver a solicitar acceso.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const leer=f=>readFileSync(new URL("../"+f,import.meta.url),"utf8");
+const html=leer("index.html");
+assert.doesNotMatch(html,/no tiene un perfil en la tabla profiles/,"ya no aparece el mensaje técnico");
+assert.match(html,/from\('profiles'\)\.select\('\*'\)\.eq\('id',user\.id\)\.maybeSingle\(\)/,"sin perfil no es un error de conexión");
+assert.match(html,/if\(error\)\{loginMsg\.textContent='No se pudo cargar tu perfil\. Revisa tu conexión/);
+assert.match(html,/if\(!data\)\{mostrarSinPerfil\(\);return\}/);
+assert.match(html,/<div id="sinPerfilPanel" class="hidden"/);
+assert.match(html,/onclick="solicitarAccesoDeNuevo\(\)">Solicitar acceso de nuevo/);
+assert.match(html,/sb\.rpc\('residente_solicitar_acceso_de_nuevo',\{p_unidad:casa\}\)/);
+assert.match(html,/\/\^\(4\[0-9\]\|5\[0-9\]\|6\[0-6\]\)\$\/\.test\(casa\)/,"misma regla de casas que el registro");
+const fn=html.slice(html.indexOf("async function solicitarAccesoDeNuevo"),html.indexOf("async function enter()"));
+assert.match(fn,/await cerrarSinPerfil\(\)/,"después de enviar se cierra la sesión: no entra hasta que la aprueben");
+assert.match(html,/Si intenta entrar de nuevo, podrá volver a enviar su solicitud y tú decides si la apruebas\./);
+const sql=leer("database/solicitar_acceso_de_nuevo_20270101.sql");
+assert.match(sql,/if exists\(select 1 from public\.profiles where id=v_uid\) then\n  return jsonb_build_object\('ok',false,'motivo','ya_tiene_perfil'\)/,"no toca perfiles existentes (pendientes o rechazados)");
+assert.match(sql,/'residente',false,u\.email,'pendiente'\)/,"queda pendiente y sin acceso");
+assert.match(sql,/security definer set search_path=''/);
+assert.match(sql,/revoke all on function public\.residente_solicitar_acceso_de_nuevo\(text\) from public,anon;\ngrant execute on function public\.residente_solicitar_acceso_de_nuevo\(text\) to authenticated;/);
+console.log("solicitar_acceso_de_nuevo: ok");

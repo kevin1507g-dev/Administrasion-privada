@@ -1,0 +1,31 @@
+\set ON_ERROR_STOP off
+select t.como(null);
+select t.error($$select public.residente_solicitar_acceso_de_nuevo('45')$$,'permission denied','A1 anon no puede llamar la función');
+select t.como('00000000-0000-0000-0000-0000000000b1');
+select t.error($$select public.residente_solicitar_acceso_de_nuevo('39')$$,'40 a la 66','A2 casa fuera de rango');
+select t.error($$select public.residente_solicitar_acceso_de_nuevo('60')$$,'desactivada','A3 casa desactivada');
+select t.ok((public.residente_solicitar_acceso_de_nuevo(null)->>'casa')='59','A4 sin casa usa la de su registro (059 → 59)');
+reset role;
+select t.ok((select rol='residente' and activo=false and estado_registro='pendiente' and unidad='59' and nombre='Persona Sin Perfil' and email='huerfana@prueba.mx'
+ and casa_id=(select id from public.casas where numero='59') from public.profiles where id='00000000-0000-0000-0000-0000000000b1'),'A5 queda como residente pendiente y sin acceso, con su nombre, correo y casa');
+select t.como('00000000-0000-0000-0000-0000000000b1');
+select t.ok((public.residente_solicitar_acceso_de_nuevo('45')->>'motivo')='ya_tiene_perfil','A6 una segunda solicitud no cambia nada');
+reset role;
+select t.ok((select unidad from public.profiles where id='00000000-0000-0000-0000-0000000000b1')='59','A7 la casa no cambió con la segunda solicitud');
+select t.como('00000000-0000-0000-0000-0000000000b2');
+select t.ok((public.residente_solicitar_acceso_de_nuevo('45')->>'motivo')='ya_tiene_perfil','A8 una cuenta rechazada no se reactiva sola');
+reset role;
+select t.ok((select estado_registro from public.profiles where id='00000000-0000-0000-0000-0000000000b2')='rechazado','A9 sigue rechazada');
+select t.como('00000000-0000-0000-0000-0000000000b3');
+select t.error($$select public.residente_solicitar_acceso_de_nuevo('')$$,'40 a la 66','A10 sin casa en el registro ni escrita, se pide la casa');
+select t.ok((public.residente_solicitar_acceso_de_nuevo('45')->>'ok')='true','A11 escribiendo la casa sí se puede');
+reset role;
+select t.ok((select nombre from public.profiles where id='00000000-0000-0000-0000-0000000000b3')='Residente','A12 sin nombre en el registro queda como Residente');
+select t.como('00000000-0000-0000-0000-0000000000b4');
+select t.ok((public.residente_solicitar_acceso_de_nuevo('0045')->>'casa')='45','A13 acepta la casa con ceros');
+select t.como('00000000-0000-0000-0000-0000000000b5');
+select t.error($$select public.residente_solicitar_acceso_de_nuevo('45')$$,'no existe','A14 una cuenta borrada de Auth no puede');
+select t.como('00000000-0000-0000-0000-0000000000ff');
+select t.error($$select public.residente_solicitar_acceso_de_nuevo('45')$$,'no existe','A15 un id que no está en Auth no puede');
+reset role;
+select t.ok((select count(*) from public.profiles)=4,'A16 solo se crearon los perfiles esperados');
