@@ -192,6 +192,34 @@ test("clave de rastreo y folio",()=>{
  assert.ok(r.hallazgos.some(x=>x.codigo==="referencia"&&!x.bloquea));
 });
 
+test("Mercado Pago: no se pide clave de rastreo y el concepto es opcional",()=>{
+ // Comprobante de Mercado Pago (Wallet) hacia la cuenta registrada: trae "Comprobante #…" y no clave de rastreo.
+ const mp={banco_emisor:"Mercado Pago Wallet",clave_rastreo:null,numero_referencia:null,folio_operacion:"#197464276019",concepto:null};
+ let r=validar(mp);
+ assert.equal(r.decision,"auto","ya no se manda a revisar por no tener clave de rastreo");
+ assert.deepEqual(codigos(r),[]);
+ assert.ok(r.hallazgos.some(x=>x.codigo==="rastreo"&&x.nivel==="ok"&&/Mercado Pago/.test(x.mensaje)));
+ assert.equal(r.formulario.folio,"197464276019","el número de comprobante es el folio");
+ assert.equal(r.normalizado.banco_emisor_codigo,"722");
+ // Sin número de comprobante sigue siendo un error: sin folio no se puede detectar un comprobante repetido.
+ r=validar({...mp,folio_operacion:null});
+ assert.deepEqual(codigos(r),["folio"]);
+ assert.ok(!r.hallazgos.some(x=>x.codigo==="rastreo"));
+ // Si la IA lee algo que no tiene formato SPEI, en Mercado Pago se ignora (no es error).
+ r=validar({...mp,clave_rastreo:"AB12"});
+ assert.equal(r.decision,"auto");assert.equal(r.normalizado.clave_rastreo,null);
+ // Una clave de rastreo válida, si aparece, se sigue usando.
+ r=validar({...mp,clave_rastreo:"MBAN01002612270012345678"});
+ assert.equal(r.formulario.folio,"MBAN01002612270012345678");
+ // Otros bancos por SPEI siguen necesitando la clave de rastreo.
+ assert.deepEqual(codigos(validar({clave_rastreo:null,folio_operacion:"197464276019"})),["rastreo"]);
+ assert.deepEqual(codigos(validar({banco_emisor:"Banorte",clave_rastreo:null,folio_operacion:"197464276019"})),["rastreo"]);
+ // El concepto es opcional para cualquier banco.
+ assert.equal(validar({concepto:null}).decision,"auto");
+ assert.equal(validar({concepto:""}).decision,"auto");
+ assert.match(ia.PROMPT_SISTEMA,/Mercado Pago[^\n]*no la traen: déjala en null/);
+});
+
 test("coherencia y señales de la IA: banco, beneficiario, lectura dudosa, confianza y edición",()=>{
  assert.ok(codigos(validar({banco_receptor:"Santander"})).includes("banco_clabe"));
  assert.ok(codigos(validar({nombre_beneficiario:"JUAN PEREZ LOPEZ"})).includes("beneficiario"));
@@ -593,7 +621,7 @@ test("pantalla: aviso honesto de que el comprobante se lee con IA y elementos nu
  assert.doesNotMatch(html,/Se lee en tu teléfono; solo se guarda una copia/);
  assert.match(html,/<div id="rpEscaner"><\/div>/);
  assert.match(html,/id="reportesPagoRepetidos"/);
- assert.match(html,/reporte-pago\.js\?v=6/);
+ assert.match(html,/reporte-pago\.js\?v=7/);
  assert.match(html,/reporte-pago\.css\?v=5/);
 });
 

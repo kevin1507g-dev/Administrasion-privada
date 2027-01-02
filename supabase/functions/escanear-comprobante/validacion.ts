@@ -391,10 +391,16 @@ export function validarComprobante(ex: Extraccion, op: Opciones): Resultado {
   }
 
   // 5. Clave de rastreo, referencia y folio.
-  const rastreo = normalizarRastreo(ex.clave_rastreo);
+  // Mercado Pago no imprime la clave de rastreo en sus comprobantes (usa "Comprobante #…"): no se pide,
+  // y si la IA leyó algo sin formato SPEI se ignora. El número de comprobante sigue siendo obligatorio como folio.
+  const desdeMercadoPago = bancoPorNombre(ex.banco_emisor) === "722";
+  const rastreoLeido = normalizarRastreo(ex.clave_rastreo);
+  const rastreo = desdeMercadoPago && rastreoLeido && !rastreoValido(rastreoLeido) ? null : rastreoLeido;
   if (rastreo) {
     if (rastreoValido(rastreo)) hall.push(h("rastreo", "ok", "Clave de rastreo con formato SPEI válido."));
     else hall.push(h("rastreo", "error", "La clave de rastreo no tiene el formato SPEI (6 a 30 letras o números)."));
+  } else if (desdeMercadoPago) {
+    if (limpiarFolio(ex.folio_operacion)) hall.push(h("rastreo", "ok", "Comprobante de Mercado Pago: no lleva clave de rastreo, se usa su número de comprobante."));
   } else if (ex.tipo_operacion === "spei") {
     hall.push(h("rastreo", "aviso", "Es una transferencia SPEI pero no se ve la clave de rastreo.", true));
   }
