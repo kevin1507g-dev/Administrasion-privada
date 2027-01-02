@@ -334,6 +334,18 @@ export function analizarArchivo(bytes: Uint8Array, tipoDeclarado?: string | null
   return { forense, hallazgos };
 }
 
+/**
+ * Mercado Pago genera las imágenes de sus comprobantes con metadatos de Adobe Photoshop, así que en sus
+ * comprobantes ese rastro no manda a revisión. Solo aplica a imágenes con Photoshop: un PDF editado u otro
+ * programa (Canva, GIMP…) se sigue revisando, y la IA sigue buscando señales visibles de edición.
+ */
+export function ajustarArchivoPorEmisor(hallazgos: Hallazgo[], ex: Extraccion, forense: Forense): Hallazgo[] {
+  if (bancoPorNombre(ex.banco_emisor) !== "722" || !/photoshop/i.test(forense.editor || "")) return hallazgos;
+  return hallazgos.map((x) => x.codigo === "imagen_editor"
+    ? h("imagen_editor", "ok", "Comprobante de Mercado Pago: sus imágenes traen metadatos de Photoshop de origen; no se toma como edición.")
+    : x);
+}
+
 // ---------------------------------------------------------------- validación principal
 export interface Resultado {
   normalizado: {

@@ -10,7 +10,7 @@
 //                              + { archivo_base64, tipo?, metodos? }.
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import { ErrorExtraccion, extraerConIA } from "./extraccion.ts";
-import { analizarArchivo, clabeValida, combinar, type Hallazgo, type MetodoPago, type Resultado, validarComprobante } from "./validacion.ts";
+import { ajustarArchivoPorEmisor, analizarArchivo, clabeValida, combinar, type Hallazgo, type MetodoPago, type Resultado, validarComprobante } from "./validacion.ts";
 
 const H = {
   "Access-Control-Allow-Origin": "*",
@@ -127,7 +127,7 @@ async function analizar(bytes: Uint8Array, metodos: MetodoPago[], key: string, m
     extraerConIA({ key, modelo, archivo: { base64: aBase64(bytes), tipo }, timeoutMs: IA_TIMEOUT_MS }),
     sha256(bytes),
   ]);
-  const v = combinar(validarComprobante(ia.datos, { metodos }), archivo.hallazgos);
+  const v = combinar(validarComprobante(ia.datos, { metodos }), ajustarArchivoPorEmisor(archivo.hallazgos, ia.datos, archivo.forense));
   return { sha, archivo, ia, v, tipo };
 }
 

@@ -282,6 +282,20 @@ test("imágenes: firma real del archivo y editor solo en metadatos",()=>{
  const png=(texto,idat)=>new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,...chunk("IHDR","x".repeat(13)),...chunk("tEXt",texto),...chunk("IDAT",idat),...chunk("IEND","")]);
  assert.deepEqual(bloqueos(v.analizarArchivo(png("Software\0Canva","zz"),"image/png")),["imagen_editor"]);
  assert.deepEqual(bloqueos(v.analizarArchivo(png("Software\0Android","zz picsart zz"),"image/png")),[]);
+ // Mercado Pago pone metadatos de Photoshop en sus imágenes: en sus comprobantes ya no manda a revisión.
+ const ex=b=>v.sanearExtraccion({es_comprobante:true,banco_emisor:b,confianza:0.9});
+ const ps=v.analizarArchivo(jpeg("Exif\0\0Software: Adobe Photoshop 25.0","datos"),"image/jpeg");
+ const mp=v.ajustarArchivoPorEmisor(ps.hallazgos,ex("Mercado Pago Wallet"),ps.forense);
+ assert.deepEqual(mp.filter(x=>x.bloquea),[]);
+ assert.ok(mp.some(x=>x.codigo==="imagen_editor"&&x.nivel==="ok"&&/Mercado Pago/.test(x.mensaje)));
+ assert.deepEqual(v.ajustarArchivoPorEmisor(ps.hallazgos,ex("BBVA"),ps.forense).filter(x=>x.bloquea).map(x=>x.codigo),["imagen_editor"],"otros bancos: sigue a revisión");
+ const canva=v.analizarArchivo(png("Software\0Canva","zz"),"image/png");
+ assert.deepEqual(v.ajustarArchivoPorEmisor(canva.hallazgos,ex("Mercado Pago"),canva.forense).filter(x=>x.bloquea).map(x=>x.codigo),["imagen_editor"],"Mercado Pago editado en Canva: sigue a revisión");
+ // La señal visual de la IA sigue bloqueando aunque sea Mercado Pago.
+ const r2=v.combinar(validar({banco_emisor:"Mercado Pago",clave_rastreo:null,folio_operacion:"197464276019",senales_alteracion:["números desalineados"]}),mp);
+ assert.equal(r2.decision,"revisar");
+ assert.equal(v.combinar(validar({banco_emisor:"Mercado Pago",clave_rastreo:null,folio_operacion:"197464276019"}),mp).decision,"auto");
+ assert.match(funcion,/combinar\(validarComprobante\(ia\.datos, \{ metodos \}\), ajustarArchivoPorEmisor\(archivo\.hallazgos, ia\.datos, archivo\.forense\)\)/);
  // La extensión no corresponde al contenido.
  assert.deepEqual(bloqueos(v.analizarArchivo(jpeg("Exif\0\0","d"),"application/pdf")),["archivo_extension"]);
  // Ni imagen ni PDF.

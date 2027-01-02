@@ -585,7 +585,7 @@
    :"No hay cuentas registradas: la cuenta destino no se pudo comparar.";
   const pdf=fo.pdf;
   const archivoTxt=[fo.tipo?({"image/jpeg":"Imagen JPG","image/png":"Imagen PNG","image/webp":"Imagen WEBP","application/pdf":"PDF"})[fo.tipo]||fo.tipo:"Tipo no reconocido",
-   fo.bytes?Math.max(1,Math.round(fo.bytes/1024))+" KB":"",fo.editor?"editado con "+fo.editor:"",
+   fo.bytes?Math.max(1,Math.round(fo.bytes/1024))+" KB":"",fo.editor?(esMercadoPago(n)&&/photoshop/i.test(fo.editor)?"metadatos de Photoshop (normal en Mercado Pago)":"editado con "+fo.editor):"",
    pdf?.productor?"generado por "+pdf.productor:"",pdf&&pdf.actualizaciones>0?`${pdf.actualizaciones} guardado(s) encima`:"",
    pdf?.texto_agregado?"con texto agregado":""].filter(Boolean).join(" · ");
   const cep=n.clave_rastreo&&x.tipo_operacion!=="mismo_banco"?`<div class="rp-cep"><a href="${CEP}" target="_blank" rel="noopener">🏦 Verificar en Banxico (CEP)</a>

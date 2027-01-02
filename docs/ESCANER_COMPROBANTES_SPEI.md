@@ -321,6 +321,7 @@ La decisión es `auto` si nada bloquea, `revisar` si algo bloquea, y `rechazar` 
 | PDF modificado más de 2 minutos después de crearse, o guardado encima (más de un `%%EOF`) | aviso (revisión) |
 | PDF con cuadros de texto agregados (`/FreeText`) | aviso (revisión) |
 | Imagen con editor en sus metadatos (EXIF/XMP/tEXt) | aviso (revisión) |
+| Imagen de **Mercado Pago** con Photoshop en sus metadatos (Mercado Pago los pone de origen; otros programas o un PDF editado sí se revisan) | ok |
 | **Mismo archivo** (SHA-256) en un reporte pendiente o aprobado | **rechazar** (duplicado) |
 | **Misma clave de rastreo y fecha** en un reporte pendiente o aprobado | **rechazar** (duplicado) |
 | Misma clave de rastreo con otra fecha | error (revisión) |
