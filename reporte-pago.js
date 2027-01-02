@@ -44,7 +44,7 @@
   cuenta:"La cuenta elegida no coincide con la del comprobante."
  };
  const COLS_REP="id,casa_id,residente_id,cuota_ids,metodo_pago_id,metodo_nombre,folio,monto,terminacion,fecha_pago,comprobante_path,detectado,editado_manual,estado,motivo_rechazo,pago_ids,revisado_por,revisado_el,created_at,aprobado_auto,rechazo_auto,aplicacion,revertido_el";
- const COLS_ESC="id,creado_at,casa_id,reporte_id,decision,riesgo,hallazgos,vigente,duplicado_de,tipo_operacion,estado_operacion,monto,moneda,fecha_hora,fecha_operacion,banco_emisor,banco_receptor,cuenta_destino_clabe,cuenta_destino_terminacion,nombre_beneficiario,clave_rastreo,numero_referencia,folio_operacion,concepto,confianza,metodo_pago_id,modelo";
+ const COLS_ESC="id,creado_at,casa_id,reporte_id,decision,riesgo,hallazgos,vigente,duplicado_de,tipo_operacion,estado_operacion,monto,moneda,fecha_hora,fecha_operacion,banco_emisor,banco_emisor_codigo,banco_receptor,cuenta_destino_clabe,cuenta_destino_terminacion,nombre_beneficiario,clave_rastreo,numero_referencia,folio_operacion,concepto,confianza,metodo_pago_id,modelo";
 
  let reportes=[], cargando=false, resumen=null, escaneos=[];
  // Estado del formulario del residente.
@@ -141,12 +141,14 @@
   const n=(Array.isArray(hs)?hs:[]).filter(x=>x?.nivel==="ok").length;
   return n?`<div class="muted">✓ ${n} verificaci${n>1?"ones correctas":"ón correcta"}</div>`:"";
  };
+ // Mercado Pago no imprime clave de rastreo (usa "Comprobante #…"): se muestra como "No aplica".
+ const esMercadoPago=e=>e?.banco_emisor_codigo==="722"||/mercado\s*pago/i.test(String(e?.banco_emisor||""));
  const cuandoEsc=e=>e?.fecha_hora?fechaHora(e.fecha_hora):e?.fecha_operacion?fecha(e.fecha_operacion):"";
  // Resumen para el residente al subir su comprobante.
  function panelResidente(e){
   const d=e.datos||{};
   const filas=[["Banco",[d.banco_emisor,d.banco_receptor].filter(Boolean).join(" → ")],["Beneficiario",d.nombre_beneficiario],
-   ["Fecha y hora",cuandoEsc(d)],["Clave de rastreo",d.clave_rastreo||d.folio_operacion],["Concepto",d.concepto]].filter(x=>x[1]);
+   ["Fecha y hora",cuandoEsc(d)],[d.clave_rastreo?"Clave de rastreo":"Folio / comprobante",d.clave_rastreo||d.folio_operacion],["Concepto",d.concepto]].filter(x=>x[1]);
   return `<div class="rp-escaner rp-esc-${h(e.decision)}">
    <div class="rp-fila"><b>🤖 Escáner</b><span class="badge">${h(DECISION[e.decision]||e.decision)}</span></div>
    ${filas.length?`<div class="rp-grid">${filas.map(([k,v])=>`<div><span class="muted">${h(k)}</span><br>${h(v)}</div>`).join("")}</div>`:""}
@@ -411,12 +413,12 @@
   const filas=[
    ["Monto leído",e.monto!=null?pesos(e.monto)+(e.moneda&&e.moneda!=="MXN"?" "+e.moneda:"")+(otroMonto?" ⚠️ distinto al reportado":""):"—"],
    ["Fecha y hora",cuandoEsc(e)||"—"],
-   ["Clave de rastreo",e.clave_rastreo||"—"],
+   ["Clave de rastreo",e.clave_rastreo||(esMercadoPago(e)?"No aplica (Mercado Pago)":"—")],
    ["Folio / referencia",[e.folio_operacion,e.numero_referencia].filter(Boolean).join(" · ")||"—"],
    ["Banco",(e.banco_emisor||"?")+" → "+(e.banco_receptor||"?")],
    ["Cuenta destino",cuenta||"—"],
    ["Beneficiario",e.nombre_beneficiario||"—"],
-   ["Concepto",e.concepto||"—"]];
+   ...(e.concepto?[["Concepto",e.concepto]]:[])]; // el concepto es opcional: si no lo escribieron no se muestra
   // Banxico no tiene API pública del CEP: se deja a la mano lo que pide su formulario.
   const cep=e.clave_rastreo&&e.tipo_operacion!=="mismo_banco"?`<div class="rp-cep"><a href="${CEP}" target="_blank" rel="noopener">🏦 Verificar en Banxico (CEP)</a>
     <span class="muted">Datos para el formulario: fecha ${h(e.fecha_operacion||"—")} · clave de rastreo ${h(e.clave_rastreo)} · emisor ${h(e.banco_emisor||"—")} · receptor ${h(e.banco_receptor||"—")} · cuenta ${h(cuenta||"—")} · monto ${h(e.monto!=null?Number(e.monto).toFixed(2):"—")}</span></div>`:"";
@@ -568,7 +570,8 @@
    ["Fecha y hora",n.fecha_hora?fechaHora(n.fecha_hora):n.fecha_operacion?fecha(n.fecha_operacion):null],
    ["Banco emisor",n.banco_emisor],["Banco receptor",n.banco_receptor],
    ["Cuenta destino",n.cuenta_destino_clabe||(term?"••••"+term:null)],["Beneficiario",n.nombre_beneficiario],
-   ["Clave de rastreo",n.clave_rastreo],["Referencia",n.numero_referencia],["Folio de operación",n.folio_operacion],["Concepto",n.concepto],
+   ["Clave de rastreo",n.clave_rastreo||(esMercadoPago(n)?"No aplica (Mercado Pago)":null)],["Referencia",n.numero_referencia],["Folio de operación",n.folio_operacion],
+   ["Concepto (opcional)",n.concepto||"Sin concepto"],
    ["Confianza de la IA",x.confianza!=null?Math.round(Number(x.confianza)*100)+"%":null]];
   const hs=Array.isArray(d.hallazgos)?d.hallazgos:[];
   const orden={error:0,aviso:1,ok:2};
@@ -582,7 +585,7 @@
    :"No hay cuentas registradas: la cuenta destino no se pudo comparar.";
   const pdf=fo.pdf;
   const archivoTxt=[fo.tipo?({"image/jpeg":"Imagen JPG","image/png":"Imagen PNG","image/webp":"Imagen WEBP","application/pdf":"PDF"})[fo.tipo]||fo.tipo:"Tipo no reconocido",
-   fo.bytes?Math.max(1,Math.round(fo.bytes/1024))+" KB":"",fo.editor?"editado con "+fo.editor:"",
+   fo.bytes?Math.max(1,Math.round(fo.bytes/1024))+" KB":"",fo.editor?(esMercadoPago(n)&&/photoshop/i.test(fo.editor)?"metadatos de Photoshop (normal en Mercado Pago)":"editado con "+fo.editor):"",
    pdf?.productor?"generado por "+pdf.productor:"",pdf&&pdf.actualizaciones>0?`${pdf.actualizaciones} guardado(s) encima`:"",
    pdf?.texto_agregado?"con texto agregado":""].filter(Boolean).join(" · ");
   const cep=n.clave_rastreo&&x.tipo_operacion!=="mismo_banco"?`<div class="rp-cep"><a href="${CEP}" target="_blank" rel="noopener">🏦 Verificar en Banxico (CEP)</a>

@@ -192,6 +192,34 @@ test("clave de rastreo y folio",()=>{
  assert.ok(r.hallazgos.some(x=>x.codigo==="referencia"&&!x.bloquea));
 });
 
+test("Mercado Pago: no se pide clave de rastreo y el concepto es opcional",()=>{
+ // Comprobante de Mercado Pago (Wallet) hacia la cuenta registrada: trae "Comprobante #…" y no clave de rastreo.
+ const mp={banco_emisor:"Mercado Pago Wallet",clave_rastreo:null,numero_referencia:null,folio_operacion:"#197464276019",concepto:null};
+ let r=validar(mp);
+ assert.equal(r.decision,"auto","ya no se manda a revisar por no tener clave de rastreo");
+ assert.deepEqual(codigos(r),[]);
+ assert.ok(r.hallazgos.some(x=>x.codigo==="rastreo"&&x.nivel==="ok"&&/Mercado Pago/.test(x.mensaje)));
+ assert.equal(r.formulario.folio,"197464276019","el número de comprobante es el folio");
+ assert.equal(r.normalizado.banco_emisor_codigo,"722");
+ // Sin número de comprobante sigue siendo un error: sin folio no se puede detectar un comprobante repetido.
+ r=validar({...mp,folio_operacion:null});
+ assert.deepEqual(codigos(r),["folio"]);
+ assert.ok(!r.hallazgos.some(x=>x.codigo==="rastreo"));
+ // Si la IA lee algo que no tiene formato SPEI, en Mercado Pago se ignora (no es error).
+ r=validar({...mp,clave_rastreo:"AB12"});
+ assert.equal(r.decision,"auto");assert.equal(r.normalizado.clave_rastreo,null);
+ // Una clave de rastreo válida, si aparece, se sigue usando.
+ r=validar({...mp,clave_rastreo:"MBAN01002612270012345678"});
+ assert.equal(r.formulario.folio,"MBAN01002612270012345678");
+ // Otros bancos por SPEI siguen necesitando la clave de rastreo.
+ assert.deepEqual(codigos(validar({clave_rastreo:null,folio_operacion:"197464276019"})),["rastreo"]);
+ assert.deepEqual(codigos(validar({banco_emisor:"Banorte",clave_rastreo:null,folio_operacion:"197464276019"})),["rastreo"]);
+ // El concepto es opcional para cualquier banco.
+ assert.equal(validar({concepto:null}).decision,"auto");
+ assert.equal(validar({concepto:""}).decision,"auto");
+ assert.match(ia.PROMPT_SISTEMA,/Mercado Pago[^\n]*no la traen: déjala en null/);
+});
+
 test("coherencia y señales de la IA: banco, beneficiario, lectura dudosa, confianza y edición",()=>{
  assert.ok(codigos(validar({banco_receptor:"Santander"})).includes("banco_clabe"));
  assert.ok(codigos(validar({nombre_beneficiario:"JUAN PEREZ LOPEZ"})).includes("beneficiario"));
@@ -254,6 +282,20 @@ test("imágenes: firma real del archivo y editor solo en metadatos",()=>{
  const png=(texto,idat)=>new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,...chunk("IHDR","x".repeat(13)),...chunk("tEXt",texto),...chunk("IDAT",idat),...chunk("IEND","")]);
  assert.deepEqual(bloqueos(v.analizarArchivo(png("Software\0Canva","zz"),"image/png")),["imagen_editor"]);
  assert.deepEqual(bloqueos(v.analizarArchivo(png("Software\0Android","zz picsart zz"),"image/png")),[]);
+ // Mercado Pago pone metadatos de Photoshop en sus imágenes: en sus comprobantes ya no manda a revisión.
+ const ex=b=>v.sanearExtraccion({es_comprobante:true,banco_emisor:b,confianza:0.9});
+ const ps=v.analizarArchivo(jpeg("Exif\0\0Software: Adobe Photoshop 25.0","datos"),"image/jpeg");
+ const mp=v.ajustarArchivoPorEmisor(ps.hallazgos,ex("Mercado Pago Wallet"),ps.forense);
+ assert.deepEqual(mp.filter(x=>x.bloquea),[]);
+ assert.ok(mp.some(x=>x.codigo==="imagen_editor"&&x.nivel==="ok"&&/Mercado Pago/.test(x.mensaje)));
+ assert.deepEqual(v.ajustarArchivoPorEmisor(ps.hallazgos,ex("BBVA"),ps.forense).filter(x=>x.bloquea).map(x=>x.codigo),["imagen_editor"],"otros bancos: sigue a revisión");
+ const canva=v.analizarArchivo(png("Software\0Canva","zz"),"image/png");
+ assert.deepEqual(v.ajustarArchivoPorEmisor(canva.hallazgos,ex("Mercado Pago"),canva.forense).filter(x=>x.bloquea).map(x=>x.codigo),["imagen_editor"],"Mercado Pago editado en Canva: sigue a revisión");
+ // La señal visual de la IA sigue bloqueando aunque sea Mercado Pago.
+ const r2=v.combinar(validar({banco_emisor:"Mercado Pago",clave_rastreo:null,folio_operacion:"197464276019",senales_alteracion:["números desalineados"]}),mp);
+ assert.equal(r2.decision,"revisar");
+ assert.equal(v.combinar(validar({banco_emisor:"Mercado Pago",clave_rastreo:null,folio_operacion:"197464276019"}),mp).decision,"auto");
+ assert.match(funcion,/combinar\(validarComprobante\(ia\.datos, \{ metodos \}\), ajustarArchivoPorEmisor\(archivo\.hallazgos, ia\.datos, archivo\.forense\)\)/);
  // La extensión no corresponde al contenido.
  assert.deepEqual(bloqueos(v.analizarArchivo(jpeg("Exif\0\0","d"),"application/pdf")),["archivo_extension"]);
  // Ni imagen ni PDF.
@@ -593,7 +635,7 @@ test("pantalla: aviso honesto de que el comprobante se lee con IA y elementos nu
  assert.doesNotMatch(html,/Se lee en tu teléfono; solo se guarda una copia/);
  assert.match(html,/<div id="rpEscaner"><\/div>/);
  assert.match(html,/id="reportesPagoRepetidos"/);
- assert.match(html,/reporte-pago\.js\?v=6/);
+ assert.match(html,/reporte-pago\.js\?v=7/);
  assert.match(html,/reporte-pago\.css\?v=5/);
 });
 

@@ -334,6 +334,18 @@ export function analizarArchivo(bytes: Uint8Array, tipoDeclarado?: string | null
   return { forense, hallazgos };
 }
 
+/**
+ * Mercado Pago genera las imágenes de sus comprobantes con metadatos de Adobe Photoshop, así que en sus
+ * comprobantes ese rastro no manda a revisión. Solo aplica a imágenes con Photoshop: un PDF editado u otro
+ * programa (Canva, GIMP…) se sigue revisando, y la IA sigue buscando señales visibles de edición.
+ */
+export function ajustarArchivoPorEmisor(hallazgos: Hallazgo[], ex: Extraccion, forense: Forense): Hallazgo[] {
+  if (bancoPorNombre(ex.banco_emisor) !== "722" || !/photoshop/i.test(forense.editor || "")) return hallazgos;
+  return hallazgos.map((x) => x.codigo === "imagen_editor"
+    ? h("imagen_editor", "ok", "Comprobante de Mercado Pago: sus imágenes traen metadatos de Photoshop de origen; no se toma como edición.")
+    : x);
+}
+
 // ---------------------------------------------------------------- validación principal
 export interface Resultado {
   normalizado: {
@@ -391,10 +403,16 @@ export function validarComprobante(ex: Extraccion, op: Opciones): Resultado {
   }
 
   // 5. Clave de rastreo, referencia y folio.
-  const rastreo = normalizarRastreo(ex.clave_rastreo);
+  // Mercado Pago no imprime la clave de rastreo en sus comprobantes (usa "Comprobante #…"): no se pide,
+  // y si la IA leyó algo sin formato SPEI se ignora. El número de comprobante sigue siendo obligatorio como folio.
+  const desdeMercadoPago = bancoPorNombre(ex.banco_emisor) === "722";
+  const rastreoLeido = normalizarRastreo(ex.clave_rastreo);
+  const rastreo = desdeMercadoPago && rastreoLeido && !rastreoValido(rastreoLeido) ? null : rastreoLeido;
   if (rastreo) {
     if (rastreoValido(rastreo)) hall.push(h("rastreo", "ok", "Clave de rastreo con formato SPEI válido."));
     else hall.push(h("rastreo", "error", "La clave de rastreo no tiene el formato SPEI (6 a 30 letras o números)."));
+  } else if (desdeMercadoPago) {
+    if (limpiarFolio(ex.folio_operacion)) hall.push(h("rastreo", "ok", "Comprobante de Mercado Pago: no lleva clave de rastreo, se usa su número de comprobante."));
   } else if (ex.tipo_operacion === "spei") {
     hall.push(h("rastreo", "aviso", "Es una transferencia SPEI pero no se ve la clave de rastreo.", true));
   }

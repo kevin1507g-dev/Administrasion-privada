@@ -91,17 +91,17 @@ CAMPOS
 - cuenta_destino_clabe: CLABE del beneficiario solo si se ven sus 18 dígitos completos; exactamente 18 dígitos sin espacios. Si está enmascarada o incompleta (****1234), o si el destino es una tarjeta, una cuenta de 10-11 dígitos o un celular, devuelve null.
 - cuenta_destino_terminacion: últimos 4 dígitos visibles de la cuenta, CLABE, tarjeta o celular del BENEFICIARIO (nunca del ordenante ni de la cuenta de cargo). null si no se ven.
 - nombre_beneficiario: nombre o razón social del beneficiario tal como aparece; si está parcialmente oculto, conserva los asteriscos.
-- clave_rastreo: solo el valor rotulado como "Clave de rastreo" (o "Rastreo", "Cve. rastreo"), sin espacios. Es alfanumérica de hasta 30 caracteres. No la confundas con folio, número de operación, autorización ni referencia.
+- clave_rastreo: solo el valor rotulado como "Clave de rastreo" (o "Rastreo", "Cve. rastreo"), sin espacios. Es alfanumérica de hasta 30 caracteres. No la confundas con folio, número de operación, autorización ni referencia. Los comprobantes de Mercado Pago (también "Mercado Pago Wallet") no la traen: déjala en null y no la inventes.
 - numero_referencia: solo el valor rotulado como "Referencia" o "Referencia numérica" (en SPEI son hasta 7 dígitos). Solo dígitos.
-- folio_operacion: folio, número de operación, número de movimiento, número de autorización o número de comprobante, tal como aparece y sin espacios.
-- concepto: texto del concepto, motivo o descripción que escribió quien pagó.
+- folio_operacion: folio, número de operación, número de movimiento, número de autorización o número de comprobante, tal como aparece y sin espacios. En Mercado Pago es el número de "Comprobante #…" (sin el #).
+- concepto: texto del concepto, motivo o descripción que escribió quien pagó. Es opcional: null si no hay (no lo marques como dudoso ni como alteración).
 - tipo_operacion: "spei" (transferencia interbancaria, suele tener clave de rastreo), "mismo_banco" (traspaso entre cuentas del mismo banco), "deposito" (efectivo en ventanilla, OXXO u otra tienda), "tarjeta" (pago con tarjeta), "codi_dimo", "otro" o "desconocido".
 - estado_operacion: "liquidada" (exitosa, aplicada, completada, enviada con éxito), "en_proceso" (en proceso, pendiente, en tránsito), "programada" (programada para otra fecha), "rechazada", "devuelta" o "desconocido" si no se indica.
 
 CONTROL DE CALIDAD
 - campos_dudosos: nombres de los campos que leíste con poca seguridad, por ejemplo ["monto","clave_rastreo"]. Lista vacía si todo se lee claro.
 - senales_alteracion: señales visibles de edición o falsificación: tipografías, tamaños o colores distintos dentro del mismo dato; números desalineados o con fondo diferente; recuadros que tapan texto; bordes borrosos o pixelados solo alrededor de cifras; datos que se contradicen (importe con número distinto al importe con letra, banco que no corresponde a la CLABE, fechas incoherentes); captura de pantalla de otra captura. Lista vacía si no ves ninguna. No reportes como alteración la compresión normal de una foto o captura.
-- confianza: número de 0 a 1 con tu seguridad global en la lectura de monto, fecha_hora, cuentas y clave de rastreo.
+- confianza: número de 0 a 1 con tu seguridad global en la lectura de monto, fecha_hora, cuentas y clave de rastreo o folio. Si el comprobante no trae clave de rastreo (como Mercado Pago) o no tiene concepto, no bajes la confianza por eso.
 ```
 
 Mensaje del usuario: `Extrae los datos de este comprobante según el esquema. Responde solo con el JSON.` más la imagen o el PDF.
@@ -305,6 +305,8 @@ La decisión es `auto` si nada bloquea, `revisar` si algo bloquea, y `rechazar` 
 | Operación en proceso o programada | aviso (revisión) |
 | Clave de rastreo con formato inválido (`^[A-Z0-9]{6,30}$`) | error |
 | SPEI sin clave de rastreo | aviso (revisión) |
+| Mercado Pago sin clave de rastreo, con número de comprobante (Mercado Pago no la imprime; el número de comprobante es el folio y no se puede repetir) | ok |
+| Sin concepto (es opcional, en cualquier banco) | no se revisa |
 | Referencia SPEI de más de 7 dígitos | aviso (no bloquea) |
 | Sin clave de rastreo ni folio de operación | error |
 | CLABE destino con dígito verificador incorrecto | error |
@@ -319,6 +321,7 @@ La decisión es `auto` si nada bloquea, `revisar` si algo bloquea, y `rechazar` 
 | PDF modificado más de 2 minutos después de crearse, o guardado encima (más de un `%%EOF`) | aviso (revisión) |
 | PDF con cuadros de texto agregados (`/FreeText`) | aviso (revisión) |
 | Imagen con editor en sus metadatos (EXIF/XMP/tEXt) | aviso (revisión) |
+| Imagen de **Mercado Pago** con Photoshop en sus metadatos (Mercado Pago los pone de origen; otros programas o un PDF editado sí se revisan) | ok |
 | **Mismo archivo** (SHA-256) en un reporte pendiente o aprobado | **rechazar** (duplicado) |
 | **Misma clave de rastreo y fecha** en un reporte pendiente o aprobado | **rechazar** (duplicado) |
 | Misma clave de rastreo con otra fecha | error (revisión) |
